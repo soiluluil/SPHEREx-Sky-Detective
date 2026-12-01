@@ -1,0 +1,93 @@
+from fastapi.testclient import TestClient
+
+from app import main
+
+
+client = TestClient(main.app)
+
+
+def test_home_and_admin_pages_include_new_workbench_features():
+    home = client.get("/")
+    assert home.status_code == 200
+    assert 'id="space-scene"' in home.text
+    assert 'id="object-name"' in home.text
+    assert 'id="wave-min"' in home.text
+    assert 'data-catalog="gaia"' in home.text
+
+    admin = client.get("/superadmin")
+    assert admin.status_code == 200
+    assert "Published FITS image products with RA/Dec metadata appear in public search" in admin.text
+
+
+def test_health_reports_local_development_dependencies_and_security_headers():
+    response = client.get("/api/v1/health")
+    assert response.status_code == 200
+    assert response.json()["status"] in {"ok", "degraded"}
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+
+
+def test_search_rejects_invalid_wavelength_range_before_archive_request():
+    response = client.get("/api/v1/search", params={
+        "ra": 180, "dec": 0, "wavelength_min_um": 2, "wavelength_max_um": 1,
+    })
+    assert response.status_code == 422
+    assert "Minimum wavelength" in response.json()["detail"]
+
+
+def test_search_only_accepts_known_detector_arrays():
+    response = client.get("/api/v1/search", params={"ra": 180, "dec": 0, "detector": "D7"})
+    assert response.status_code == 422
+
+
+def test_crossmatch_endpoint_returns_one_to_one_candidate_associations():
+    response = client.post("/api/v1/crossmatch", json={
+        "detections": [{"id": "det-1", "ra": 359.9999, "dec": 0}, {"id": "det-2", "ra": .0001, "dec": 0}],
+        "catalog_rows": [{"id": "gaia-1", "label": "Gaia source", "ra": 0, "dec": 0}],
+        "tolerance_arcsec": 1,
+    })
+    assert response.status_code == 200
+    assert len(response.json()["matches"]) == 1
+    assert response.json()["unmatched_detections"] in ([0], [1])
+
+
+def test_spectrum_job_rejects_repeated_single_band_frames(monkeypatch):
+    async def sources(payload, frame_ids):
+        return [{"bytes": b"fixture", "metadata": {"wavelength_min_um": 4.4, "wavelength_max_um": 5.0}}
+                for _ in frame_ids]
+    monkeypatch.setattr(main, "_selected_sources", sources)
+    response = client.post("/api/v1/jobs/spectrum", json={
+        "request_id": "spectrum-test", "frame_ids": ["a", "b"], "ra": 180, "dec": 20,
+        "radius": 0.05,
+    })
+    assert response.status_code == 422
+    assert "distinct wavelength bands" in response.json()["detail"]
+
+
+def test_spectrum_job_accepts_distinct_bands(monkeypatch):
+    async def sources(payload, frame_ids):
+        bands = [(0.75, 1.2), (4.4, 5.0)]
+        return [{"bytes": b"fixture", "metadata": {"wavelength_min_um": band[0], "wavelength_max_um": band[1]}}
+                for band in bands]
+    monkeypatch.setattr(main, "_selected_sources", sources)
+    monkeypatch.setattr(main, "_enqueue", lambda background, kind, selected, params: ("fixture-job", "test queue"))
+    response = client.post("/api/v1/jobs/spectrum", json={
+        "request_id": "spectrum-test", "frame_ids": ["a", "b"], "ra": 180, "dec": 20,
+        "radius": 0.05,
+    })
+    assert response.status_code == 202
+    assert response.json()["status_url"].endswith("fixture-job")
+
+
+def test_tracklet_job_rejects_duplicate_epochs_before_queuing(monkeypatch):
+    async def sources(payload, frame_ids):
+        meta = {"observation_time_start": "2025-08-16T02:15:11Z"}
+        return [{"bytes": b"fixture", "metadata": meta} for _ in frame_ids]
+    monkeypatch.setattr(main, "_selected_sources", sources)
+    response = client.post("/api/v1/jobs/tracklets", json={
+        "request_id": "tracklet-test", "frame_ids": ["a", "b", "c"], "ra": 180, "dec": 20,
+        "radius": 0.05,
+    })
+    assert response.status_code == 422
+    assert "three distinct observation times" in response.json()["detail"]

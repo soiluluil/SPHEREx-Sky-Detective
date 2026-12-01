@@ -1,0 +1,63 @@
+services:
+  web-api:
+    ports: !reset []
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    environment:
+      ADMIN_AUTH_MODE: sso
+      AUTH_REQUIRE_MFA: "true"
+      RATE_LIMIT_FAIL_CLOSED: "true"
+      SESSION_COOKIE_SECURE: "true"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique database password}
+      DATABASE_URL: postgresql://turtle:${POSTGRES_PASSWORD:?Set a URL-safe database password}@db:5432/turtle
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set a URL-safe Redis password}@redis:6379/0
+      SESSION_SIGNING_KEY: ${SESSION_SIGNING_KEY:?Set a random session signing key}
+      OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:?Set the provider discovery URL}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set the OIDC client ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set the OIDC client secret}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:?Set the HTTPS callback URL}
+      OIDC_SUPERADMIN_EMAIL: ${OIDC_SUPERADMIN_EMAIL:?Set the verified superadmin email}
+      OIDC_MFA_AMR: ${OIDC_MFA_AMR:-mfa,otp,hwk,webauthn}
+      UPLOAD_REQUIRE_AV: "true"
+      S3_REQUIRED: "true"
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-turtle-private}
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:?Set a unique MinIO user}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set a unique MinIO password}
+      SUPERADMIN_USERNAME: ${OIDC_SUPERADMIN_EMAIL:?Set the verified superadmin email}
+      SUPERADMIN_PASSWORD: ""
+  science-worker:
+    environment:
+      DATABASE_URL: postgresql://turtle:${POSTGRES_PASSWORD:?Set a URL-safe database password}@db:5432/turtle
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set a URL-safe Redis password}@redis:6379/0
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-turtle-private}
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:?Set a unique MinIO user}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set a unique MinIO password}
+  redis:
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "384mb", "--maxmemory-policy", "noeviction", "--requirepass", "${REDIS_PASSWORD:?Set a unique Redis password}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a unique Redis password}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+  minio:
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set a unique MinIO user}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set a unique MinIO password}
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Set a DNS name pointing to this host}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web-api: {condition: service_healthy}
+    restart: unless-stopped
+volumes:
+  caddy-data:
+  caddy-config:

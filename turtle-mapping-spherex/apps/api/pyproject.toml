@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "turtle-mapping-spherex"
+version = "0.1.0"
+description = "SPHEREx archive exploration API for Turtle Mapping"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+  "httpx>=0.27,<1",
+  "astropy>=6.1,<8",
+  "numpy>=1.26,<3",
+  "Pillow>=10,<13",
+  "scipy>=1.13,<2",
+  "reportlab>=4.2,<5",
+  "pyotp>=2.9,<3",
+  "argon2-cffi>=23.1,<26",
+  "redis>=5,<7",
+  "rq>=2,<3",
+  "boto3>=1.35,<2",
+  "psycopg[binary]>=3.2,<4",
+  "defusedxml>=0.7.1,<0.8",
+  "authlib>=1.3,<2",
+  "itsdangerous>=2.2,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "pip-audit>=2.7,<3", "bandit>=1.7,<2"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]

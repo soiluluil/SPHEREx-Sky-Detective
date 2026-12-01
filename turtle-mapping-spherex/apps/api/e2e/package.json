@@ -1,0 +1,6 @@
+{
+  "name": "turtle-mapping-browser-tests",
+  "private": true,
+  "scripts": { "test": "node run-tests.js" },
+  "devDependencies": { "@playwright/test": "^1.56.1" }
+}

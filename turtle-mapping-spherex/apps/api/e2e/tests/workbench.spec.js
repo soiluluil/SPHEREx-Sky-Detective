@@ -1,0 +1,60 @@
+const { test, expect } = require('@playwright/test');
+
+test('search, select an observation, and load its image frame', async ({ page }) => {
+  await page.route('**/api/v1/search?**', async route => route.fulfill({ json: {
+    request_id: 'browser-test-request', warnings: [], limitations: [], observations: [{
+      observation_id: 'obs-001', archive_id: 'DR1-D1-test-frame', detector: 'D1', release: 'DR1',
+      wavelength_min_um: 0.75, wavelength_max_um: 1.2, observation_time_start: '2026-01-01T00:00:00Z',
+      source_url: 'https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/test.fits'
+    }]
+  }}));
+  await page.route('**/api/v1/cutouts', async route => route.fulfill({ json: {
+    frames: [{ observation_id: 'obs-001', archive_id: 'DR1-D1-test-frame', detector: 'D1', release: 'DR1',
+      observation_time_start: '2026-01-01T00:00:00Z', wavelength_min_um: 0.75, wavelength_max_um: 1.2,
+      fits_checksum_sha256: 'a'.repeat(64), image_shape: [32, 32], preview_url: '/assets/favicon.png',
+      science_warning: 'Fixture preview' }], failures: [], warnings: []
+  }}));
+  await page.route('**/api/v1/previews/**', async route => route.fulfill({
+    status: 200, contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/8XcAAAAASUVORK5CYII=', 'base64')
+  }));
+  await page.route('**/api/v1/jobs/detect', async route => route.fulfill({ json: { status_url: '/api/v1/jobs/detect-fixture', queue: 'test' } }));
+  await page.route('**/api/v1/jobs/detect-fixture', async route => route.fulfill({ json: { status: 'complete', result: {
+    threshold_sigma: 5, detections: [{ ra: 180, dec: 20, snr: 8, astrometric_error_arcsec: 0.3 }]
+  } }}));
+  await page.route('**/api/v1/catalog/gaia?**', async route => route.fulfill({ json: { count: 1, source: 'Gaia DR3', note: 'fixture', rows: [
+    { id: 'gaia-fixture', label: 'Gaia fixture', ra: 180, dec: 20, epoch_propagated: true, position_error_ra_mas: 1, position_error_dec_mas: 1 }
+  ] }}));
+  await page.route('**/api/v1/project', async route => route.fulfill({ json: { projection: 'TAN', image_shape: [32, 32], positions: [
+    { id: 'gaia-fixture', catalog: 'gaia', label: 'Gaia fixture', ra: 180, dec: 20, x: 16, y: 16, epoch_propagated: true }
+  ] }}));
+  await page.route('**/api/v1/crossmatch', async route => route.fulfill({ json: { matches: [
+    { detection_index: 0, catalog_id: 'gaia-fixture', catalog_label: 'GAIA Gaia fixture', separation_arcsec: 0, accepted_tolerance_arcsec: 2 }
+  ] }}));
+  await page.goto('/');
+  await page.locator('#ra').fill('180');
+  await page.locator('#dec').fill('20');
+  await page.getByRole('button', { name: /Find observations/ }).click();
+  await expect(page.locator('#observation-list')).toContainText('DR1-D1-test-frame');
+  await page.getByLabel('Select observation DR1-D1-test-frame').check();
+  await page.getByRole('button', { name: /Load selected cutouts/ }).click();
+  await expect(page.locator('#frame-image')).toBeVisible();
+  await expect(page.locator('#frame-image')).toHaveJSProperty('naturalWidth', 1);
+  await expect(page.locator('#frame-index')).toContainText('FRAME 01 / 01');
+  await expect(page.locator('#frame-image')).toHaveAttribute('src', /a{64}-asinh-050-100\.png/);
+  await expect(page.locator('#detect')).toBeEnabled();
+  await expect(page.locator('#stack')).toBeDisabled();
+  await expect(page.locator('#science-help')).toContainText('Stack/difference require compatible WCS');
+  await page.getByRole('button', { name: 'Detect sources' }).click();
+  await expect(page.locator('#science-results')).toContainText('1 detections');
+  await page.locator('[data-catalog="gaia"]').check();
+  await expect(page.locator('#science-results')).toContainText('1 one-to-one positional matches');
+  await expect(page.locator('#catalog-markers .catalog-mark.matched')).toHaveCount(1);
+});
+
+test('invalid coordinate ranges are rejected before a network search', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#ra').fill('400');
+  await expect.poll(() => page.locator('#ra').evaluate(el => el.validity.rangeOverflow)).toBe(true);
+  await expect(page.locator('#space-scene')).toHaveAttribute('data-render-engine', 'webgl');
+});

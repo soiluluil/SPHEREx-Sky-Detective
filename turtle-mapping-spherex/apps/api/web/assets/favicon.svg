@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="34" fill="#EDF8F2"/><defs>
+    <linearGradient id="shell" x1="31" y1="38" x2="93" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75D8C3"/>
+      <stop offset=".52" stop-color="#43BDAA"/>
+      <stop offset="1" stop-color="#248F89"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="30" y1="29" x2="95" y2="106" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9F5E8"/>
+      <stop offset=".55" stop-color="#9FDFC9"/>
+      <stop offset="1" stop-color="#63BBA7"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="48" y1="42" x2="81" y2="91" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C1F4DB" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#E8A98C" stop-opacity=".86"/>
+    </linearGradient>
+    <radialGradient id="shellGlow" cx="0" cy="0" r="1" gradientTransform="matrix(30 0 0 19 46 47)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2FFF8" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#F2FFF8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softShadow" x="8" y="8" width="112" height="112" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+      <feOffset dy="3"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="shellClip">
+      <path d="M64 35c21 0 36 13 37 31-1 18-16 32-37 32S29 84 28 66c1-18 15-31 36-31Z"/>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#softShadow)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Four soft flippers keep the turtle silhouette readable at small sizes. -->
+    <path d="M38 49 25 40c-5-3-11-1-12 4-1 5 3 9 8 12l14 7M90 49l13-9c5-3 11-1 12 4 1 5-3 9-8 12l-14 7M38 78 24 86c-5 3-7 9-3 13 3 4 9 4 13 1l15-11M90 78l14 8c5 3 7 9 3 13-3 4-9 4-13 1l-15-11" fill="url(#skin)" stroke="#4C9F8D" stroke-width="2.6"/>
+    <path d="m24 47 6 3M104 47l-6 3M27 91l6-3M101 88l6 3" stroke="#F0FFF7" stroke-opacity=".62" stroke-width="1.8"/>
+
+    <!-- Neck and head -->
+    <path d="M57 46c0-8-3-13-3-19 0-7 4-12 10-12s10 5 10 12c0 6-3 11-3 19" fill="url(#skin)" stroke="#4C9F8D" stroke-width="2.5"/>
+    <path d="M54 27c0-9 4-15 10-15s10 6 10 15c0 7-4 12-10 12s-10-5-10-12Z" fill="url(#skin)" stroke="#4C9F8D" stroke-width="2.5"/>
+    <ellipse cx="59.5" cy="26" rx="1.5" ry="2" fill="#287F78"/>
+    <ellipse cx="68.5" cy="26" rx="1.5" ry="2" fill="#287F78"/>
+    <path d="M61 32c1.7 1.2 4.3 1.2 6 0" stroke="#4C9F8D" stroke-width="1.4"/>
+
+    <!-- Shell -->
+    <path d="M64 34c21.5 0 37 13.5 38 32-1 19-16.5 33-38 33S27 85 26 66c1-18.5 16.5-32 38-32Z" fill="url(#shell)" stroke="#287F78" stroke-width="2.8"/>
+    <g clip-path="url(#shellClip)">
+      <path d="M64 35v64M28 66h73M39 43l50 47M89 43 39 90" stroke="#D7F5DE" stroke-opacity=".78" stroke-width="1.8"/>
+      <path d="m64 37 18 7 15 22-15 22-18 7-18-7-15-22 15-22 18-7Z" stroke="url(#tile)" stroke-width="2.6"/>
+      <path d="M36 48c10-8 19-12 28-12 10 0 19 4 28 12" stroke="#E7FFF2" stroke-opacity=".48" stroke-width="5"/>
+      <path d="M35 47c8-8 18-12 29-12 13 0 24 5 32 14" stroke="url(#shellGlow)" stroke-width="12"/>
+      <!-- Tiny mapped stars give the shell a quiet astronomy cue. -->
+      <circle cx="64" cy="43" r="2.2" fill="#FFF1C9"/>
+      <circle cx="46" cy="66" r="2" fill="#FFF1C9"/>
+      <circle cx="82" cy="66" r="2" fill="#F6C2A3"/>
+      <circle cx="64" cy="88" r="2.2" fill="#FFF1C9"/>
+      <path d="M64 43 46 66l18 22 18-22-18-23Z" stroke="#F8E8C2" stroke-opacity=".72" stroke-width="1.25"/>
+    </g>
+    <path d="M48 103h32" stroke="#4C9F8D" stroke-opacity=".38" stroke-width="2"/>
+  </g>
+</svg>

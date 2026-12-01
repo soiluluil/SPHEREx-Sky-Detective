@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f3">
+  <meta name="description" content="Explore real SPHEREx observations through time with Turtle Mapping Sky Detective.">
+  <title>Turtle Mapping — Sky Detective</title>
+  <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/theme-day.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Turtle Mapping home">
+      <img src="/assets/turtle-mapping.svg?v=3" alt="" width="42" height="42">
+      <span><strong>TURTLE MAPPING</strong><small>SPHEREx Sky Detective</small></span>
+    </a>
+    <nav aria-label="Main navigation"><a class="active" href="#investigate">Investigate</a><a href="#method">Method</a><a href="#sources">Data sources</a></nav>
+    <div class="service-state"><span class="status-dot"></span><span id="service-label">Checking API availability</span></div>
+  </header>
+
+  <main>
+    <section class="hero" id="investigate">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> A REAL-DATA SKY INVESTIGATION WORKBENCH</div>
+        <h1>Look closer.<br><em>Across time.</em></h1>
+        <p>Search the SPHEREx archive, inspect repeat observations, and follow how a small patch of sky changes. Every frame keeps its source and its scientific context.</p>
+        <div class="hero-notes"><span><b>01</b> Search the archive</span><span><b>02</b> Compare observations</span><span><b>03</b> Share your view</span></div>
+      </div>
+      <div class="hero-art" aria-label="Illustration of an infrared sky field mapped over time">
+        <canvas id="space-scene" class="space-scene" role="img" aria-label="Interactive three-dimensional telescope and starfield illustration"></canvas>
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+        <div class="planet"><img src="/assets/turtle-mapping.svg?v=3" alt="Turtle Mapping constellation shell mark"></div>
+        <span class="art-star s1">✦</span><span class="art-star s2">·</span><span class="art-star s3">✧</span><span class="art-star s4">·</span>
+        <div class="art-caption"><span>FIELD / 0081</span><span>IR · 0.75–5 μm</span></div>
+      </div>
+    </section>
+
+    <section class="search-card" aria-labelledby="search-heading">
+      <div class="section-kicker">FIELD QUERY <span>01 / 03</span></div>
+      <div class="search-head"><div><h2 id="search-heading">Choose a patch of sky</h2><p>Coordinates are interpreted in ICRS / J2000 degrees.</p></div><span class="archive-badge"><span class="pulse"></span> LIVE IRSA ARCHIVE</span></div>
+      <div class="object-lookup"><label for="object-name">Object name</label><input id="object-name" placeholder="e.g. Barnard's Star or M 31" maxlength="160"><button id="resolve-name" type="button" class="quick-button">Resolve coordinates</button><span id="resolved-name" role="status"></span></div>
+      <form id="search-form" class="search-form">
+        <label>Right ascension <span>deg</span><input id="ra" name="ra" type="number" min="0" max="359.999999" step="any" value="269.4521" required></label>
+        <label>Declination <span>deg</span><input id="dec" name="dec" type="number" min="-90" max="90" step="any" value="4.6934" required></label>
+        <label>Field radius <span>larger radius = more pixels (max 0.25°)</span><select id="radius" name="radius"><option value="0.02">0.02° · focused</option><option value="0.05" selected>0.05° · balanced</option><option value="0.1">0.10° · wide</option><option value="0.2">0.20° · broad</option></select></label>
+        <label>From date <span>optional</span><input id="start" name="start" type="date"></label>
+        <label>To date <span>optional</span><input id="end" name="end" type="date"></label>
+        <label>Wavelength min <span>μm</span><input id="wave-min" type="number" min="0" step="any" placeholder="any"></label>
+        <label>Wavelength max <span>μm</span><input id="wave-max" type="number" min="0.001" step="any" placeholder="any"></label>
+        <label>Detector <span>any or D1–D6</span><select id="detector"><option value="">Any detector</option><option>D1</option><option>D2</option><option>D3</option><option>D4</option><option>D5</option><option>D6</option></select></label>
+        <button class="button-primary" id="search-button" type="submit"><span class="search-icon">⌕</span> Find observations <span class="arrow">↗</span></button>
+      </form>
+      <div class="quick-targets"><span>QUICK FIELD</span><button data-ra="269.4521" data-dec="4.6934">Barnard’s Star</button><button data-ra="133.8228" data-dec="-7.2431">WISE 0855</button><button data-ra="330.8434" data-dec="-56.7859">Epsilon Indi</button><button data-ra="76.9530" data-dec="30.4042">RW Aurigae</button></div>
+    </section>
+
+    <section class="workspace" aria-labelledby="workspace-heading">
+      <div class="workspace-heading"><div><div class="section-kicker">INVESTIGATION CANVAS <span>02 / 03</span></div><h2 id="workspace-heading">A field, observed again</h2></div><div class="view-links"><button id="copy-link" class="button-quiet" type="button">↗ <span>Copy view link</span></button><button id="refresh-search" class="button-quiet" type="button">↻ <span>Refresh archive</span></button></div></div>
+      <div class="workspace-grid">
+        <section class="viewer-panel" aria-label="Observation image viewer">
+          <div class="viewer-top"><div class="view-mode"><button class="mode active" data-mode="blink">Blink</button><button class="mode" data-mode="side">Side by side</button><button class="mode" data-mode="difference">Difference</button></div><div class="viewer-tools"><button id="zoom-out" title="Zoom out">−</button><button id="zoom-value" title="Reset zoom">1×</button><button id="zoom-in" title="Zoom in">+</button></div></div>
+          <div class="image-stage" id="image-stage">
+            <div class="empty-sky" id="empty-state"><div class="empty-orbit"><span>✦</span><span>·</span><span>✧</span></div><strong>Your field is waiting</strong><p>Search the archive to discover real SPHEREx observations for these coordinates.</p></div>
+            <img id="frame-image" alt="SPHEREx spectral image cutout preview" hidden>
+            <div id="second-image-wrap" class="second-image-wrap" hidden><img id="second-image" alt="Second SPHEREx observation preview"></div>
+            <div id="raw-comparison" class="raw-comparison" hidden><figure><figcaption>Earlier raw frame</figcaption><img id="raw-frame-a" alt="Earlier unprocessed SPHEREx frame"></figure><figure><figcaption>Later raw frame</figcaption><img id="raw-frame-b" alt="Later unprocessed SPHEREx frame"></figure></div>
+            <div id="catalog-markers" class="catalog-markers" aria-label="Context catalog overlay"></div>
+            <div class="field-label" id="field-label" hidden><span class="crosshair">⊕</span><span id="field-coords">RA 269.4521° · DEC +4.6934°</span></div>
+            <div class="image-overlay" id="image-overlay" hidden><span id="overlay-detector">D —</span><span id="overlay-time">—</span></div>
+            <div class="orientation" aria-hidden="true"><span>N</span><span class="north-arrow">↑</span><span>E ←</span></div>
+          </div>
+          <div class="viewer-footer"><div class="frame-caption"><span class="frame-index" id="frame-index">NO FRAME</span><span id="frame-date">Search to load observations</span></div><div class="playback"><button id="previous" aria-label="Previous observation" disabled>‹</button><button class="play-button" id="play" aria-label="Play observation sequence" disabled>▶</button><button id="next" aria-label="Next observation" disabled>›</button><label class="sr-only" for="speed">Playback interval</label><select id="speed" disabled><option value="1400">0.7×</option><option value="900" selected>1×</option><option value="550">1.5×</option><option value="300">2×</option></select></div></div>
+          <div class="timeline-wrap"><div class="timeline-labels"><span>OBSERVATION TIMELINE</span><span id="timeline-count">0 frames</span></div><input id="timeline" type="range" min="0" max="0" value="0" disabled aria-label="Observation frame"></div>
+          <div class="viewer-controls"><label>Display stretch <select id="stretch" disabled><option value="asinh">Asinh</option><option value="linear">Linear</option><option value="zscale">ZScale</option></select></label><label>Brightness <input id="brightness" type="range" min="-50" max="50" value="0" disabled></label><label>Contrast <input id="contrast" type="range" min="50" max="200" value="100" disabled></label><button id="orientation" type="button" class="quiet" aria-pressed="false">Rotate view · 0°</button><span class="preview-tag" id="preview-tag">RAW · UNREGISTERED</span></div>
+          <div class="science-tools"><button id="stack" type="button" disabled>Detector-aware stack</button><button id="spectrum" type="button" disabled>Extract spectrum</button><button id="detect" type="button" disabled>Detect sources</button><label>Detection σ <input id="threshold-sigma" type="number" min="3" max="12" step=".5" value="5"></label><label>Aperture px <input id="aperture-px" type="number" min="1" max="20" step="1" value="3"></label><button id="tracklets" type="button" disabled>Track ≥3 epochs</button><span id="job-state" role="status"></span><span id="science-help" class="science-help" role="status"></span></div>
+          <div id="science-results" class="science-results" hidden><div id="orbit-check-panel" hidden><label>Known asteroid/comet designation<input id="orbit-designation" maxlength="80" placeholder="e.g. 99942 or Apophis"></label><p>Compare one candidate with a published NASA/JPL orbit.</p></div></div>
+        </section>
+
+        <aside class="details-panel">
+          <div class="panel-title"><div><div class="section-kicker">FIELD NOTES</div><h3>Observation record</h3></div><span class="record-icon">⌖</span></div>
+          <div class="metadata-list">
+            <div><span>FIELD CENTER</span><strong id="meta-coords">269.4521°, +4.6934°</strong></div>
+            <div><span>OBSERVATION DATE</span><strong id="meta-date">—</strong></div>
+            <div><span>DETECTOR</span><strong id="meta-detector">—</strong></div>
+            <div><span>ARCHIVE RELEASE</span><strong id="meta-release">—</strong></div>
+            <div><span>WAVELENGTH COVERAGE</span><strong id="meta-wave">—</strong></div>
+            <div><span>IMAGE UNITS</span><strong id="meta-units">—</strong></div>
+          </div>
+          <div class="quality-card"><div class="quality-icon">i</div><div><strong>Quality &amp; context</strong><p id="quality-copy">Archive quality flags and FITS metadata will appear when an observation is loaded. Unknown flag details are not treated as clean data.</p></div></div>
+          <div class="observation-list-head"><span>OBSERVATION INVENTORY</span><span id="result-count">0 RESULTS</span></div>
+          <div id="observation-list" class="observation-list"><div class="list-empty">The observation inventory will appear here after a search.</div></div>
+          <button class="button-secondary" id="load-selected" disabled>Load selected cutouts <span>→</span></button>
+          <a id="archive-link" class="archive-link" href="https://irsa.ipac.caltech.edu/Missions/spherex.html" target="_blank" rel="noreferrer">Open IRSA SPHEREx archive ↗</a>
+          <div class="catalog-tools"><strong>Context catalogs</strong><label><input type="checkbox" data-catalog="gaia"> Gaia DR3</label><label><input type="checkbox" data-catalog="wise"> AllWISE</label><label><input type="checkbox" data-catalog="simbad"> SIMBAD</label><span>Catalog marks are contextual; epoch and passband differ.</span></div>
+        </aside>
+      </div>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="method-strip" id="method"><div><div class="section-kicker">AN HONEST VIEW OF THE SKY</div><h2>Compare carefully.<br><em>Keep the evidence.</em></h2></div><p>SPHEREx’s 102 spectral channels are collected across detector positions and observing times. They are not 102 simultaneous full-sky images. Turtle Mapping keeps each observation’s detector, release, time, quality context, and source link attached to the frame.</p><div class="method-stats"><div><strong>102</strong><span>SPECTRAL CHANNELS</span></div><div><strong>06</strong><span>DETECTOR ARRAYS</span></div><div><strong>01</strong><span>SKY, OVER TIME</span></div></div></section>
+
+    <section class="source-row" id="sources"><div><div class="section-kicker">BUILT AROUND OPEN DATA</div><h2>Follow the source.</h2></div><div class="source-links"><a href="https://irsa.ipac.caltech.edu/Missions/spherex.html" target="_blank" rel="noreferrer">NASA / IPAC IRSA <span>SPHEREx archive ↗</span></a><a href="https://caltech-ipac.github.io/spherex-archive-documentation/spherex-data-access/" target="_blank" rel="noreferrer">SIA2 <span>Data access guide ↗</span></a><a href="https://caltech-ipac.github.io/spherex-archive-documentation/spherex-data-products/" target="_blank" rel="noreferrer">FITS MEFs <span>Product guide ↗</span></a></div></section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#investigate"><img src="/assets/turtle-mapping.svg?v=3" alt="" width="34" height="34"><span><strong>TURTLE MAPPING</strong><small>Independent research workbench</small></span></a><p>NASA does not endorse this independent tool. Data and findings retain their archive provenance; exploratory displays are not scientific confirmation.</p><a class="footer-mark" href="/superadmin">Control Center</a><span class="footer-mark">© 2026 · SKY DETECTIVE</span></footer>
+  <script src="/assets/app.js" defer></script>
+  <script src="/assets/webgl-scene.js" defer></script>
+</body>
+</html>

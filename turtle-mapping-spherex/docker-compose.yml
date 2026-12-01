@@ -1,0 +1,134 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: turtle
+      POSTGRES_USER: turtle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-change-me}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U turtle -d turtle"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "384mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  clamav:
+    image: clamav/clamav:stable
+    volumes:
+      - clamav-data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    restart: unless-stopped
+  web-api:
+    build: ./apps/api
+    ports:
+      - "8000:8000"
+    environment:
+      SUPERADMIN_USERNAME: ${SUPERADMIN_USERNAME:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
+      SUPERADMIN_TOTP_SECRET: ${SUPERADMIN_TOTP_SECRET:-}
+      ADMIN_AUTH_MODE: ${ADMIN_AUTH_MODE:-local}
+      AUTH_REQUIRE_MFA: ${AUTH_REQUIRE_MFA:-true}
+      RATE_LIMIT_FAIL_CLOSED: ${RATE_LIMIT_FAIL_CLOSED:-false}
+      SESSION_SIGNING_KEY: ${SESSION_SIGNING_KEY:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
+      OIDC_SUPERADMIN_EMAIL: ${OIDC_SUPERADMIN_EMAIL:-}
+      OIDC_MFA_AMR: ${OIDC_MFA_AMR:-mfa,otp,hwk,webauthn}
+      TURTLE_DATA_DIR: /srv/data
+      DATABASE_URL: postgresql://turtle:${POSTGRES_PASSWORD:-local-only-change-me}@db:5432/turtle
+      REDIS_URL: redis://redis:6379/0
+      CLAMAV_HOST: clamav
+      UPLOAD_REQUIRE_AV: ${UPLOAD_REQUIRE_AV:-true}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: "${SMTP_FROM:-Turtle Mapping <noreply@localhost>}"
+      SMTP_TLS: ${SMTP_TLS:-true}
+      SMTP_SSL: ${SMTP_SSL:-false}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_BUCKET: ${S3_BUCKET:-turtle-private}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      IRSA_SIA_ENDPOINT: ${IRSA_SIA_ENDPOINT:-https://irsa.ipac.caltech.edu/SIA}
+      GAIA_TAP_URL: ${GAIA_TAP_URL:-https://gea.esac.esa.int/tap-server/tap/sync}
+      IRSA_TAP_URL: ${IRSA_TAP_URL:-https://irsa.ipac.caltech.edu/TAP/sync}
+      SIMBAD_TAP_URL: ${SIMBAD_TAP_URL:-https://simbad.cds.unistra.fr/simbad/sim-tap/sync}
+      CDS_SESAME_URL: ${CDS_SESAME_URL:-https://cds.unistra.fr/cgi-bin/nph-sesame/-oxp/S}
+      JPL_SBDB_URL: ${JPL_SBDB_URL:-https://ssd-api.jpl.nasa.gov/sbdb.api}
+      JPL_HORIZONS_URL: ${JPL_HORIZONS_URL:-https://ssd.jpl.nasa.gov/api/horizons.api}
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      clamav: {condition: service_healthy}
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+    volumes:
+      - previews:/srv/cache
+      - admin-data:/srv/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+  science-worker:
+    build: ./apps/api
+    command: ["sh", "-c", "rq worker --url \"$$REDIS_URL\" science"]
+    environment:
+      TURTLE_DATA_DIR: /srv/data
+      DATABASE_URL: postgresql://turtle:${POSTGRES_PASSWORD:-local-only-change-me}@db:5432/turtle
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_BUCKET: ${S3_BUCKET:-turtle-private}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    read_only: true
+    tmpfs: [/tmp:size=128m]
+    volumes:
+      - previews:/srv/cache
+      - admin-data:/srv/data
+    restart: unless-stopped
+  minio:
+    image: minio/minio:latest
+    profiles: ["object-storage"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-local-minio-user}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local-only-change-this-password}
+    volumes:
+      - object-data:/data
+    restart: unless-stopped
+
+volumes:
+  previews:
+  admin-data:
+  postgres-data:
+  redis-data:
+  clamav-data:
+  object-data:

@@ -1,0 +1,22 @@
+"""Private dataset storage with filesystem fallback or S3-compatible object storage."""
+from __future__ import annotations
+import os
+from pathlib import Path
+
+def put_file(local_path:Path,key:str)->str:
+    endpoint=os.getenv("S3_ENDPOINT_URL");bucket=os.getenv("S3_BUCKET","turtle-private")
+    if not endpoint:return str(local_path)
+    import boto3
+    client=boto3.client("s3",endpoint_url=endpoint,aws_access_key_id=os.getenv("S3_ACCESS_KEY"),aws_secret_access_key=os.getenv("S3_SECRET_KEY"),region_name=os.getenv("S3_REGION","us-east-1"))
+    try: client.head_bucket(Bucket=bucket)
+    except Exception: client.create_bucket(Bucket=bucket)
+    client.upload_file(str(local_path),bucket,key,ExtraArgs={"ServerSideEncryption":"AES256"} if "amazonaws.com" in endpoint else {})
+    return f"s3://{bucket}/{key}"
+
+def read_file(reference:str)->bytes:
+    if reference.startswith("s3://"):
+        import boto3
+        _,rest=reference.split("s3://",1); bucket,key=rest.split("/",1)
+        client=boto3.client("s3",endpoint_url=os.getenv("S3_ENDPOINT_URL"),aws_access_key_id=os.getenv("S3_ACCESS_KEY"),aws_secret_access_key=os.getenv("S3_SECRET_KEY"),region_name=os.getenv("S3_REGION","us-east-1"))
+        return client.get_object(Bucket=bucket,Key=key)["Body"].read()
+    return Path(reference).read_bytes()
