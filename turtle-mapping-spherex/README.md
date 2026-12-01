@@ -122,7 +122,7 @@ Latest local check on 2026-12-01: **29 backend tests and 2 browser tests passed*
 
 Public service endpoints can be overridden in `.env` using `IRSA_SIA_ENDPOINT`, `GAIA_TAP_URL`, `IRSA_TAP_URL`, `SIMBAD_TAP_URL`, `CDS_SESAME_URL`, `JPL_SBDB_URL`, and `JPL_HORIZONS_URL`. Requests to these public services require outbound network access. Transient failures are retried and successful archive/catalog results can be cached; external availability is not guaranteed.
 
-See [the architecture](docs/ARCHITECTURE.md), [requirements](docs/REQUIREMENTS.md), [open-source dependencies and services](docs/OPEN_SOURCE_DEPENDENCIES.md), and [implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md) for more detail.
+See [the architecture](docs/ARCHITECTURE.md), [open-source dependencies and services](docs/OPEN_SOURCE_DEPENDENCIES.md), and [implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md) for more detail.
 
 ## Data sources and attribution
 
