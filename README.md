@@ -66,7 +66,10 @@ Network access is required for external astronomy services.
 
 The application combines a browser interface, FastAPI backend, scientific processing services and external astronomy data sources.
 
-See [Architecture Documentation](turtle-mapping-spherex/docs/ARCHITECTURE.md).
+- [Architecture documentation](turtle-mapping-spherex/docs/ARCHITECTURE.md)
+- [System architecture diagram](turtle-mapping-spherex/docs/ARCHITECTURE_DIAGRAM.md)
+
+See the diagram for the major components, data-service boundaries, processing queue, storage and authentication flow.
 
 ## Scientific Limitations
 
