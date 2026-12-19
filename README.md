@@ -62,6 +62,24 @@ Network access is required for external astronomy services.
 - Compare candidate tracklets with known JPL objects.
 - Explore an interactive telescope and starfield visualisation.
 
+## Application Preview
+
+The screenshots below show the main investigation workflow and the administrative workspace.
+
+### 1. Sky Investigation
+![Sky Investigation](turtle-mapping-spherex/docs/01-sky-investigation.webp)
+
+### 2. Investigation Canvas
+![Investigation Canvas](turtle-mapping-spherex/docs/02-investigation-canvas.webp)
+
+### 3. Control Center
+![Control Center](turtle-mapping-spherex/docs/03-control-center.webp)
+
+### 4. Dataset Management
+![Dataset Management](turtle-mapping-spherex/docs/04-dataset-management.webp)
+
+> These are interface showcase screenshots. Displayed observation metadata and archive status are illustrative and should not be interpreted as verified live FITS results unless independently confirmed against the archive response and FITS headers.
+
 ## Architecture
 
 The application combines a browser interface, FastAPI backend, scientific processing services and external astronomy data sources.
