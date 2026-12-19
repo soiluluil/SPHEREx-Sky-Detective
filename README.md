@@ -107,7 +107,15 @@ For optional object storage:
 docker compose -f docker-compose.yml -f docker-compose.object-storage.yml --profile object-storage up --build
 ```
 
-The production configuration requires additional environment-specific setup, including HTTPS, SSO, MFA and storage credentials.
+For a production deployment with the bundled MinIO object storage, configure the production-only variables in your private `.env` file first: `PUBLIC_DOMAIN`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `SESSION_SIGNING_KEY`, and the five `OIDC_*` settings required by `docker-compose.production.yml`. Use real values from your domain and OIDC provider; do not use the example placeholders.
+
+Then run all three Compose files together so the MinIO bucket initialisation service is included:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.object-storage.yml -f docker-compose.production.yml --profile object-storage up -d --build
+```
+
+The production stack expects DNS for `PUBLIC_DOMAIN` to point to this host and inbound ports 80 and 443 to be reachable for Caddy HTTPS. Keep `.env` private and never commit it.
 
 This is a single-host deployment baseline, not an independently security-audited production service.
 
