@@ -171,5 +171,6 @@ def cutout_url(access_url: str, ra: float, dec: float, radius_deg: float) -> str
         raise ValueError("Archive returned a cutout URL outside the configured IRSA SPHEREx data service")
     size = min(max(radius_deg * 2, 0.002), MAX_RADIUS_DEG * 2)
     query = dict(piece.split("=", 1) for piece in parts.query.split("&") if "=" in piece)
-    query.update({"center": f"{ra:.8f},{dec:.8f}", "size": f"{size:.6f}"})
+    # Ask IBE for plain FITS bytes; the processing layer checks the FITS signature.
+    query.update({"center": f"{ra:.8f},{dec:.8f}", "size": f"{size:.6f}", "gzip": "false"})
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), ""))
