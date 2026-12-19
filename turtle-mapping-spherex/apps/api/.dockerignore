@@ -1,0 +1,37 @@
+# Python environments and bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Test and tooling output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.bandit
+pip-wheel-metadata/
+
+# Browser test dependencies and generated reports
+node_modules/
+playwright-report/
+test-results/
+
+# Local runtime data and secrets
+.env
+.env.*
+!.env.example
+data/
+cache/
+work/
+*.sqlite
+*.sqlite3
+
+# Version-control and editor metadata
+.git/
+.github/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
