@@ -56,5 +56,5 @@ test('invalid coordinate ranges are rejected before a network search', async ({ 
   await page.goto('/');
   await page.locator('#ra').fill('400');
   await expect.poll(() => page.locator('#ra').evaluate(el => el.validity.rangeOverflow)).toBe(true);
-  await expect(page.locator('#space-scene')).toHaveAttribute('data-render-engine', 'webgl');
+  await expect(page.locator('#space-scene')).toHaveAttribute('data-render-engine', 'threejs-webgl');
 });
