@@ -1,5 +1,8 @@
 # Turtle Mapping · SPHEREx Sky Detective
 
+[![CI](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/ci.yml)
+
+
 An independent astronomy workbench for exploring public SPHEREx observations over time. Search the NASA/IPAC Infrared Science Archive (IRSA), inspect FITS image cutouts, and explore astronomical source context using scientific catalogues.
 
 > This is an independent research tool. Its outputs are candidate results, not confirmed discoveries. This project is not endorsed by NASA.
