@@ -22,6 +22,8 @@ class ArchiveAdapterTests(unittest.TestCase):
         result = cutout_url(source, 180.0, -20.5, 0.05)
         self.assertIn("center=180.00000000%2C-20.50000000", result)
         self.assertIn("size=0.100000", result)
+        self.assertIn("gzip=false", result)
+        self.assertTrue(result.startswith("https://irsa.ipac.caltech.edu/ibe/data/spherex/"))
 
     def test_cutout_url_rejects_untrusted_hosts_and_paths(self):
         with self.assertRaises(ValueError):

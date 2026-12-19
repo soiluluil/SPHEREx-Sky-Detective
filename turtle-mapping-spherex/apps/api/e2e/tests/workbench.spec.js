@@ -58,3 +58,36 @@ test('invalid coordinate ranges are rejected before a network search', async ({ 
   await expect.poll(() => page.locator('#ra').evaluate(el => el.validity.rangeOverflow)).toBe(true);
   await expect(page.locator('#space-scene')).toHaveAttribute('data-render-engine', 'threejs-webgl');
 });
+
+test('NASA sample shortcut preserves a real FITS retrieval failure', async ({ page }) => {
+  await page.route('**/api/v1/search?**', async route => route.fulfill({ json: {
+    request_id: 'nasa-sample-test', warnings: [], limitations: [], observations: [{
+      observation_id: 'spherex-dr1-tutorial-d2', archive_id: '2025W19_1B_0166_1',
+      detector: 'D2', release: 'DR1', source_url: 'https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/example.fits'
+    }]
+  }}));
+  await page.route('**/api/v1/cutouts', async route => route.fulfill({ json: {
+    frames: [], failures: [{ archive_id: '2025W19_1B_0166_1', reason: 'fixture: upstream FITS unavailable' }], warnings: []
+  }}));
+  await page.goto('/?sample=spherex-dr1-d2');
+  await expect(page.locator('#notice')).toContainText('NASA FITS retrieval failed');
+  await expect(page.locator('#notice')).toContainText('upstream FITS unavailable');
+  await expect(page.locator('#notice')).not.toContainText('observation loaded');
+});
+
+test('NASA sample shortcut reports partial retrieval instead of success', async ({ page }) => {
+  await page.route('**/api/v1/search?**', async route => route.fulfill({ json: {
+    request_id: 'nasa-sample-partial-test', warnings: [], limitations: [], observations: [{
+      observation_id: 'spherex-dr1-tutorial-d2', archive_id: '2025W19_1B_0166_1',
+      detector: 'D2', release: 'DR1', source_url: 'https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/example.fits'
+    }]
+  }}));
+  await page.route('**/api/v1/cutouts', async route => route.fulfill({ json: {
+    frames: [{ observation_id: 'spherex-dr1-tutorial-d2', archive_id: '2025W19_1B_0166_1',
+      detector: 'D2', release: 'DR1', preview_url: '/assets/favicon.png', image_shape: [1, 1] }],
+    failures: [{ archive_id: 'another-frame', reason: 'fixture: second frame unavailable' }], warnings: []
+  }}));
+  await page.goto('/?sample=spherex-dr1-d2');
+  await expect(page.locator('#notice')).toContainText('Partial FITS retrieval');
+  await expect(page.locator('#notice')).not.toContainText('NASA SPHEREx DR1 tutorial observation loaded');
+});
