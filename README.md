@@ -166,4 +166,4 @@ Browser tests use mocked external responses. Live astronomy services and product
 
 ## License
 
-This project is licensed under the AGPL-3.0 License.
+This project is licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file. Third-party dependencies and data services remain subject to their respective terms; see the [open-source and data-source register](turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md) and [NOTICE](NOTICE).
