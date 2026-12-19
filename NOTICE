@@ -1,0 +1,31 @@
+SPHEREx Sky Detective — NOTICE
+
+This project is an independent research and exploration tool. It is not
+endorsed by, affiliated with, or sponsored by NASA, ESA, IPAC, CDS, or JPL.
+
+Project licensing
+-----------------
+The original project code in this repository is made available under the
+Apache License, Version 2.0. See the LICENSE file for the complete license.
+
+Third-party software
+--------------------
+The project uses third-party open-source packages and browser libraries.
+Those components are NOT relicensed by this project's Apache-2.0 license.
+Each component remains subject to its own license and applicable notices.
+See turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md and the
+corresponding upstream package distributions for details.
+
+Astronomy data and services
+---------------------------
+This project accesses public astronomy data and services, including
+NASA/IPAC IRSA SPHEREx collections, Gaia DR3, AllWISE, SIMBAD, NASA/JPL
+Small-Body Database, and JPL Horizons. Their data-use terms, attribution
+requirements, service policies, and any applicable restrictions remain
+applicable. The project license does not grant ownership of or relicense
+these external datasets or services.
+
+No endorsement
+--------------
+Names and marks of external organisations are used only to identify data
+sources and services. Their mention does not imply endorsement.
