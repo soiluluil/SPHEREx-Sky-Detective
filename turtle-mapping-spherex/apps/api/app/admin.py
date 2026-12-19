@@ -27,7 +27,7 @@ from astropy.io import fits
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from PIL import Image
-from .storage import put_file
+from .storage import delete_file, put_file
 from .db import connect as connect_database, postgres_enabled
 
 router = APIRouter(prefix="/api/v1/admin", tags=["administration"])
@@ -572,32 +572,50 @@ async def upload_dataset(request: Request, filename: str, metadata: str = "{}"):
     dataset_id = secrets.token_hex(12)
     temp_path = UPLOAD_DIR / f".{dataset_id}.part"
     total = 0
+    digest_state = hashlib.sha256()
+    final_path: Path | None = None
+    stored_ref: str | None = None
+    record_created = False
     try:
         with temp_path.open("xb") as stream:
             async for chunk in request.stream():
                 total += len(chunk)
-                if total > MAX_UPLOAD: raise HTTPException(413, "File exceeds the 100 MiB upload limit.")
+                if total > MAX_UPLOAD:
+                    raise HTTPException(413, "File exceeds the 100 MiB upload limit.")
+                digest_state.update(chunk)
                 stream.write(chunk)
-        if not total: raise HTTPException(422, "The uploaded file is empty.")
-        digest = hashlib.sha256(temp_path.read_bytes()).hexdigest()
+        if not total:
+            raise HTTPException(422, "The uploaded file is empty.")
+        digest = digest_state.hexdigest()
         with _connect() as db:
-            if db.execute("SELECT 1 FROM datasets WHERE sha256=?", (digest,)).fetchone(): raise HTTPException(409, "This exact file is already in the dataset catalog.")
+            if db.execute("SELECT 1 FROM datasets WHERE sha256=?", (digest,)).fetchone():
+                raise HTTPException(409, "This exact file is already in the dataset catalog.")
         validation = _validate_upload(temp_path, safe_name)
-        validation["malware_scan"]=_scan_file(temp_path)
+        validation["malware_scan"] = _scan_file(temp_path)
         final_path = UPLOAD_DIR / f"{dataset_id}{Path(safe_name).suffix.lower()}"
         temp_path.replace(final_path)
-        stored_ref=put_file(final_path,f"uploads/{dataset_id}/{safe_name}")
+        stored_ref = put_file(final_path, f"uploads/{dataset_id}/{safe_name}")
         now = _now()
         with _connect() as db:
             db.execute("INSERT INTO datasets VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                        (dataset_id, safe_name, stored_ref, request.headers.get("content-type", "application/octet-stream"), total,
                         digest, "pending_review", json.dumps(meta), json.dumps(validation), user["email"], now, now))
-        _audit(user["email"], "dataset_uploaded", dataset_id, details={"filename": safe_name, "size": total, "sha256": digest})
+        record_created = True
+        if stored_ref.startswith("s3://"):
+            final_path.unlink(missing_ok=True)
+        _audit(user["email"], "dataset_uploaded", dataset_id,
+               details={"filename": safe_name, "size": total, "sha256": digest})
         return {"dataset_id": dataset_id, "status": "pending_review", "sha256": digest, "size": total, "validation": validation}
     except Exception:
         temp_path.unlink(missing_ok=True)
+        if not record_created and stored_ref and stored_ref.startswith("s3://"):
+            try:
+                delete_file(stored_ref)
+            except Exception:
+                pass
+        if not record_created and final_path is not None:
+            final_path.unlink(missing_ok=True)
         raise
-
 
 @router.patch("/datasets/{dataset_id}")
 async def update_dataset(dataset_id: str, request: Request):
