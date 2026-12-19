@@ -211,16 +211,34 @@ async def search(
     wavelength_min_um: float | None = Query(default=None, ge=0),
     wavelength_max_um: float | None = Query(default=None, gt=0),
     detector: str | None = Query(default=None, pattern=r"^D[1-6]$"),
+    sample: str | None = Query(default=None, pattern=r"^spherex-dr1-d2$"),
 ):
     rate_limit(request,"archive-search",30)
     if start and end and start > end:
         raise HTTPException(422, "Start date must be earlier than or equal to end date.")
     if wavelength_min_um is not None and wavelength_max_um is not None and wavelength_min_um >= wavelength_max_um:
         raise HTTPException(422, "Minimum wavelength must be lower than maximum wavelength.")
-    try:
-        observations, warnings = await search_irsa(ra, dec, radius, start, end, max_frames)
-    except Exception as exc:
-        raise HTTPException(502, "IRSA search failed. Check the archive connection and retry.") from exc
+    if sample == "spherex-dr1-d2":
+        # Stable, documented tutorial product; do not depend on SIA2 indexing.
+        observations = [{
+            "observation_id": "spherex-dr1-tutorial-d2",
+            "archive_id": "2025W19_1B_0166_1",
+            "collection": "spherex_dr1",
+            "release": "DR1",
+            "detector": "D2",
+            "ra_deg": 304.693508808,
+            "dec_deg": 42.4436872991,
+            "data_product_type": "image",
+            "quality_flags": None,
+            "quality_status": "FITS quality flags will be inspected after retrieval",
+            "source_url": "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/level2/2025W19_1B/l2b-v27-2026-197/2/level2_2025W19_1B_0166_1D2_spx_l2b-v27-2026-197.fits",
+        }]
+        warnings = []
+    else:
+        try:
+            observations, warnings = await search_irsa(ra, dec, radius, start, end, max_frames)
+        except Exception as exc:
+            raise HTTPException(502, "IRSA search failed. Check the archive connection and retry.") from exc
     if detector: observations=[x for x in observations if x.get("detector")==detector]
     if wavelength_min_um is not None: observations=[x for x in observations if x.get("wavelength_max_um") is not None and x["wavelength_max_um"]>=wavelength_min_um]
     if wavelength_max_um is not None: observations=[x for x in observations if x.get("wavelength_min_um") is not None and x["wavelength_min_um"]<=wavelength_max_um]
