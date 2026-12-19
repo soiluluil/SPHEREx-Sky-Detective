@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import io
 import json
+import logging
 import os
 import re
 import secrets
@@ -31,6 +32,7 @@ from .storage import delete_file, put_file
 from .db import connect as connect_database, postgres_enabled
 
 router = APIRouter(prefix="/api/v1/admin", tags=["administration"])
+logger = logging.getLogger(__name__)
 
 
 def _load_local_env() -> None:
@@ -612,7 +614,7 @@ async def upload_dataset(request: Request, filename: str, metadata: str = "{}"):
             try:
                 delete_file(stored_ref)
             except Exception:
-                pass
+                logger.exception("Failed to clean up orphaned object-storage upload %s", stored_ref)
         if not record_created and final_path is not None:
             final_path.unlink(missing_ok=True)
         raise
