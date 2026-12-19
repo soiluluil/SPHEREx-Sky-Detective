@@ -92,7 +92,9 @@ async function runSearch({ restore = false } = {}) {
   const ra = num($('ra').value), dec = num($('dec').value), radius = num($('radius').value);
   if (ra === null || ra < 0 || ra >= 360 || dec === null || dec < -90 || dec > 90) { showNotice('Enter RA from 0° to less than 360° and declination from −90° to +90°.', 'error'); return; }
   if ($('start').value && $('end').value && $('start').value > $('end').value) { showNotice('The start date must be earlier than or equal to the end date.', 'error'); return; }
-  const params = new URLSearchParams({ ra, dec, radius, max_frames: '36' });
+  const sampleMode = new URL(location.href).searchParams.get('sample') === 'spherex-dr1-d2';
+  const params = new URLSearchParams({ ra, dec, radius, max_frames: sampleMode ? '100' : '36' });
+  if (sampleMode) params.set('sample', 'spherex-dr1-d2');
   if ($('start').value) params.set('start', $('start').value);
   if ($('end').value) params.set('end', $('end').value);
   if ($('wave-min').value) params.set('wavelength_min_um',$('wave-min').value);
@@ -115,6 +117,15 @@ async function runSearch({ restore = false } = {}) {
     if (!restore) writeUrl();
     if (body.warnings?.length) showNotice(body.warnings.join(' '), state.observations.length ? 'info' : 'error');
     if (body.limitations?.length) $('quality-copy').textContent = body.limitations.join(' ');
+    if (sampleMode) {
+      const sample = state.observations.find((item) => item.archive_id === '2025W19_1B_0166_1' && item.detector === 'D2');
+      if (sample) {
+        state.selected.add(sample.observation_id);
+        renderInventory();
+        await loadSelected();
+        showNotice('NASA SPHEREx DR1 tutorial observation loaded. Display preview only; consult the FITS metadata for scientific interpretation.', 'info');
+      }
+    }
     if (restore) {
       restoreIds.forEach((id) => { if (state.observations.some((item) => item.observation_id === id)) state.selected.add(id); });
       renderInventory();
@@ -325,7 +336,9 @@ async function initialize() {
   await checkHealth();
   window.startSpaceScene?.();
   const params = new URL(location.href).searchParams;
-  for (const key of ['ra', 'dec', 'radius', 'start', 'end','wave-min','wave-max','detector']) if (params.has(key) && $(key)) $(key).value = params.get(key);
+  const sampleMode = params.get('sample') === 'spherex-dr1-d2';
+  if (sampleMode) { $('ra').value = '304.693508808'; $('dec').value = '42.4436872991'; $('radius').value = '0.02'; $('detector').value = 'D2'; }
+  for (const key of ['ra', 'dec', 'radius', 'start', 'end','wave-min','wave-max','detector']) if (params.has(key) && $(key) && !sampleMode) $(key).value = params.get(key);
   const mode = params.get('mode'); if (mode === 'side') state.mode = 'side';
   $('meta-coords').textContent = `${Number($('ra').value).toFixed(4)}°, ${Number($('dec').value) >= 0 ? '+' : ''}${Number($('dec').value).toFixed(4)}°`;
   if (params.has('ra') && params.has('dec')) await runSearch({ restore: true });
