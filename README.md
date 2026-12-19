@@ -147,6 +147,14 @@ Latest documented local verification (2026-12-01):
 
 Browser tests use mocked external responses. Live astronomy services and production deployment require separate validation.
 
+## Project Status and Next Milestones
+
+The repository includes automated backend/browser checks and a GHCR container publishing workflow. A passing CI run verifies the configured checks; it does not replace validation against representative live SPHEREx products or an independent production security review.
+
+The next milestones are a visual project showcase, reproducible scientific validation across representative SPHEREx releases/detectors, and a monitored public beta with tested backups and operational controls.
+
+See the [Validation, Showcase and Public-Release Plan](turtle-mapping-spherex/docs/VALIDATION_AND_RELEASE_PLAN.md) for acceptance criteria and the official archive references.
+
 ## Documentation
 
 - [Architecture](turtle-mapping-spherex/docs/ARCHITECTURE.md)
