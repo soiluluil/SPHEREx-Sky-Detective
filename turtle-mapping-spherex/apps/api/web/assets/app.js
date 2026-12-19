@@ -122,8 +122,10 @@ async function runSearch({ restore = false } = {}) {
       if (sample) {
         state.selected.add(sample.observation_id);
         renderInventory();
-        await loadSelected();
-        showNotice('NASA SPHEREx DR1 tutorial observation loaded. Display preview only; consult the FITS metadata for scientific interpretation.', 'info');
+        const loaded = await loadSelected();
+        if (loaded) {
+          showNotice('NASA SPHEREx DR1 tutorial observation loaded. Display preview only; consult the FITS metadata for scientific interpretation.', 'info');
+        }
       }
     }
     if (restore) {
@@ -188,17 +190,30 @@ async function loadSelected(restore = false, restoreFrame = null) {
     if (!response.ok) throw new Error(body.detail || 'Cutout request failed.');
     state.frames = body.frames || []; state.index = 0;
     if (body.failures?.length) showNotice(`${body.frames.length} cutout(s) loaded; ${body.failures.length} could not be retrieved. ${body.failures.map((x) => `${x.archive_id}: ${x.reason}`).join(' ')}`, body.frames.length ? 'info' : 'error');
-    if (!state.frames.length) { if (!body.failures?.length) showNotice('No selected cutouts were available.'); return; }
+    if (!state.frames.length) {
+      showNotice(body.failures?.length
+        ? `NASA FITS retrieval failed: ${body.failures.map((x) => `${x.archive_id}: ${x.reason}`).join(' ')}`
+        : 'No selected cutouts were available.', 'error');
+      return false;
+    }
     const params = new URL(location.href).searchParams;
     const requestedFrame = restoreFrame === null ? Number(params.get('frame')) : restoreFrame;
     if (restore && Number.isInteger(requestedFrame) && requestedFrame >= 0 && requestedFrame < state.frames.length) state.index = requestedFrame;
     renderFrame();
     const sequence = checkSequence(state.frames);
     if (state.frames.length > 1 && !sequence.ok) showNotice(`${sequence.reason} The cutouts remain available for frame stepping and side-by-side inspection; they are raw, unregistered previews.`);
-    if (body.warnings?.length && !body.failures?.length) showNotice(body.warnings[0]);
+    if (body.failures?.length) {
+      showNotice(`Partial FITS retrieval: ${body.frames.length} loaded, ${body.failures.length} failed. ${body.failures.map((x) => `${x.archive_id}: ${x.reason}`).join(' ')}`, 'error');
+      writeUrl();
+      return false;
+    }
+    if (body.warnings?.length) showNotice(body.warnings.join(' '), 'info');
     writeUrl();
-  } catch (error) { showNotice(error.message || 'The selected cutouts could not be loaded.', 'error'); }
-  finally { $('load-selected').disabled = state.selected.size === 0; $('load-selected').innerHTML = 'Load selected cutouts <span>→</span>'; }
+    return true;
+  } catch (error) {
+    showNotice(error.message || 'The selected cutouts could not be loaded.', 'error');
+    return false;
+  } finally { $('load-selected').disabled = state.selected.size === 0; $('load-selected').innerHTML = 'Load selected cutouts <span>→</span>'; }
 }
 
 function renderFrame() {
@@ -341,6 +356,6 @@ async function initialize() {
   for (const key of ['ra', 'dec', 'radius', 'start', 'end','wave-min','wave-max','detector']) if (params.has(key) && $(key) && !sampleMode) $(key).value = params.get(key);
   const mode = params.get('mode'); if (mode === 'side') state.mode = 'side';
   $('meta-coords').textContent = `${Number($('ra').value).toFixed(4)}°, ${Number($('dec').value) >= 0 ? '+' : ''}${Number($('dec').value).toFixed(4)}°`;
-  if (params.has('ra') && params.has('dec')) await runSearch({ restore: true });
+  if (sampleMode || (params.has('ra') && params.has('dec'))) await runSearch({ restore: !sampleMode });
 }
 initialize();
