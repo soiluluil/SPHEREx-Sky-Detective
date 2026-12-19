@@ -113,17 +113,17 @@ This is a single-host deployment baseline, not an independently security-audited
 
 ## Testing
 
-Backend tests:
+Run backend tests from `turtle-mapping-spherex/`:
 
 ```powershell
 cd apps/api
 python -m pytest tests -q
 ```
 
-Browser tests:
+Run browser tests from `turtle-mapping-spherex/` (use a fresh terminal or return to this directory first):
 
 ```powershell
-cd e2e
+cd apps/api/e2e
 npm ci
 npm test
 ```
