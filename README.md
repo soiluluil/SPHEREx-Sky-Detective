@@ -156,7 +156,7 @@ The repository includes automated backend/browser checks and a GHCR container pu
 
 The next milestones are a visual project showcase, reproducible scientific validation across representative SPHEREx releases/detectors, and a monitored public beta with tested backups and operational controls.
 
-See the [Validation, Showcase and Public-Release Plan](turtle-mapping-spherex/docs/VALIDATION_AND_RELEASE_PLAN.md) for acceptance criteria and the official archive references.
+See the [Validation, Showcase and Public-Release Plan](turtle-mapping-spherex/docs/VALIDATION_AND_RELEASE_PLAN.md) for acceptance criteria and the official archive references. The [Release Readiness and Validation Record](turtle-mapping-spherex/docs/RELEASE_READINESS_AND_VALIDATION.md) separates automated checks from live FITS, scientific, deployment and independent security evidence. Try the documented [NASA SPHEREx DR1 sample](turtle-mapping-spherex/docs/NASA_SPHEREX_SAMPLE.md) with `/?sample=spherex-dr1-d2` after starting the API.
 
 ## Documentation
 
