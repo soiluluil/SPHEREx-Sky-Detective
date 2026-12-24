@@ -70,7 +70,7 @@ The screenshots below show the main investigation workflow and the administrativ
 ![Sky Investigation](turtle-mapping-spherex/docs/01-sky-investigation.webp)
 
 ### 2. Investigation Canvas
-<a href="turtle-mapping-spherex/docs/02-investigation-canvas-final.webp"><img src="turtle-mapping-spherex/docs/02-investigation-canvas-final.webp" alt="Investigation Canvas" width="100%"></a>
+<a href="turtle-mapping-spherex/docs/02-investigation-canvas-final%20(1).webp"><img src="turtle-mapping-spherex/docs/02-investigation-canvas-final%20(1).webp" alt="Investigation Canvas" width="100%"></a>
 
 ### 3. Control Center
 ![Control Center](turtle-mapping-spherex/docs/03-control-center.webp)
