@@ -64,19 +64,30 @@ Network access is required for external astronomy services.
 
 ## Application Preview
 
-The screenshots below show the main investigation workflow and the administrative workspace.
+The four screenshots below provide a compact overview of the main SPHEREx Sky Detective workflows.
 
-### 1. Sky Investigation
-![Sky Investigation](turtle-mapping-spherex/docs/01-sky-investigation.webp)
-
-### 2. Investigation Canvas
-<a href="turtle-mapping-spherex/docs/02-investigation-canvas-final%20(1).webp"><img src="turtle-mapping-spherex/docs/02-investigation-canvas-final%20(1).webp" alt="Investigation Canvas" width="100%"></a>
-
-### 3. Control Center
-![Control Center](turtle-mapping-spherex/docs/03-control-center.webp)
-
-### 4. Dataset Management
-![Dataset Management](turtle-mapping-spherex/docs/04-dataset-management.webp)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <p align="center"><strong>1. Sky Investigation</strong></p>
+      <img src="turtle-mapping-spherex/docs/01-sky-investigation.webp" alt="Sky Investigation" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <p align="center"><strong>2. Investigation Canvas</strong></p>
+      <img src="turtle-mapping-spherex/docs/02-investigation-canvas-final%20(1).webp" alt="Investigation Canvas" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <p align="center"><strong>3. Control Center</strong></p>
+      <img src="turtle-mapping-spherex/docs/03-control-center.webp" alt="Control Center" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <p align="center"><strong>4. Dataset Management</strong></p>
+      <img src="turtle-mapping-spherex/docs/04-dataset-management.webp" alt="Dataset Management" width="100%">
+    </td>
+  </tr>
+</table>
 
 > These are interface showcase screenshots. Displayed observation metadata and archive status are illustrative and should not be interpreted as verified live FITS results unless independently confirmed against the archive response and FITS headers.
 
