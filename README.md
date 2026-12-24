@@ -74,7 +74,7 @@ The four screenshots below provide a compact overview of the main SPHEREx Sky De
     </td>
     <td width="50%" valign="top">
       <p align="center"><strong>2. Investigation Canvas</strong></p>
-      <img src="turtle-mapping-spherex/docs/02-investigation-canvas-final%20(1).webp" alt="Investigation Canvas" width="100%">
+      <img src="turtle-mapping-spherex/docs/02-investigation-canvas-final.webp" alt="Investigation Canvas" width="100%">
     </td>
   </tr>
   <tr>
