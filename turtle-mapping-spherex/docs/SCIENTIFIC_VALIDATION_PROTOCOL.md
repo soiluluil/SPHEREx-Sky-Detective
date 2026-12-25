@@ -37,7 +37,7 @@ A live DR1 tutorial product was retrieved and rendered in workflow run [51752102
 
 ## Live DR1 campaign evidence (2026-12-25)
 
-A reproducible live campaign now retrieves three official DR1 cutouts per detector for 2MASS 21282814-0559310. The [campaign report](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) and [raw FITS/report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17843379769) record the 18 products, FITS checks, source fits, catalogue comparisons and official ePSF calibration comparisons.
+A reproducible live campaign now retrieves three official DR1 cutouts per detector for 2MASS 21282814-0559310. The [campaign report](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) and [raw FITS/report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17843379769) record the 18 products, FITS checks, source fits, catalogue comparisons, 72 off-source controls and per-detector fit residual metrics and official ePSF calibration comparisons.
 
 Scoped automated results: six of six detectors passed FITS structural checks; 18 of 18 embedded ePSF tables matched their separately published official DR1 calibration zone exactly; 17 of 18 source fits produced positive flux/uncertainty (one D6 fit was flagged degenerate); 13 catalogue SED consistency comparisons were measured over D2–D5. D1 had no 2MASS/AllWISE wavelength overlap; one D6 point fell within W2 and two longer D6 points were not extrapolated.
 
