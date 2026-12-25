@@ -65,6 +65,12 @@ services:
     depends_on:
       web-api: {condition: service_healthy}
     restart: unless-stopped
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.255.0/28
+
 volumes:
   caddy-data:
   caddy-config:
