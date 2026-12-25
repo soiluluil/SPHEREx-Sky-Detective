@@ -11,7 +11,7 @@
 - FITS HDU/axis/pixel/expanded-size preflight, raster dimension limits, ZIP traversal/symlink/encryption/size/ratio rejection and private quarantine.
 - ClamAV clean/infected/unavailable fail-closed coverage.
 - New Atheris upload-parser fuzz target for FITS, raster and ZIP validators: short PR fuzz run plus a longer weekly run, with corpus and crash artifacts.
-- New source guard prevents use of Pillow's vulnerable ImageMath evaluator in application code.
+- New source guard prevents use of Pillow's vulnerable ImageMath evaluator in application code; a daily advisory watcher waits for both an official patched-version declaration and a non-yanked PyPI release before opening an upgrade issue.
 - Bandit, pip-audit with one scoped VEX, CodeQL, secret scanning, CycloneDX SBOM, Trivy inventory and OWASP ZAP passive baseline.
 - New operator-triggered deployment preflight checks DNS, HTTPS/TLS validation, health/security headers and OIDC discovery metadata.
 - Backup workflow includes age encryption/decryption and isolated S3-compatible off-site upload/read-back mechanics.
