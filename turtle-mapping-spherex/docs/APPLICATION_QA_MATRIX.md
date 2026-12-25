@@ -28,7 +28,7 @@ The following tests/workflows were added on the current hardening branch. Their 
 
 | Area | New implementation | Acceptance evidence |
 |---|---|---|
-| CALSPEC reference SED and live standard campaign | `gd153_mod_012.fits` (primary SPHEREx HST calibrator) is converted to F_nu Jy; a live GD153 DR1 campaign selects the closest official 68-subchannel Cent response and records bandpass residuals | Converter/unit tests and `science-reference-star-validation.yml`; first real-data run and independent science review required |
+| CALSPEC reference SED and live standard campaigns | G191B2B, GD153 and GD71 primary HST/CALSPEC white-dwarf models are converted to F_nu Jy; three live DR1 campaigns select official 68-subchannel Cent responses and record per-detector bandpass residuals using proper-motion-corrected 2026.0 positions | Converter/unit tests and `science-reference-star-validation.yml`; real-data run and independent science review required |
 | Pillow advisory lifecycle | Source guard rejects ImageMath/_imagingmath/lambda_eval use; daily watcher checks official advisory plus a non-yanked PyPI release before opening an upgrade issue | `test_pillow_imagemath_guard.py`, `test_pillow_advisory_watcher.py`, `pillow-advisory-watch.yml` |
 | Authenticated object permission | A logged-in view-only administrator cannot edit or publish a known dataset ID | Regression in `test_admin_security_matrix.py`; not a full independent IDOR assessment |
 | Upload parser fuzzing | Atheris target covers FITS, raster and ZIP upload validators; 90-second PR fuzz and 15-minute weekly run; corpus/crash artifacts retained | New `upload-parser-fuzz.yml`; first scheduled/PR run and artifact review required |
@@ -53,7 +53,7 @@ The following tests/workflows were added on the current hardening branch. Their 
 ## Remaining acceptance gates
 
 ### Scientific review
-- Confirm the actual GD153 DR1 observation coverage, CALSPEC model pedigree/header and the per-detector campaign artifact; do not infer coverage from the workflow definition alone.
+- Confirm real DR1 observation coverage for G191B2B, GD153 and GD71, CALSPEC model pedigree/header and per-detector campaign artifacts; do not infer coverage from the workflow definition alone.
 - Complete response-integrated photometry for the actual standard observations using verified detector/sub-channel maps and pipeline-calibrated reference products.
 - Investigate D1–D4 residuals across multiple isolated, non-variable standards, detector zones and sky fields.
 - Complete empirical isolated-star PSF residual distributions and variance/covariance validation.
