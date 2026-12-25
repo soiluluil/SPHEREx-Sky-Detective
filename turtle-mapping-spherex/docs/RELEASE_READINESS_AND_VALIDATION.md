@@ -26,7 +26,7 @@ The workbench includes a fixed, allow-listed tutorial observation shortcut:
 **Live retrieval, FITS inspection, WCS center alignment, and preview verified for one official DR1 tutorial product.**
 
 - Workflow run: [#51752102249 — Live SPHEREx sample and WCS validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249)
-- Evidence artifact: [JSON report and API log](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249/artifacts/178352?download=1)
+- Evidence artifact: [JSON report and API log](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249/artifacts/17834099827)
 - WCS center: RA 304.6933401°, Dec +42.4441898°; separation from requested sky position: 1.864 arcsec (PASS; maximum 30 arcsec).
 - Tested commit: `d787b42d6e8227361c87b84608c67d15bec6912b`
 - Retrieval UTC: `2026-12-25T07:50:03Z`
