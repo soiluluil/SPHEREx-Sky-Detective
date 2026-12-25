@@ -138,7 +138,8 @@ class ScienceProductTests(unittest.TestCase):
             yy, xx = np.mgrid[11:22, 11:22]
             solid_angle = _pixel_solid_angles_sr(wcs, xx.astype(float), yy.astype(float))
             expected_flux_ujy = 25.0
-            image = 100.0 + expected_flux_ujy * 1e-12 * psf / solid_angle
+            image = np.full((32, 32), 100.0, dtype=float)
+            image[11:22, 11:22] += expected_flux_ujy * 1e-12 * psf / solid_angle
             variance = np.full(image.shape, 1e-4, dtype=float)
             valid = np.ones(image.shape, dtype=bool)
             background_mask = np.ones(image.shape, dtype=bool)
@@ -150,7 +151,7 @@ class ScienceProductTests(unittest.TestCase):
             flux_ujy, uncertainty_ujy, _, used_pixels = measured
             self.assertAlmostEqual(flux_ujy, expected_flux_ujy, delta=1e-5)
             self.assertGreater(uncertainty_ujy, 0)
-            self.assertEqual(used_pixels, image.size)
+            self.assertEqual(used_pixels, psf.size)
 
 
 if __name__=="__main__":unittest.main()
