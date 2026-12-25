@@ -47,7 +47,7 @@ def test_reference_campaign_matches_gd153_and_integrates_official_curve(tmp_path
 
     report = MODULE.build_report(
         campaign, sed_path, tar_path, expected_target="GD153",
-        expected_ra=194.259675, expected_dec=22.031286,
+        expected_ra=194.2593757424, expected_dec=22.0298202283,
     )
 
     assert report["status"] == "DIAGNOSTIC_ONLY"
@@ -68,5 +68,5 @@ def test_reference_campaign_rejects_wrong_star_coordinates(tmp_path):
     with pytest.raises(ValueError, match="expected standard"):
         MODULE.build_report(
             campaign, sed_path, tar_path, expected_target="GD153",
-            expected_ra=194.259675, expected_dec=22.031286,
+            expected_ra=194.2593757424, expected_dec=22.0298202283,
         )
