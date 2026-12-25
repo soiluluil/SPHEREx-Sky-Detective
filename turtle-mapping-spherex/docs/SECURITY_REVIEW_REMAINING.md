@@ -6,7 +6,7 @@
 
 - Random per-process fallback for session signing when no configured secret is supplied; production must still provide a stable secret.
 - HTTP-only/SameSite session cookies and security response headers.
-- Argon2id password hashing and TOTP support for administrator accounts.
+- Argon2id password hashing and TOTP support for administrator accounts; MFA enrollment-code verification is throttled at eight failed attempts per identity/client in a 15-minute window and covered by a regression test. TOTP recovery codes are not implemented.
 - Rate limiting on selected public preview endpoints, with Redis fail-closed support when explicitly enabled.
 - Fixed IRSA host/path validation for archive cutout URLs and redirects disabled in the archive client.
 - Upload type/size validation, private storage/quarantine controls, and malware scanning in the production Compose path.
