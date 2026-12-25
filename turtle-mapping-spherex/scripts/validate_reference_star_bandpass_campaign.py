@@ -21,20 +21,13 @@ from astropy.coordinates import SkyCoord
 from validate_bandpass_photometry import (
     integrate_bandpass_fnu,
     load_reference_spectrum,
-    load_response_curve,
+    load_response_curves,
 )
 
 
-def _select_response(tar_path: Path, band: int, target_center_um: float):
+def _select_response(curves: dict, band: int, target_center_um: float):
     candidates = []
-    for subchannel in range(1, 69):
-        try:
-            wave, response, member = load_response_curve(
-                tar_path, band=band, subchannel=subchannel,
-                resolution=68, response_kind="Cent",
-            )
-        except ValueError:
-            continue
+    for subchannel, (wave, response, member) in curves.items():
         denominator = float(np.trapezoid(response, wave))
         if denominator <= 0:
             continue
@@ -74,6 +67,7 @@ def build_report(campaign: dict, reference_csv: Path, response_tar: Path, *,
 
     sed_wave, sed_flux = load_reference_spectrum(reference_csv)
     cache = {}
+    curves_by_band = {}
     comparisons = []
     failures = []
     for sample in campaign.get("products", []):
@@ -95,8 +89,12 @@ def build_report(campaign: dict, reference_csv: Path, response_tar: Path, *,
                 raise ValueError("Measured wavelength/flux is not finite and positive.")
             band = int(detector[1])
             key = (band, round(center, 5))
+            if band not in curves_by_band:
+                curves_by_band[band] = load_response_curves(
+                    response_tar, band=band, resolution=68, response_kind="Cent"
+                )
             if key not in cache:
-                cache[key] = _select_response(response_tar, band, center)
+                cache[key] = _select_response(curves_by_band[band], band, center)
             _, subchannel, response_wave, response, response_file, native_center = cache[key]
             integrated = integrate_bandpass_fnu(
                 sed_wave, sed_flux, response_wave, response,
