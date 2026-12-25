@@ -28,7 +28,7 @@ The NASA SPHEREx mission surveys the sky in near-infrared wavelengths. Working w
 <table>
   <tr>
     <td width="76" align="center" valign="middle">
-      <img src="./docs/assets/sohil-profile.png" width="64" height="64" alt="Sohil">
+      <img src="./docs/assets/WhatsApp%20Image%202026-12-25%20at%209.03.17%20PM.jpeg" width="64" height="64" alt="Sohil">
     </td>
     <td valign="middle">
       <strong>Created &amp; Maintained by Sohil</strong><br>
