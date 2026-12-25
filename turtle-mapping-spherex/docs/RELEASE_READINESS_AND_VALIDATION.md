@@ -46,8 +46,8 @@ This evidence is from a GitHub-hosted runner, not the user's public deployment. 
 
 A scoped real-data campaign has now been run against official IRSA SPHEREx DR1 products:
 
-- [Workflow run #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340)
-- [Raw FITS cutouts and JSON report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17847006359)
+- [Workflow run #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524)
+- [Raw FITS cutouts and JSON report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524/artifacts/17847006359)
 - [Campaign results and limitations](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md)
 
 Eighteen products (three per detector) passed the structural checks across D1–D6. The embedded ePSF tables matched the separately published official DR1 detector calibration files in 18/18 comparisons (maximum absolute difference 0.0). Seventeen source fits produced positive flux and uncertainty; one D6 fit was flagged degenerate. 13 2MASS/AllWISE SED consistency comparisons were recorded over the overlapping reference wavelength range.
@@ -105,8 +105,12 @@ Record the reviewer, scope, tested commit/deployment, dates, findings, severity,
 
 ## Current release statement
 
-As of 2026-12-25, the latest main commit `7ad326a86c1a524a674279ce5c44beed87d430ae` has passing main-branch runs for CI [#51769193039](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193039), live SPHEREx retrieval/preview [#51769193021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193021), backup/restore [#51769193009](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193009), CodeQL [#51769193020](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193020), secret scan [#51769193088](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193088), upstream smoke checks [#51769193041](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193041), and container publishing [#51769193026](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193026).
+As of 2026-12-25, PR #18 has been merged into `main` as `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3`. Post-merge evidence:
+- CI [#51782153403](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403): passed.
+- Backup/restore [#51782153313](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), live SPHEREx sample validation [#51782153406](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), secret scan [#51782153451](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), and upstream smoke checks [#51782153290](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290): passed.
+- CodeQL [#51782153373](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), SBOM/Trivy [#51782153310](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and container publishing [#51782153328](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328): running when this record was refreshed; confirm final results before release.
+- Pre-merge passive ZAP [#51781788867](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781788867): completed successfully; this is not a penetration test.
 
-These are separate evidence classes. The live SPHEREx run verifies one official product's archive retrieval, FITS inspection, WCS centre check and preview. It does not establish multi-detector calibration or scientific correctness. CI and security scanners are not an independent penetration test. No public production deployment or public demo is claimed by this record.
+The live six-detector science campaign is a scoped evidence baseline with status **PASS_WITH_REVIEW_FLAGS**, not independent scientific approval. External penetration testing, production identity-provider/proxy verification, local Windows deployment checks and public production deployment are not claimed. Keep those gates pending until the corresponding real-world evidence is attached.
 
 Use the [Scientific Validation Report Template](SCIENTIFIC_VALIDATION_REPORT_TEMPLATE.md) for detector/release evidence, the [Independent Security Review Package](INDEPENDENT_SECURITY_REVIEW_PACKAGE.md) for third-party assessment, and the [Public Showcase Guide](PUBLIC_SHOWCASE_GUIDE.md) for portfolio assets. Keep each status marked pending until its evidence is attached.

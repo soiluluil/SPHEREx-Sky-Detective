@@ -99,3 +99,16 @@ Do not run destructive, high-volume or intrusive tests against public NASA/IRSA 
 | Independent penetration test and retest | Not performed | Qualified third party |
 
 The release gate remains closed until a qualified independent reviewer has tested the agreed deployed scope and issued a report. Do not describe the product as independently audited or penetration-tested before then.
+
+
+## Post-merge verification update — 2026-12-25
+
+PR #18 was merged into `main` at `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3`. The previous PR-head references above (including `bed7992`) are historical evidence and must not be read as the current main commit.
+
+Current post-merge runs:
+- CI [#51782153403](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403): passed, including backend tests, Bandit, dependency audit, Compose validation, real ClamAV clean/EICAR, browser E2E and backup/restore.
+- Backup/restore [#51782153313](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), live SPHEREx sample validation [#51782153406](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), secret scan [#51782153451](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), and upstream smoke checks [#51782153290](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290): passed.
+- CodeQL [#51782153373](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), SBOM/Trivy [#51782153310](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and container publishing [#51782153328](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328): still running when this update was written.
+- Passive ZAP on the final PR head [#51781788867](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781788867): completed successfully. It remains passive DAST only and does not replace authenticated penetration testing.
+
+External penetration testing, live production IdP/proxy verification, and human review of scientific residual flags remain external gates; no independent audit or scientific certification is claimed.
