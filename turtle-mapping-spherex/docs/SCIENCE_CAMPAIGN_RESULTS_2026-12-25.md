@@ -62,6 +62,31 @@ This verifies that the ePSF calibration table embedded in these science cutouts 
 
 Per-pixel wavelengths in this run were obtained from the SPHEREx WCS-WAVE lookup path described by the application as visualization accuracy (~1 nm). The campaign also used the product VARIANCE plane in the variance-weighted ePSF fit. These are reproducible algorithmic measurements, but the spectral wavelength map and flux comparison should not be presented as final instrument calibration without checking the official release conventions and independent reference calculations.
 
+
+## Latest rerun with PSF residual and off-source controls
+
+The expanded validator was rerun on the latest PR commit `bed7992ee6f8a3416caf2e6f10f68b395aecfc96`:
+
+- Workflow: [Live SPHEREx scientific validation #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524)
+- Artifact: [18 raw DR1 FITS cutouts and JSON report (67.6 MB)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524/artifacts/17847006359)
+- Automated result: `PASS_WITH_REVIEW_FLAGS` (not scientific sign-off).
+- Source-fit coverage: 17 measured fits, one degenerate fit.
+- Off-source diagnostics: 72/72 offset ePSF fits measured; median absolute SNR 1.13; zero controls exceeded 5σ. These offsets are not certified blank sky and still need visual/catalogue screening.
+- Target-fit residual diagnostics (three fits per detector):
+
+| Detector | Median residual RMS (native units) | Median reduced chi-square |
+|---|---:|---:|
+| D1 | 0.2406 | 8.36 |
+| D2 | 0.2842 | 12.97 |
+| D3 | 0.5496 | 17.02 |
+| D4 | 0.0967 | 5.22 |
+| D5 | 0.0863 | 1.67 |
+| D6 | 0.0829 | 1.48 |
+
+Reduced chi-square exceeded the diagnostic triage level of 5 for D1–D4. This is a meaningful review flag: inspect variance calibration, PSF mismatch, crowding and background before drawing calibration conclusions. The threshold is a triage trigger, not a predeclared science acceptance criterion. Target-fit residuals do not substitute for an isolated-star population analysis.
+
+The catalogue comparison remains 13 effective-wavelength SED diagnostics with partial band coverage, not bandpass-integrated calibration. D1 has no overlap and only one D6 comparison is within the WISE W2 interval.
+
 ## Remaining independent sign-off
 
 - **Independent scientific reviewer:** NOT PERFORMED. A qualified reviewer must inspect the raw FITS artifact, residuals, masks, variance convention, wavelength interpretation and catalogue assumptions, then sign a dated report.
