@@ -41,6 +41,19 @@ The workbench includes a fixed, allow-listed tutorial observation shortcut:
 
 This evidence is from a GitHub-hosted runner, not the user's public deployment. It validates only this one retrieval and preview path; `scientific_validation` remains `NOT_PERFORMED`. The representative product matrix, calibration/photometry/PSF checks, and independent scientific review remain required.
 
+
+## Live six-detector DR1 science campaign
+
+A scoped real-data campaign has now been run against official IRSA SPHEREx DR1 products:
+
+- [Workflow run #51774803274](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51774803274)
+- [Raw FITS cutouts and JSON report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51774803274/artifacts/17844771458)
+- [Campaign results and limitations](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md)
+
+Twelve products (two per detector) passed the structural checks across D1–D6. The embedded ePSF tables matched the separately published official DR1 detector calibration files in 12/12 comparisons (maximum absolute difference 0.0). Eleven source fits produced positive flux and uncertainty; one D6 fit was flagged degenerate. Eight 2MASS/AllWISE SED consistency comparisons were recorded over the overlapping reference wavelength range.
+
+This is a reproducible one-target DR1 validation baseline, not complete instrument calibration. The catalogue interpolation is not bandpass-integrated, D1/D6 do not overlap the available reference wavelengths in this campaign, empirical stellar PSF residual analysis remains open, and independent scientific reviewer approval has not been performed. Overall scientific validation remains `NOT_PERFORMED`.
+
 ## Scientific validation report
 
 No calibrated scientific validation claim is made by this repository document. Before publishing scientific results, complete a report for representative official SPHEREx FITS products covering each detector and intended release.
