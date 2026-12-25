@@ -69,7 +69,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://turtle:backup-test-password@127.0.0.1:5432/turtle
       PGPASSWORD: backup-test-password
-      TURTLE_DATA_DIR: ${{ runner.temp }}/turtle-data
+      TURTLE_DATA_DIR: /tmp/turtle-data
       S3_ENDPOINT_URL: http://127.0.0.1:9000
       S3_BUCKET: turtle-private
       S3_ACCESS_KEY: backup-minio-user
