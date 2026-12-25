@@ -22,6 +22,17 @@ The automated live check records:
 
 A successful run verifies retrieval and preview generation only. It is not a calibration or scientific validation result.
 
+## 2A. Local FITS structural batch screening
+
+For a set of locally downloaded official FITS products, run:
+
+```bash
+cd turtle-mapping-spherex
+python scripts/validate_science_products.py path/to/product-1.fits path/to/product-2.fits --output artifacts/science-product-validation.json
+```
+
+The batch report records each input SHA-256 and byte count, HDU names, image shape/dtype, finite-pixel fraction, BUNIT convertibility to MJy/sr, celestial WCS center and pixel round-trip error, FLAGS value frequencies (without guessing bit meanings), variance positivity statistics, and wavelength-extension presence. It is a structural screening tool only. A PASS does not certify absolute astrometry, instrument calibration, flag semantics, PSF fidelity, photometry, or scientific conclusions. Keep source URLs, archive release, detector, observation IDs, and retrieval time with each input.
+
 ## 2. Representative product matrix
 
 Validate multiple official products across each supported detector and intended archive release. For each product record:
