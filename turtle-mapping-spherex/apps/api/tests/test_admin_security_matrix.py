@@ -165,7 +165,7 @@ def seed_oidc_environment(monkeypatch, tmp_path, claims):
     monkeypatch.setattr(admin, "_oidc_client", lambda: FakeOidcClient(claims))
     admin._initialize()
     proxy_app = ProxyHeadersMiddleware(main.app, trusted_hosts="*")
-    return TestClient(proxy_app, base_url="http://turtle.example", client=("127.0.0.1", 12345)
+    return TestClient(proxy_app, base_url="http://turtle.example", client=("127.0.0.1", 12345))
 
 
 def test_oidc_rejects_substring_only_mfa_acr(monkeypatch, tmp_path):
@@ -184,7 +184,7 @@ def test_oidc_accepts_exact_mfa_claim_and_sets_secure_session_cookie(monkeypatch
         "sub": "root-subject", "iss": "https://issuer.example",
         "amr": ["password"], "acr": "urn:example:loa:mfa",
     })
-    response = client.get("/api/v1/admin/sso/callback")
+    response = client.get("/api/v1/admin/sso/callback", headers={"x-forwarded-proto": "https"}, follow_redirects=False)
     assert response.status_code == 303
     cookie = response.headers["set-cookie"].lower()
     assert "secure" in cookie
