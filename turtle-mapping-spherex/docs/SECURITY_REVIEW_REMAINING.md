@@ -19,14 +19,14 @@
 ## Latest verified automated baseline
 
 The latest branch-head workflow set completed successfully on 25 December 2026:
-- CI [#51827580037](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037): backend **136 passed, 1 warning**; browser **15 passed** including axe WCAG 2.1 A/AA; Compose validation; ClamAV clean/EICAR; isolated backup/restore.
-- CodeQL [#51827580086](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580086) passed for Python and JavaScript/TypeScript.
-- Secret scan [#51827580042](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580042) passed across full Git history.
-- Atheris upload parser fuzzing [#51827580048](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580048) passed **298,683 executions in 91 seconds**, with corpus/crash artifact uploaded.
-- OWASP ZAP passive baseline [#51827580115](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580115): **66 PASS, 0 FAIL, 2 WARN**. The warnings are (1) query values reflected into form-control state (numeric/date validation and allow-listed selects are present; browser injection regression passes) and (2) non-storable dynamic content (intentional `no-store` behaviour). They are not confirmed exploitable findings, but require manual reviewer triage.
-- Supply-chain inventory [#51827580027](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580027) generated Python/container SBOMs and Trivy reports; review artifacts before release.
-- Live SPHEREx/IRSA sample [#51827580020](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580020) passed.
-- CALSPEC campaigns [#51827580021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580021): GD153 17/17, GD71 14/14, G191B2B 16/16 bandpass comparisons; **47 total, zero failed comparisons**. Scientific interpretation and independent sign-off remain open.
+- CI [#51828293272](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037): backend **136 passed, 1 warning**; browser **15 passed** including axe WCAG 2.1 A/AA; Compose validation; ClamAV clean/EICAR; isolated backup/restore.
+- CodeQL [#51828293304](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580086) passed for Python and JavaScript/TypeScript.
+- Secret scan [#51828293278](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580042) passed across full Git history.
+- Atheris upload parser fuzzing [#51828293323](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580048) passed **213,347 executions in 91 seconds**, with corpus/crash artifact uploaded.
+- OWASP ZAP passive baseline [#51828293275](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580115): **66 PASS, 0 FAIL, 2 WARN**. The warnings are (1) query values reflected into form-control state (numeric/date validation and allow-listed selects are present; browser injection regression passes) and (2) non-storable dynamic content (intentional `no-store` behaviour). They are not confirmed exploitable findings, but require manual reviewer triage.
+- Supply-chain inventory [#51828293325](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580027) generated Python/container SBOMs and Trivy reports; review artifacts before release.
+- Live SPHEREx/IRSA sample [#51828293294](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580020) passed.
+- CALSPEC campaigns [#51828293289](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580021): GD153 17/17, GD71 14/14, G191B2B 16/16 bandpass comparisons; **47 total, zero failed comparisons**. Scientific interpretation and independent sign-off remain open.
 
 Automated scans and fuzzing are supporting evidence only. They do not replace an independent penetration test, human accessibility assessment or qualified scientific review.
 
