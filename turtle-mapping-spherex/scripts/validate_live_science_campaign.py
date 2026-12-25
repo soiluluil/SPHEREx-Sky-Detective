@@ -359,20 +359,31 @@ def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibrat
                 control_x, control_y = float(x + dx), float(y + dy)
                 if not (5 <= control_x < data.shape[1] - 5 and 5 <= control_y < data.shape[0] - 5):
                     continue
-                control_psf = advanced_science._native_epsf(
-                    hdus, image_hdu.header, control_x, control_y
-                )
-                if control_psf is None:
-                    continue
-                control_fit = advanced_science._fit_epsf_flux(
-                    data, valid, variance, wcs, control_x, control_y,
-                    control_psf, background_mask,
-                )
-                if control_fit:
+                try:
+                    control_psf = advanced_science._native_epsf(
+                        hdus, image_hdu.header, control_x, control_y
+                    )
+                    if control_psf is None:
+                        off_source_controls.append({
+                            "position": label, "offset_pixels": [dx, dy],
+                            "status": "EPSF_NOT_AVAILABLE",
+                        })
+                        continue
+                    control_fit = advanced_science._fit_epsf_flux(
+                        data, valid, variance, wcs, control_x, control_y,
+                        control_psf, background_mask,
+                    )
+                    if not control_fit:
+                        off_source_controls.append({
+                            "position": label, "offset_pixels": [dx, dy],
+                            "status": "FIT_FAILED",
+                        })
+                        continue
                     control_flux, control_uncertainty, control_background, control_pixels = control_fit
                     off_source_controls.append({
                         "position": label,
                         "offset_pixels": [dx, dy],
+                        "status": "MEASURED",
                         "flux_ujy": float(control_flux),
                         "uncertainty_ujy": float(control_uncertainty),
                         "snr": (
@@ -381,6 +392,12 @@ def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibrat
                         ),
                         "local_background_mjy_sr": float(control_background),
                         "pixels_used": int(control_pixels),
+                    })
+                except Exception as exc:
+                    off_source_controls.append({
+                        "position": label, "offset_pixels": [dx, dy],
+                        "status": "CONTROL_FAILED",
+                        "error": f"{type(exc).__name__}: {str(exc)[:160]}",
                     })
         sample["off_source_controls"] = off_source_controls
 
