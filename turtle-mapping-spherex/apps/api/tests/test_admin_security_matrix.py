@@ -2,6 +2,7 @@ import pytest
 from datetime import datetime, timedelta, timezone
 import json
 import stat
+import struct
 import zipfile
 
 import numpy as np
@@ -390,3 +391,23 @@ def test_fits_upload_does_not_apply_image_side_limit_to_binary_table_rows(tmp_pa
 
     assert result["format"] == "FITS"
     assert result["image_hdus"] == 1
+
+
+
+def test_raster_upload_rejects_oversized_declared_dimensions_before_verify(tmp_path):
+    from PIL import Image
+    from io import BytesIO
+
+    buffer = BytesIO()
+    Image.new("RGB", (1, 1), color="white").save(buffer, format="PNG")
+    payload = bytearray(buffer.getvalue())
+    payload[16:20] = struct.pack(">I", admin.MAX_RASTER_IMAGE_SIDE + 1)
+    payload[20:24] = struct.pack(">I", 1)
+    path = tmp_path / "oversized.png"
+    path.write_bytes(payload)
+
+    with pytest.raises(HTTPException) as error:
+        admin._validate_upload(path, "oversized.png")
+
+    assert error.value.status_code == 422
+    assert "inspection limit" in error.value.detail
