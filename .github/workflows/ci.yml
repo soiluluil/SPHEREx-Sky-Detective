@@ -277,18 +277,24 @@ jobs:
         run: docker run --detach --name clamav-integration --publish 3310:3310 clamav/clamav:stable
       - name: Wait for ClamAV signatures and daemon readiness
         run: |
-          ready=false
-          for attempt in $(seq 1 180); do
-            if docker exec clamav-integration clamdscan --ping 1 >/dev/null 2>&1; then
-              ready=true
-              break
-            fi
-            sleep 5
-          done
-          if [ "$ready" != true ]; then
-            docker logs clamav-integration
-            exit 1
-          fi
+          python - <<'PY'
+          import socket
+          import time
+
+          for attempt in range(180):
+              try:
+                  with socket.create_connection(("127.0.0.1", 3310), timeout=2) as client:
+                      client.settimeout(2)
+                      client.sendall(b"zPING\\0")
+                      if b"PONG" in client.recv(64):
+                          print("ClamAV daemon is ready with its signature database loaded.")
+                          break
+              except OSError:
+                  pass
+              time.sleep(5)
+          else:
+              raise SystemExit("ClamAV daemon did not become ready.")
+          PY
       - name: Verify clean files pass and EICAR test signature is rejected
         working-directory: turtle-mapping-spherex/apps/api
         env:
@@ -302,8 +308,9 @@ jobs:
           from fastapi import HTTPException
           from app.admin import _scan_file
 
-          eicar = (b"X5O!P%@AP[4\\\\PZX54(P^)7CC)7}$"
+          eicar = (b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$"
                    b"EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
+          assert len(eicar) == 68 and eicar.count(bytes([92])) == 1, "Malformed EICAR test fixture"
           with TemporaryDirectory() as directory:
               root = Path(directory)
               clean = root / "clean-fixture.txt"
