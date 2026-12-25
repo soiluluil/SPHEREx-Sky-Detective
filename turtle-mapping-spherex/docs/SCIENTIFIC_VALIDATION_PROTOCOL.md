@@ -62,6 +62,17 @@ Do not infer calibration, flag meanings, or variance semantics from extension na
 - Test tracklet generation with synthetic moving-source injections and known-body controls.
 - Record false positives, missed detections, parameters, and limitations.
 
+## 3A. Automated synthetic ground-truth controls
+
+The backend suite now includes deterministic synthetic controls in test_advanced_science.py:
+
+- Null difference: identical synthetic inputs must produce a residual image whose maximum absolute finite value is below 1e-5.
+- Injected point source: source detection must recover the known WCS sky position within 1 arcsec and meet the configured SNR threshold.
+- Linear tracklet: a three-epoch injected source must recover the expected tangent-plane motion rate to 0.001 arcsec/day precision and have a negligible linear-fit residual.
+- Existing controls also reject incompatible detectors, missing wavelength maps, repeated/single-band spectra, and insufficient tracklet epochs.
+
+These tests verify algorithm behaviour against controlled synthetic fixtures. They do not replace tests against official SPHEREx products, calibration standards, real PSF/flag conventions, or independent scientific review.
+
 ## 4. Release evidence
 
 Publish a validation report with datasets, provenance, checksums, methods, parameters, environment, results, acceptance thresholds, and limitations. Keep candidate language: detections, associations, and tracklets remain candidates unless independently confirmed.
