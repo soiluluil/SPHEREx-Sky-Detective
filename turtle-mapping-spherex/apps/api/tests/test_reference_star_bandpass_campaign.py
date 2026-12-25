@@ -36,7 +36,7 @@ def test_reference_campaign_matches_gd153_and_integrates_official_curve(tmp_path
         encoding="utf-8",
     )
     campaign = {
-        "target": {"name": "GD153 HST/CALSPEC", "ra_deg": 194.259675, "dec_deg": 22.031286},
+        "target": {"name": "GD153 HST/CALSPEC", "ra_deg": 194.2593757424, "dec_deg": 22.0298202283},
         "products": [{
             "detector": "D1", "archive_id": "fixture",
             "source_fit_status": "MEASURED",
