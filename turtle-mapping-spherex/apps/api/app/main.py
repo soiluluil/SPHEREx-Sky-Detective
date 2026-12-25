@@ -107,7 +107,7 @@ async def _selected_sources(payload: CutoutRequest, ids: list[str]):
     if len(set(ids)) != len(ids): raise HTTPException(422, "Select each observation at most once.")
     if any(key not in inventory for key in ids): raise HTTPException(403, "One or more observations do not belong to this search result.")
     sources=[]
-    async with httpx.AsyncClient(timeout=httpx.Timeout(50,connect=10),follow_redirects=False) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(120, connect=30), follow_redirects=False, headers={"User-Agent": "TurtleMapping-SPHEREx/0.1"}) as client:
         for key in ids:
             item=inventory[key]
             try:
@@ -129,7 +129,9 @@ async def _selected_sources(payload: CutoutRequest, ids: list[str]):
                 if len(payload_bytes)>30*1024*1024 or not payload_bytes.startswith((b"SIMPLE",b"XTENSION")):
                     raise ValueError("Archive response was not a bounded FITS cutout.")
                 sources.append({"bytes":payload_bytes,"metadata":item})
-            except (httpx.HTTPError,ValueError) as exc: raise HTTPException(502,f"Could not retrieve {item.get('archive_id')}: {str(exc)[:160]}") from exc
+            except (httpx.HTTPError, ValueError) as exc:
+                detail = f"{type(exc).__name__}: {str(exc)[:160]}"
+                raise HTTPException(502, f"Could not retrieve {item.get('archive_id')}: {detail}") from exc
     if sum(len(source["bytes"]) for source in sources)>64*1024*1024:
         raise HTTPException(413,"Combined FITS input exceeds the 64 MiB processing-job limit; select fewer or smaller cutouts.")
     return sources
