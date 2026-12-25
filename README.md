@@ -3,7 +3,7 @@
 <p align="center">
   <img src="docs/assets/nasa-insignia.svg" alt="NASA insignia" width="88">
   <br>
-  <strong>NASA SPACE APPS CHALLENGE PROJECT · 2026</strong><br>
+  <strong>NASA SPACE APPS CHALLENGE · 2026</strong><br>
   <sub>Project Name: <strong>Turtle Mapping</strong></sub>
 </p>
 
