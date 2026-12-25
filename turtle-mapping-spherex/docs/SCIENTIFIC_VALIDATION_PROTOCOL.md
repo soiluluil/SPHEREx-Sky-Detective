@@ -43,6 +43,9 @@ Scoped automated results: six of six detectors passed FITS structural checks; 18
 
 This does not complete the full representative science matrix. The catalogue comparison is effective-wavelength log-log interpolation, not bandpass-integrated calibration; the WCS-WAVE path is documented as visualization accuracy; and empirical stellar PSF residual distributions, additional targets/fields, flag-bit interpretation, variance propagation controls and independent reviewer approval remain outstanding. Overall scientific validation remains `NOT_PERFORMED` until the qualified reviewer signs off.
 
+
+The live campaign script also performs four offset ePSF fits per science cutout (12 pixels west/east/north/south when within the safe image region). These are off-source control candidates for local background/false-positive diagnostics. They are not guaranteed blank sky: a high-SNR offset can contain a real neighbouring source, so the reviewer must inspect the FITS preview and cross-match the control positions before treating any as a null measurement. The machine-readable report records each control flux, uncertainty, SNR and local background.
+
 ## Scientific acceptance boundary
 
 Structural screening, synthetic tests and one live D2 preview do not validate multi-detector instrument calibration, photometric accuracy, PSF fidelity, flag semantics or scientific discoveries. Those require a representative official product set, instrument documentation/reference products, quantitative acceptance thresholds, and independent review by a qualified scientific reviewer. Record that review separately; do not silently mark scientific validation complete.
