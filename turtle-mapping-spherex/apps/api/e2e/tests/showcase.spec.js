@@ -154,3 +154,22 @@ test('mobile viewport does not introduce document-level horizontal overflow', as
     `Horizontal overflow at mobile width: ${JSON.stringify(dimensions.offenders)}`
   ).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
+
+
+test('axe WCAG 2.1 A/AA audit has no automated violations on the public workbench', async ({ page }) => {
+  await page.goto('/');
+  await page.addScriptTag({ url: 'https://cdn.jsdelivr.net/npm/axe-core@4.10.3/axe.min.js' });
+  const results = await page.evaluate(async () => window.axe.run(document, {
+    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
+  }));
+  const violations = results.violations.map(item => ({
+    id: item.id,
+    impact: item.impact,
+    description: item.description,
+    nodes: item.nodes.map(node => ({
+      target: node.target,
+      summary: node.failureSummary
+    }))
+  }));
+  expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+});
