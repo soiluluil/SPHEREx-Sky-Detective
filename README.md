@@ -144,9 +144,9 @@ For optional object storage:
 docker compose -f docker-compose.yml -f docker-compose.object-storage.yml --profile object-storage up --build
 ```
 
-For a production deployment with the bundled MinIO object storage, configure the production-only variables in your private `.env` file first: `PUBLIC_DOMAIN`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `SESSION_SIGNING_KEY`, and the five `OIDC_*` settings required by `docker-compose.production.yml`. Use real values from your domain and OIDC provider; do not use the example placeholders.
+For a production deployment with the bundled RustFS S3-compatible object storage, configure the production-only variables in your private `.env` file first: `PUBLIC_DOMAIN`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY`, `SESSION_SIGNING_KEY`, and the five `OIDC_*` settings required by `docker-compose.production.yml`. The old `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` names remain supported as migration aliases. Use unique real values; do not use the example placeholders.
 
-Then run all three Compose files together so the MinIO bucket initialisation service is included:
+Then run all three Compose files together so the RustFS bucket initialisation service is included:
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.object-storage.yml -f docker-compose.production.yml --profile object-storage up -d --build
