@@ -60,3 +60,10 @@ Phase 2 remains **in progress**. The live DR1 campaign now provides scoped six-d
 
 
 Latest live science rerun #51781074524 on PR head `bed7992`: 72/72 off-source control fits measured, median absolute SNR 1.13, zero >5σ candidates. Per-detector target-fit median reduced chi-square: D1 8.36, D2 12.97, D3 17.02, D4 5.22, D5 1.67, D6 1.48. D1–D4 exceed the diagnostic triage level of 5 and require scientific reviewer investigation; automated campaign status is PASS_WITH_REVIEW_FLAGS, not scientific sign-off.
+
+
+## Post-merge verification — 2026-12-25
+
+PR #18 is merged into `main` at `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3`. The latest post-merge CI [#51782153403](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403) passed its backend/security, Compose, real ClamAV, browser E2E and backup/restore jobs. Separate post-merge backup/restore [#51782153313](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), live SPHEREx sample validation [#51782153406](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), secret scan [#51782153451](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), and live upstream smoke checks [#51782153290](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290) passed. CodeQL [#51782153373](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), SBOM/Trivy [#51782153310](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and container publishing [#51782153328](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328) were still running at the time of this update.
+
+Automated QA does not close the remaining environment-dependent items: local Windows Docker Desktop, manual keyboard/screen-reader/contrast review, live production IdP/proxy verification, independent scientific review, external penetration testing, and the explicitly deferred public deployment.
