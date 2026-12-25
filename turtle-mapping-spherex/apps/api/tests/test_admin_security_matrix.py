@@ -366,7 +366,10 @@ def test_fits_upload_rejects_oversized_declared_image_before_data_decode(tmp_pat
     header["NAXIS2"] = 2
     header["EXTEND"] = True
     path = tmp_path / "oversized.fits"
-    path.write_bytes(header.tostring(endcard=True, padding=True).encode("ascii"))
+    header_bytes = header.tostring(endcard=True, padding=True).encode("ascii")
+    declared_data_bytes = (admin.MAX_FITS_IMAGE_SIDE + 1) * 2 * 4
+    padded_data_bytes = ((declared_data_bytes + 2879) // 2880) * 2880
+    path.write_bytes(header_bytes + b"\\0" * padded_data_bytes)
 
     with pytest.raises(HTTPException) as error:
         admin._validate_upload(path, "oversized.fits")
