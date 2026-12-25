@@ -25,6 +25,7 @@
 
 
 - Hardened IRSA cutout URL handling: only HTTPS on the exact IRSA hostname and default/443 port is accepted; URL credentials, encoded traversal, dot segments, empty path segments and backslashes are rejected. The cloud-mirror mapper remains separately allow-listed.
+- Production proxy trust was narrowed from Uvicorn's wildcard `--forwarded-allow-ips '*'` to an isolated Compose edge network: Caddy has the fixed address `172.30.255.3`, the API trusts only that address, and Caddy is not attached to the database/worker network. A regression test proves a different container IP cannot spoof `X-Forwarded-Proto: https` to obtain a Secure session cookie. Compose validation is required on the final PR head.
 - Hardened uploaded ZIP inspection: symlinks, encrypted entries, unsafe paths, oversized entries and extreme compression ratios are rejected. ZIP contents are still never extracted.
 - Added regression coverage for ZIP traversal/symlink rejection, ClamAV clean/infected responses, scanner-unavailable fail-closed behavior, and the IRSA cutout URL authority/path boundary.
 - Added deep-link input validation before URL query values are copied into numeric/date/select controls, with a browser regression test for HTML-like query payloads.
