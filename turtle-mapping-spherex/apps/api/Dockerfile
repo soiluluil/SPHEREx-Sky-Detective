@@ -4,7 +4,7 @@ WORKDIR /srv
 COPY pyproject.toml ./
 COPY app ./app
 COPY web ./web
-RUN pip install --no-cache-dir --index-url https://pypi.org/simple .
+RUN pip install --no-cache-dir .
 RUN useradd --create-home --uid 10001 appuser && mkdir -p /srv/cache /srv/data && chown -R appuser:appuser /srv
 USER appuser
 EXPOSE 8000
