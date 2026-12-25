@@ -136,3 +136,81 @@ def test_admin_route_permission_matrix_denies_missing_privilege(
     response = request(path) if payload is None else request(path, json=payload)
     assert response.status_code == 403, f"{method.upper()} {path}: {response.status_code} {response.text}"
 
+class FakeOidcClient:
+    def __init__(self, claims):
+        self.claims = claims
+
+    async def authorize_access_token(self, request):
+        return {"userinfo": self.claims}
+
+    async def userinfo(self, token=None):
+        return self.claims
+
+
+def seed_oidc_environment(monkeypatch, tmp_path, claims):
+    data_dir = tmp_path / "oidc-security"
+    monkeypatch.setattr(admin, "DATA_DIR", data_dir)
+    monkeypatch.setattr(admin, "UPLOAD_DIR", data_dir / "uploads")
+    monkeypatch.setattr(admin, "DB_PATH", data_dir / "admin.sqlite3")
+    monkeypatch.setenv("ADMIN_AUTH_MODE", "sso")
+    monkeypatch.setenv("AUTH_REQUIRE_MFA", "true")
+    monkeypatch.setenv("OIDC_DISCOVERY_URL", "https://issuer.example/.well-known/openid-configuration")
+    monkeypatch.setenv("OIDC_CLIENT_ID", "turtle-test-client")
+    monkeypatch.setenv("OIDC_CLIENT_SECRET", "test-only-secret")
+    monkeypatch.setenv("OIDC_REDIRECT_URI", "https://turtle.example/api/v1/admin/sso/callback")
+    monkeypatch.setenv("OIDC_SUPERADMIN_EMAIL", "root@example.test")
+    monkeypatch.setenv("SESSION_SIGNING_KEY", "test-session-signing-key-with-more-than-32-bytes")
+    monkeypatch.setenv("OIDC_MFA_AMR", "mfa,otp,hwk,webauthn")
+    monkeypatch.setattr(admin, "_oidc_client", lambda: FakeOidcClient(claims))
+    admin._initialize()
+    return TestClient(main.app, base_url="https://turtle.example")
+
+
+def test_oidc_rejects_substring_only_mfa_acr(monkeypatch, tmp_path):
+    client = seed_oidc_environment(monkeypatch, tmp_path, {
+        "email": "root@example.test", "email_verified": True,
+        "sub": "root-subject", "iss": "https://issuer.example",
+        "amr": ["password"], "acr": "urn:example:notmfa",
+    })
+    response = client.get("/api/v1/admin/sso/callback")
+    assert response.status_code == 403
+    assert admin._identity(response.request) is None if hasattr(response, "request") else True
+
+
+def test_oidc_accepts_exact_mfa_claim_and_sets_secure_session_cookie(monkeypatch, tmp_path):
+    client = seed_oidc_environment(monkeypatch, tmp_path, {
+        "email": "root@example.test", "email_verified": True,
+        "sub": "root-subject", "iss": "https://issuer.example",
+        "amr": ["password"], "acr": "urn:example:loa:mfa",
+    })
+    response = client.get("/api/v1/admin/sso/callback")
+    assert response.status_code == 303
+    cookie = response.headers["set-cookie"].lower()
+    assert "secure" in cookie
+    assert "httponly" in cookie
+    assert "samesite=strict" in cookie
+    assert admin._setting("superadmin_oidc_sub") == "root-subject"
+    assert admin._setting("superadmin_oidc_issuer") == "https://issuer.example"
+
+
+def test_oidc_requires_issuer_claim_before_binding_identity(monkeypatch, tmp_path):
+    client = seed_oidc_environment(monkeypatch, tmp_path, {
+        "email": "root@example.test", "email_verified": True,
+        "sub": "root-subject", "amr": ["otp"],
+    })
+    response = client.get("/api/v1/admin/sso/callback")
+    assert response.status_code == 401
+    assert admin._setting("superadmin_oidc_sub") is None
+
+
+def test_oidc_rejects_rebound_superadmin_subject(monkeypatch, tmp_path):
+    client = seed_oidc_environment(monkeypatch, tmp_path, {
+        "email": "root@example.test", "email_verified": True,
+        "sub": "attacker-subject", "iss": "https://issuer.example",
+        "amr": ["otp"],
+    })
+    admin._setting("superadmin_oidc_sub", "previously-bound-subject")
+    admin._setting("superadmin_oidc_issuer", "https://issuer.example")
+    response = client.get("/api/v1/admin/sso/callback")
+    assert response.status_code == 403
+    assert admin._setting("superadmin_oidc_sub") == "previously-bound-subject"
