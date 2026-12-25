@@ -52,6 +52,25 @@ REFERENCE_BANDS = (
 )
 
 
+def core_campaign_checks_pass(
+    detector_coverage_status: str,
+    psf_reference_status: str,
+    measured_by_detector: dict[str, int],
+) -> bool:
+    """Require structural, PSF-reference and fitted-source coverage in D1-D6.
+
+    Catalogue SED matches are optional diagnostics and must not gate the core
+    detector campaign because catalogue wavelength coverage is incomplete.
+    """
+    required_detectors = {f"D{index}" for index in range(1, 7)}
+    return (
+        detector_coverage_status == "PASS"
+        and psf_reference_status == "COMPARED"
+        and required_detectors.issubset(measured_by_detector)
+        and all(measured_by_detector[detector] >= 1 for detector in required_detectors)
+    )
+
+
 def _json_value(value: Any):
     if hasattr(value, "item"):
         try:
@@ -742,10 +761,10 @@ def main() -> int:
                 for detector in (f"D{i}" for i in range(1, 7))
             },
         }
-        core_checks_pass = (
-            report["detector_coverage"]["status"] == "PASS"
-            and report["psf_reference_comparison"]["status"] == "COMPARED"
-            and all(count >= 1 for count in measured_by_detector.values())
+        core_checks_pass = core_campaign_checks_pass(
+            report["detector_coverage"]["status"],
+            report["psf_reference_comparison"]["status"],
+            measured_by_detector,
         )
         report["overall_automated_status"] = (
             "PASS_WITH_REVIEW_FLAGS"
