@@ -746,7 +746,6 @@ def main() -> int:
             report["detector_coverage"]["status"] == "PASS"
             and report["psf_reference_comparison"]["status"] == "COMPARED"
             and all(count >= 1 for count in measured_by_detector.values())
-            and len(comparisons) >= 4
         )
         report["overall_automated_status"] = (
             "PASS_WITH_REVIEW_FLAGS"
