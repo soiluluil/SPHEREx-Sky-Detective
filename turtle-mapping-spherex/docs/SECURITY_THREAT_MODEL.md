@@ -24,7 +24,7 @@
 |---|---|---|---|
 | Broken admin authorization / privilege escalation | Critical | Per-request admin permission checks; API tests | External role-boundary review and negative tests for every privileged route |
 | Session theft / fixation / weak signing secret | High | HTTP-only SameSite cookies; random secret fallback; security headers | Review rotation, logout invalidation, CSRF model, production secret handling |
-| Password/TOTP compromise | Critical | Argon2id for invited admins; TOTP enrollment; login throttling | Add recovery-code lifecycle and test enrollment/recovery abuse |
+| Password/TOTP compromise | Critical | Argon2id for invited admins; TOTP enrollment; login throttling; MFA enrollment verification is now throttled per identity and client address (8 failures per 15-minute window), with regression coverage | Recovery-code lifecycle is not implemented; do not promise account recovery through MFA bypass. Add a separately designed, hashed, single-use recovery-code workflow before production use. |
 | Malicious or oversized FITS/image upload | High | Type/size validation, quarantine, private storage, ClamAV fail-closed in Compose | Fuzz parsers, test decompression/resource exhaustion, verify scanner timeout behavior |
 | SSRF via user-controlled archive URL | Critical | Fixed archive/catalogue hosts and bounded query templates | Independent outbound-request review; test redirects, DNS rebinding, IPv4/IPv6 edge cases |
 | Redis outage bypasses throttling | High | Production fail-closed option; unit test for unavailable Redis | Verify production config always enables fail-closed and monitor 503s |
