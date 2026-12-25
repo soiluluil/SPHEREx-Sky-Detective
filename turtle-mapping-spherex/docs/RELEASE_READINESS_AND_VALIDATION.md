@@ -47,7 +47,7 @@ This evidence is from a GitHub-hosted runner, not the user's public deployment. 
 A scoped real-data campaign has now been run against official IRSA SPHEREx DR1 products:
 
 - [Workflow run #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524)
-- [Raw FITS cutouts and JSON report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17847006359)
+- [Raw FITS cutouts and JSON report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524/artifacts/17847006359)
 - [Campaign results and limitations](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md)
 
 Eighteen products (three per detector) passed the structural checks across D1–D6. The embedded ePSF tables matched the separately published official DR1 detector calibration files in 18/18 comparisons (maximum absolute difference 0.0). Seventeen source fits produced positive flux and uncertainty; one D6 fit was flagged degenerate. 13 2MASS/AllWISE SED consistency comparisons were recorded over the overlapping reference wavelength range.
