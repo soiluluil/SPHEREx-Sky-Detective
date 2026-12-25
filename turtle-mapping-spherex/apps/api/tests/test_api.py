@@ -189,8 +189,8 @@ def test_irsa_search_retries_transient_connect_timeouts(monkeypatch):
         status_code = 200
         headers = {"content-type": "text/csv"}
         content = (
-            b"access_url,obs_id,s_ra,s_dec,s_fov,t_min,t_max,em_min,em_max,dataproduct_type\\n"
-            b"https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/D1_sample.fits,obs-1,322,-5,0.05,60000,60000,1.2e-6,1.3e-6,image\\n"
+            b"access_url,obs_id,s_ra,s_dec,s_fov,t_min,t_max,em_min,em_max,dataproduct_type\n"
+            b"https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/D1_sample.fits,obs-1,322,-5,0.05,60000,60000,1.2e-6,1.3e-6,image\n"
         )
         def raise_for_status(self):
             return None
