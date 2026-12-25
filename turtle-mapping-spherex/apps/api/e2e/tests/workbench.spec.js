@@ -91,3 +91,46 @@ test('NASA sample shortcut reports partial retrieval instead of success', async 
   await expect(page.locator('#notice')).toContainText('Partial FITS retrieval');
   await expect(page.locator('#notice')).not.toContainText('NASA SPHEREx DR1 tutorial observation loaded');
 });
+
+
+test('empty archive results render a useful empty state without enabling cutout loading', async ({ page }) => {
+  await page.route('**/api/v1/search?**', async route => route.fulfill({ json: {
+    request_id: 'empty-search-request', warnings: ['No public observations cover this position.'], limitations: [],
+    observations: []
+  }}));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Find observations/ }).click();
+  await expect(page.locator('#observation-list')).toContainText('No observations match these filters');
+  await expect(page.locator('#result-count')).toHaveText('0 RESULTS');
+  await expect(page.locator('#load-selected')).toBeDisabled();
+  await expect(page.locator('#notice')).toContainText('No public observations cover this position');
+});
+
+test('archive HTTP errors are surfaced and the search control recovers', async ({ page }) => {
+  await page.route('**/api/v1/search?**', async route => route.fulfill({
+    status: 502, json: { detail: 'IRSA search failed. Check the archive connection and retry.' }
+  }));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Find observations/ }).click();
+  await expect(page.locator('#notice')).toContainText('IRSA search failed');
+  await expect(page.locator('#service-label')).toHaveText('Archive search unavailable');
+  await expect(page.locator('#search-button')).toBeEnabled();
+  await expect(page.locator('#search-button')).toContainText('Find observations');
+});
+
+test('invalid wavelength bounds are rejected by the API and shown without losing the form', async ({ page }) => {
+  await page.route('**/api/v1/search?**', async route => {
+    const requestUrl = new URL(route.request().url());
+    expect(Number(requestUrl.searchParams.get('wavelength_min_um'))).toBe(5);
+    expect(Number(requestUrl.searchParams.get('wavelength_max_um'))).toBe(2);
+    await route.fulfill({ status: 422, json: { detail: 'Minimum wavelength must be lower than maximum wavelength.' } });
+  });
+  await page.goto('/');
+  await page.locator('#wave-min').fill('5');
+  await page.locator('#wave-max').fill('2');
+  await page.getByRole('button', { name: /Find observations/ }).click();
+  await expect(page.locator('#notice')).toContainText('Minimum wavelength must be lower');
+  await expect(page.locator('#wave-min')).toHaveValue('5');
+  await expect(page.locator('#wave-max')).toHaveValue('2');
+  await expect(page.locator('#search-button')).toBeEnabled();
+});
