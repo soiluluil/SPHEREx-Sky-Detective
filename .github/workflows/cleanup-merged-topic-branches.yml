@@ -1,0 +1,109 @@
+name: Safely remove merged maintenance branches
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: merged-branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Verify merged PRs before deleting stale refs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify merge ancestry and remove only the two merged topic refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          owner, repo = os.environ["GH_REPOSITORY"].split("/", 1)
+          api = f"https://api.github.com/repos/{owner}/{repo}"
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          # Explicit allow-list only. Never delete main, release, or unknown branches.
+          targets = {
+              "quality/portfolio-readiness": {
+                  "pr": 3,
+                  "head_sha": "dc855a406716209c687646df6dfdcdc7e7799501",
+                  "merge_sha": "6903c350906e7e0c59b22886aab3e0b0e482864b",
+              },
+              "ops/live-validation-and-restore-drill": {
+                  "pr": 4,
+                  "head_sha": "dd07405690f8868d1f95b0aa0172f74923edd371",
+                  "merge_sha": "11519e7e16a4c981fcb0ce1aec79ceb41aedc953",
+              },
+          }
+
+          def request(path, method="GET"):
+              req = urllib.request.Request(api + path, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      body = response.read()
+                      return json.loads(body) if body else None
+              except urllib.error.HTTPError as exc:
+                  detail = exc.read().decode("utf-8", "replace")
+                  raise RuntimeError(f"GitHub API {method} {path} failed ({exc.code}): {detail}") from exc
+
+          open_prs = request("/pulls?state=open&per_page=100")
+          main = request("/git/ref/heads/main")["object"]["sha"]
+
+          for branch, expected in targets.items():
+              encoded = urllib.parse.quote(branch, safe="/")
+              ref_path = f"/git/ref/heads/{encoded}"
+              try:
+                  ref = request(ref_path)
+              except RuntimeError as exc:
+                  if " (404)" in str(exc):
+                      print(f"SKIP {branch}: already absent")
+                      continue
+                  raise
+
+              actual_sha = ref["object"]["sha"]
+              if actual_sha != expected["head_sha"]:
+                  print(f"SKIP {branch}: branch head changed ({actual_sha}); no deletion")
+                  continue
+
+              pr = request(f"/pulls/{expected['pr']}")
+              if not pr.get("merged_at") or pr.get("state") != "closed":
+                  print(f"SKIP {branch}: linked PR is not merged")
+                  continue
+              if pr.get("head", {}).get("ref") != branch or pr.get("head", {}).get("sha") != actual_sha:
+                  print(f"SKIP {branch}: PR head does not exactly match branch head")
+                  continue
+              if any(item.get("head", {}).get("ref") == branch for item in open_prs):
+                  print(f"SKIP {branch}: an open PR still uses this branch")
+                  continue
+
+              ancestry = request(f"/compare/{expected['merge_sha']}...{main}")
+              if ancestry.get("status") not in {"ahead", "identical"}:
+                  print(f"SKIP {branch}: recorded merge commit is not an ancestor of main")
+                  continue
+
+              # Re-read immediately before deletion to avoid deleting a branch that moved.
+              latest_sha = request(ref_path)["object"]["sha"]
+              if latest_sha != actual_sha:
+                  print(f"SKIP {branch}: branch moved during verification")
+                  continue
+
+              request(ref_path, method="DELETE")
+              print(f"DELETED {branch}: PR #{expected['pr']} merged; merge commit is on main; head unchanged.")
+          PY
