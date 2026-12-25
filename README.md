@@ -4,7 +4,7 @@
 [![Live SPHEREx validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml)
 [![Backup restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml)
 [![CodeQL](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml)
-[![Secret scan](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml)
+[![OWASP ZAP baseline](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/security-dast.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/security-dast.yml)\n[![Secret scan](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml)
 
 
 An independent astronomy workbench for exploring public SPHEREx observations over time. Search the NASA/IPAC Infrared Science Archive (IRSA), inspect FITS image cutouts, and explore astronomical source context using scientific catalogues.
@@ -64,7 +64,7 @@ Network access is required for external astronomy services.
 - Perform aperture spectrum extraction and source detection.
 - Generate candidate linear-motion tracklets.
 - Compare candidate tracklets with known JPL objects.
-- Explore an interactive telescope and starfield visualisation.
+- Explore an interactive telescope and starfield visualisation.\n- Validate FITS product structure in batches and record reproducible input/output manifests with checksums and processing parameters.\n- Run encrypted backup and restore verification, including SHA-256 checks and decrypt/read-back validation.
 
 ## Application Preview
 
@@ -125,16 +125,24 @@ Read the [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md) f
 
 ### Latest verification snapshot — 25 Dec 2026
 
-PR #18 was merged into `main` as merge commit `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3` (108 commits, 25 changed files).
+The latest main-branch security housekeeping merge is PR [#30](https://github.com/soiluluil/SPHEREx-Sky-Detective/pull/30), merge commit `81516c889a85ec752bb533ba4f652957dccd91a4`.
 
-Post-merge checks on the merge commit:
-- [CI #51782153403](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403): passed, including backend tests/security scan, Compose validation, real ClamAV clean/EICAR, browser E2E and backup/restore jobs.
-- [Backup/restore #51782153313](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), [live SPHEREx sample validation #51782153406](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), [secret scan #51782153451](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), and [upstream smoke checks #51782153290](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290): passed.
-- [CodeQL #51782153373](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), [SBOM/Trivy #51782153310](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and [container publishing #51782153328](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328): running at the time this snapshot was written; verify their final conclusions before release.
+Post-merge checks for that exact commit completed successfully:
 
-The pre-merge PR-head security run [ZAP #51781788867](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781788867) completed successfully. It is a passive baseline scan, not an authenticated penetration test. The six-detector science campaign remains **PASS_WITH_REVIEW_FLAGS**; D1–D4 residual diagnostics require independent scientific review. No external penetration test, independent scientific sign-off, or public production deployment is claimed.
+- [CI #51787032996](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51787032996) — passed.
+- [Backup and restore #51787033009](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51787033009) — passed.
+- [Live upstream smoke checks #51787033013](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51787033013) — passed.
+- [OWASP ZAP passive baseline #51787033019](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51787033019) — passed.
+- [CodeQL #51787033036](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51787033036) — passed.
+- [Supply-chain inventory / container scan #51787033041](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51787033041) — passed.
+- [Full-history Gitleaks secret scan #51787033084](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51787033084) — passed.
+- [Container publish #51787033030](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51787033030) — passed under the previous publish-on-main workflow. The workflow is being changed to publish only on version tags, so this historical run does not validate the new trigger policy.
 
-These results are automated evidence, not independent science approval or an external penetration test. Public demo deployment remains intentionally deferred.
+PR #30 added the root `.gitignore`, disabled Dependabot update automation without upgrading dependencies, corrected the full-history Gitleaks container permissions, and enabled passive ZAP scans on main pushes. These checks are repository automation, not an independent penetration test or production identity-provider assessment.
+
+Earlier today, PR #9 added an encrypted off-site backup uploader end-to-end CI test, SHA-256 verification and decrypt/read-back checks, provider-neutral backup documentation, and corrected automatic provenance documentation. PR #10 added browser regression coverage for empty results, IRSA/API failure recovery and invalid wavelength ranges, plus the QA acceptance matrix. PR #18 expanded scientific validation evidence and documentation. See the linked PRs for their exact diffs.
+
+The live DR1 science campaign remains `PASS_WITH_REVIEW_FLAGS`, not independent scientific sign-off. The campaign covers one target and DR1; D1–D4 target-fit residual diagnostics need review. Independent scientific review, empirical isolated-star PSF residual analysis, and external penetration testing remain outstanding. Public production deployment is not claimed.
 
 ## Security verification and reviewer evidence
 
@@ -144,7 +152,7 @@ Repository-side safeguards now include strict IRSA cutout URL validation, ZIP tr
 - [Independent security review package](turtle-mapping-spherex/docs/INDEPENDENT_SECURITY_REVIEW_PACKAGE.md)
 - [QA and accessibility matrix](turtle-mapping-spherex/docs/APPLICATION_QA_MATRIX.md)
 - [CycloneDX SBOM and Trivy image inventory workflow](.github/workflows/supply-chain-evidence.yml)
-- [Weekly dependency update policy](.github/dependabot.yml)
+- [Dependency automation configuration](.github/dependabot.yml) — automated Dependabot updates are currently disabled by project decision; dependency versions have not been upgraded as part of this cleanup.
 
 Automated scans and self-authored tests are not an independent penetration test. Production OIDC/proxy verification still requires the operator's real identity provider and deployed staging environment. Public demo deployment remains deferred.
 
@@ -201,7 +209,7 @@ cd apps/api
 python -m pytest tests -q
 ```
 
-Run browser tests from `turtle-mapping-spherex/` (use a fresh terminal or return to this directory first):
+Run browser tests from `turtle-mapping-spherex/`:
 
 ```powershell
 cd apps/api/e2e
@@ -209,19 +217,7 @@ npm ci
 npm test
 ```
 
-Automated verification evidence (2026-12-25; the links below distinguish earlier passing evidence from the newest live-run result):
-
-- [CI run 51761384507](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384507): backend tests, browser end-to-end tests, Bandit, dependency audit, Compose configuration checks, and backup integrity/isolated restore jobs all passed.
-- [Container publish run 51761384483](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384483): API image built and published to GHCR.
-- [Backup and restore run 51761384435](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384435): isolated PostgreSQL, SQLite, uploads, RustFS objects, and age-encryption round-trip checks passed.
-- [CodeQL run 51761384420](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384420): Python and JavaScript/TypeScript analyses passed.
-- [Secret scan run 51761384504](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384504): Gitleaks history/change scan passed.
-- [Live IRSA sample run 51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249): official SPHEREx DR1 D2 FITS retrieval and 59 × 59 PNG preview passed; WCS center offset from requested sky position was 1.864 arcsec (≤30 arcsec threshold).
-- [Failed main-branch live attempt 51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772): sample search succeeded, but the IRSA IBE FITS connection timed out (502); FITS inspection and preview were not completed.
-- [Main-branch live attempt 51768009007](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51768009007): sample search passed, but the on-prem IRSA IBE endpoint returned `ConnectTimeout` after four bounded attempts.
-- [Main-branch live SPHEREx validation 51769193021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193021): passed after merge on commit `7ad326a86c1a524a674279ce5c44beed87d430ae`. The workflow forced the official anonymous AWS S3 mirror; `retrieval_source=aws_s3_mirror`; SHA-256 `5b5a57341ad7260fd0d16ea081ff541e8e2d816d21c01df553993ac9cbcccfe0`; 3,991,680 bytes; seven HDUs; 59 × 59 image; WCS offset 1.864 arcsec; PNG preview passed. This verifies one cloud archive retrieval and preview only, not multi-detector calibration or scientific validity.
-
-Browser tests use mocked external responses. The single live sample is retrieval/preview evidence, not calibration or scientific validation. Production deployment and independent security review require separate evidence.
+The latest main-branch CI, security, backup/restore, supply-chain and upstream-smoke results are listed in the [latest verification snapshot](#latest-verification-snapshot--25-dec-2026). Browser tests use mocked external services; live archive checks are separately identified and do not constitute calibration or scientific validation.
 
 ## Project Status and Next Milestones
 
