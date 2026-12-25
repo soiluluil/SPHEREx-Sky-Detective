@@ -165,6 +165,42 @@ def _totp_ok(secret: str | None, code: str) -> bool:
         return pyotp.TOTP(secret).verify(str(code).replace(" ",""),valid_window=1)
     except Exception:return False
 
+def _mfa_identity(role: str, email: str) -> str:
+    return f"{'superadmin' if role == 'superadmin' else 'admin'}:{email.strip().lower()}"
+
+
+def _generate_mfa_recovery_codes(identity: str, count: int = 10) -> list[str]:
+    """Replace one-time recovery codes; only SHA-256 hashes are persisted."""
+    codes = []
+    with _connect() as db:
+        db.execute("DELETE FROM mfa_recovery_codes WHERE identity=?", (identity,))
+        for _ in range(count):
+            raw = secrets.token_hex(12).upper()
+            display = "-".join(raw[index:index + 4] for index in range(0, len(raw), 4))
+            codes.append(display)
+            db.execute(
+                "INSERT INTO mfa_recovery_codes(identity,code_hash,created_at) VALUES(?,?,?)",
+                (identity, hashlib.sha256(raw.encode("ascii")).hexdigest(), _now()),
+            )
+    return codes
+
+
+def _consume_mfa_recovery_code(identity: str, supplied: str) -> bool:
+    normalized = re.sub(r"[\\s-]", "", str(supplied or "")).upper()
+    if not re.fullmatch(r"[0-9A-F]{24}", normalized):
+        return False
+    digest = hashlib.sha256(normalized.encode("ascii")).hexdigest()
+    with _connect() as db:
+        result = db.execute(
+            "DELETE FROM mfa_recovery_codes WHERE identity=? AND code_hash=?",
+            (identity, digest),
+        )
+        return result.rowcount == 1
+
+
+def _verify_mfa_factor(secret: str | None, identity: str, code: str) -> bool:
+    return _totp_ok(secret, code) or _consume_mfa_recovery_code(identity, code)
+
 
 def _scan_file(path: Path) -> dict[str, str]:
     host=os.getenv("CLAMAV_HOST")
@@ -550,9 +586,13 @@ async def login(request: Request, response: Response):
         if os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"} and not super_secret:
             _issue_session(response,username,"mfa_enroll",request.url.scheme=="https")
             return {"authenticated":True,"mfa_enrollment_required":True}
-        if super_secret and not _totp_ok(super_secret,str(payload.get("totp", ""))):
+        if super_secret and not _verify_mfa_factor(
+            super_secret, _mfa_identity("superadmin", username), str(payload.get("totp", ""))
+        ):
+            with _connect() as db:
+                db.execute("UPDATE auth_attempts SET failures=failures+1 WHERE identity=?", (key,))
             _audit(username,"mfa_failed","control_center","failed")
-            raise HTTPException(401,"Authenticator code is required or invalid.")
+            raise HTTPException(401,"Authenticator or recovery code is invalid.")
         _issue_session(response, username, "superadmin", request.url.scheme == "https")
         with _connect() as db: db.execute("DELETE FROM auth_attempts WHERE identity=?", (key,))
         _audit(username, "login", "control_center")
@@ -563,7 +603,9 @@ async def login(request: Request, response: Response):
         if valid_user and os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"} and not user["totp_secret"]:
             _issue_session(response,email,"mfa_enroll",request.url.scheme=="https")
             return {"authenticated":True,"mfa_enrollment_required":True}
-        if valid_user and user["totp_secret"] and not _totp_ok(user["totp_secret"],str(payload.get("totp", ""))): valid_user=False
+        if valid_user and user["totp_secret"] and not _verify_mfa_factor(
+            user["totp_secret"], _mfa_identity("admin", email), str(payload.get("totp", ""))
+        ): valid_user=False
         if valid_user:
             db.execute("UPDATE admins SET last_login=? WHERE email=?", (_now(), email))
     if valid_user:
@@ -654,8 +696,57 @@ async def mfa_enable(request:Request):
         raise HTTPException(422,"Authenticator code did not verify.")
     with _connect() as db:
         db.execute("DELETE FROM auth_attempts WHERE identity=?",(attempt_key,))
+    recovery_codes = _generate_mfa_recovery_codes(_mfa_identity(actor["role"], actor["email"]))
     _audit(actor["email"],"mfa_enabled",actor["email"])
-    return {"enabled":True}
+    _audit(actor["email"],"mfa_recovery_codes_generated",actor["email"])
+    return {
+        "enabled": True,
+        "recovery_codes": recovery_codes,
+        "recovery_codes_remaining": len(recovery_codes),
+        "recovery_codes_notice": "Save these codes now. Each works once; the plaintext will not be shown again.",
+    }
+
+
+@router.post("/mfa/recovery-codes/regenerate")
+async def mfa_recovery_codes_regenerate(request: Request):
+    _same_origin(request)
+    actor = _require(request)
+    payload = await request.json()
+    remote = request.client.host if request.client else "unknown"
+    attempt_key = f"mfa-recovery-regenerate|{actor['email'].lower()}|{remote}"
+    now = datetime.now(timezone.utc)
+    with _connect() as db:
+        attempt = db.execute("SELECT * FROM auth_attempts WHERE identity=?", (attempt_key,)).fetchone()
+        if attempt and datetime.fromisoformat(attempt["window_started"]) > now - timedelta(minutes=15) and attempt["failures"] >= 8:
+            raise HTTPException(429, "Too many recovery-code regeneration attempts. Try again in 15 minutes.")
+        if not attempt or datetime.fromisoformat(attempt["window_started"]) <= now - timedelta(minutes=15):
+            db.execute(
+                "INSERT OR REPLACE INTO auth_attempts(identity,failures,window_started) VALUES(?,?,?)",
+                (attempt_key, 0, _now()),
+            )
+
+    if actor["role"] == "superadmin":
+        secret = _setting("superadmin_totp_secret") or os.getenv("SUPERADMIN_TOTP_SECRET")
+    else:
+        with _connect() as db:
+            user = db.execute("SELECT totp_secret FROM admins WHERE email=? AND active=1", (actor["email"],)).fetchone()
+        secret = user["totp_secret"] if user else None
+
+    if not _totp_ok(secret, str(payload.get("code", ""))):
+        with _connect() as db:
+            db.execute("UPDATE auth_attempts SET failures=failures+1 WHERE identity=?", (attempt_key,))
+        _audit(actor["email"], "mfa_recovery_regeneration_failed", actor["email"], "failed")
+        raise HTTPException(422, "Current authenticator code did not verify.")
+
+    with _connect() as db:
+        db.execute("DELETE FROM auth_attempts WHERE identity=?", (attempt_key,))
+    recovery_codes = _generate_mfa_recovery_codes(_mfa_identity(actor["role"], actor["email"]))
+    _audit(actor["email"], "mfa_recovery_codes_regenerated", actor["email"])
+    return {
+        "recovery_codes": recovery_codes,
+        "recovery_codes_remaining": len(recovery_codes),
+        "recovery_codes_notice": "Previous recovery codes are now invalid. Save this new set; plaintext will not be shown again.",
+    }
 
 
 @router.get("/overview")
