@@ -3,6 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import hashlib
+import importlib.metadata
+import platform
+import subprocess
 import sqlite3
 import uuid
 import csv
@@ -69,6 +73,29 @@ def _pdf_report(kind: str, result: dict[str, Any], params: dict[str, Any]):
     doc.save(); return f"/api/v1/reports/{filename}"
 
 
+def _analysis_manifest(job_id, kind, frames, params, outputs):
+    """Build immutable provenance metadata for a completed interactive job."""
+    def digest(data):
+        return hashlib.sha256(data).hexdigest()
+    try:
+        commit = os.getenv("GITHUB_SHA") or subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True, cwd=Path(__file__).resolve().parents[3]).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = None
+    versions = {}
+    for package in ("astropy", "numpy", "scipy", "Pillow"):
+        try: versions[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError: versions[package] = None
+    return {
+        "schema_version": 1, "job_id": job_id, "operation": kind,
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "git_commit": commit, "runtime": {"python": platform.python_version(), "platform": platform.platform()},
+        "parameters": params,
+        "inputs": [{"observation_id": meta.get("observation_id"), "archive_id": meta.get("archive_id"), "source_url": meta.get("source_url"), "release": meta.get("release"), "detector": meta.get("detector"), "observation_time_start": meta.get("observation_time_start"), "size_bytes": len(data), "sha256": digest(data)} for data, meta in frames],
+        "outputs": [{"name": name, "size_bytes": path.stat().st_size, "sha256": digest(path.read_bytes())} for name, path in outputs if path.is_file()],
+        "software_versions": versions,
+        "limitations": ["Provenance does not establish calibration accuracy or scientific validity.", "Bitwise-identical output is not guaranteed across platforms or dependency builds."],
+    }
+
 def run_job(job_id: str):
     from .advanced_science import difference, stack, spectrum, detect_sources, tracklets
     db=_connect(); row=db.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone()
@@ -84,14 +111,25 @@ def run_job(job_id: str):
         elif row["kind"]=="tracklets": result=tracklets([detect_sources(data,meta,float(params.get("threshold_sigma",5))) for data,meta in frames],float(params.get("match_arcsec",30)))
         else: raise ValueError("Unknown processing job.")
         fits_bytes=result.pop("fits_bytes",None)
+        output_files=[]
         if fits_bytes:
-            product_name=f"{uuid.uuid4().hex}.fits"; (CACHE_DIR/product_name).write_bytes(fits_bytes); result["fits_url"]=f"/api/v1/products/{product_name}"
+            product_name=f"{uuid.uuid4().hex}.fits"; product_path=CACHE_DIR/product_name
+            product_path.write_bytes(fits_bytes); result["fits_url"]=f"/api/v1/products/{product_name}"
+            output_files.append(("derived_fits",product_path))
         if row["kind"]=="spectrum" and result.get("points"):
-            csv_name=f"{uuid.uuid4().hex}.csv"
-            with (CACHE_DIR/csv_name).open("w",newline="",encoding="utf-8") as stream:
+            csv_name=f"{uuid.uuid4().hex}.csv"; csv_path=CACHE_DIR/csv_name
+            with csv_path.open("w",newline="",encoding="utf-8") as stream:
                 writer=csv.DictWriter(stream,fieldnames=list(result["points"][0]));writer.writeheader();writer.writerows(result["points"])
             result["csv_url"]=f"/api/v1/exports/{csv_name}"
-        result["report_url"]=_pdf_report(row["kind"],result,params)
+            output_files.append(("spectrum_csv",csv_path))
+        report_url=_pdf_report(row["kind"],result,params)
+        result["report_url"]=report_url
+        output_files.append(("scientific_report_pdf",CACHE_DIR/Path(report_url).name))
+        manifest=_analysis_manifest(job_id,row["kind"],frames,params,output_files)
+        manifest_name=f"{job_id}.json"
+        (CACHE_DIR/manifest_name).write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\\n",encoding="utf-8")
+        result["manifest_url"]=f"/api/v1/manifests/{manifest_name}"
+        result["manifest_summary"]={"input_count":len(manifest["inputs"]),"output_count":len(manifest["outputs"]),"git_commit":manifest["git_commit"]}
         result["source_observations"]=[{k:m.get(k) for k in ("observation_id","archive_id","source_url","observation_time_start","detector","release","wavelength_min_um","wavelength_max_um")} for m in metadata]
         db=_connect(); db.execute("UPDATE jobs SET status='complete',updated_at=?,result=?,error=NULL WHERE id=?",(datetime.now(timezone.utc).isoformat(),json.dumps(result),job_id)); db.commit(); db.close()
     except Exception as exc:
