@@ -54,3 +54,27 @@ test('URL query values remain inert form data rather than executable HTML', asyn
   expect(await page.locator('#ra').inputValue()).not.toContain('<');
   expect(await page.evaluate(() => window.__queryXss)).toBeUndefined();
 });
+
+test('basic accessibility semantics for labels, names, images and landmarks', async ({ page }) => {
+  await page.goto('/');
+  const unlabeledControls = await page.locator('input:not([type="hidden"]), select, textarea').evaluateAll(elements =>
+    elements.filter(element =>
+      !element.labels?.length &&
+      !element.getAttribute('aria-label') &&
+      !element.getAttribute('aria-labelledby')
+    ).map(element => element.outerHTML.slice(0, 180))
+  );
+  const unnamedButtons = await page.locator('button').evaluateAll(elements =>
+    elements.filter(element =>
+      !element.getAttribute('aria-label') &&
+      !element.getAttribute('aria-labelledby') &&
+      !element.innerText.trim()
+    ).map(element => element.outerHTML.slice(0, 180))
+  );
+  const imagesWithoutAlt = await page.locator('img:not([alt])').count();
+  expect(unlabeledControls, 'every form control should have a programmatic label').toEqual([]);
+  expect(unnamedButtons, 'every button should have an accessible name').toEqual([]);
+  expect(imagesWithoutAlt, 'every image should declare alt text (empty is allowed for decorative images)').toBe(0);
+  await expect(page.locator('main')).toHaveCount(1);
+  await expect(page.locator('h1')).toHaveCount(1);
+});
