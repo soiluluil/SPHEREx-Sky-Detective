@@ -1,0 +1,76 @@
+name: GD153 CALSPEC reference-star validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "turtle-mapping-spherex/scripts/convert_calspec_to_fnu.py"
+      - "turtle-mapping-spherex/scripts/validate_bandpass_photometry.py"
+      - "turtle-mapping-spherex/scripts/validate_live_science_campaign.py"
+      - "turtle-mapping-spherex/scripts/validate_reference_star_bandpass_campaign.py"
+      - ".github/workflows/science-reference-star-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gd153-science-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gd153-campaign:
+    name: Live SPHEREx DR1 / GD153 CALSPEC comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: turtle-mapping-spherex/apps/api/pyproject.toml
+      - name: Install application and science dependencies
+        run: python -m pip install -e turtle-mapping-spherex/apps/api
+      - name: Download official GD153 CALSPEC model
+        run: |
+          mkdir -p turtle-mapping-spherex/artifacts/gd153-validation
+          curl --fail --location --retry 3 \
+            https://archive.stsci.edu/hlsps/reference-atlases/cdbs/current_calspec/gd153_mod_012.fits \
+            --output turtle-mapping-spherex/artifacts/gd153-validation/gd153_mod_012.fits
+      - name: Download official SPHEREx fiducial response curves and channel maps
+        run: |
+          curl --fail --location --retry 3 \
+            https://irsa.ipac.caltech.edu/data/SPHEREx/docs/spectral_files_20260812/SPHERExSpectralFiles_202607.tar \
+            --output turtle-mapping-spherex/artifacts/gd153-validation/SPHERExSpectralFiles_202607.tar
+      - name: Convert GD153 CALSPEC model to F-nu CSV
+        run: |
+          python turtle-mapping-spherex/scripts/convert_calspec_to_fnu.py \
+            --input-fits turtle-mapping-spherex/artifacts/gd153-validation/gd153_mod_012.fits \
+            --output-csv turtle-mapping-spherex/artifacts/gd153-validation/gd153-reference-fnu.csv \
+            --min-um 0.75 --max-um 5.0
+      - name: Acquire real DR1 products around the primary HST calibrator GD153
+        env:
+          PYTHONPATH: turtle-mapping-spherex/apps/api
+        run: |
+          python turtle-mapping-spherex/scripts/validate_live_science_campaign.py \
+            --target "GD153 HST CALSPEC primary calibrator" \
+            --ra 194.259675 --dec 22.031286 --radius 0.05 \
+            --max-per-detector 3 \
+            --output turtle-mapping-spherex/artifacts/gd153-validation/live-campaign.json
+      - name: Compare measured SPHEREx fluxes with bandpass-integrated GD153 model
+        run: |
+          python turtle-mapping-spherex/scripts/validate_reference_star_bandpass_campaign.py \
+            --campaign-report turtle-mapping-spherex/artifacts/gd153-validation/live-campaign.json \
+            --reference-csv turtle-mapping-spherex/artifacts/gd153-validation/gd153-reference-fnu.csv \
+            --response-tar turtle-mapping-spherex/artifacts/gd153-validation/SPHERExSpectralFiles_202607.tar \
+            --expected-target GD153 --expected-ra 194.259675 --expected-dec 22.031286 \
+            --output turtle-mapping-spherex/artifacts/gd153-validation/bandpass-residuals.json
+      - name: Upload FITS, SED, response, and residual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gd153-calspec-validation-${{ github.run_id }}
+          path: turtle-mapping-spherex/artifacts/gd153-validation/
+          if-no-files-found: warn
+          retention-days: 90
