@@ -76,7 +76,7 @@ The dependency audit suppresses only `CVE-2026-137940` under [VULNERABILITY_EXCE
 
 ## Current disposition
 
-The latest branch-head automated CI and three-standard bandpass campaigns passed. Repository-level code and automated checks are in good shape, but this is **not yet a scientific certification, independent security audit, human accessibility sign-off or production-readiness approval**. Keep the PR open/draft until external and owner-controlled evidence above is completed and reviewed.
+The latest branch-head automated CI and three-standard bandpass campaigns passed. Repository-level code and automated checks are in good shape, but this is **not yet a scientific certification, independent security audit, human accessibility sign-off or production-readiness approval**. Keep the remaining external and owner-controlled acceptance gates open until their evidence is completed and reviewed.
 
 
 ## Main-branch refresh — 2026-12-26
