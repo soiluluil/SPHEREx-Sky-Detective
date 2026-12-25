@@ -23,6 +23,8 @@ The workbench includes a fixed, allow-listed tutorial observation shortcut:
 
 ### Live validation status
 
+**Latest status update (2026-12-25):** the earlier passing run below is historical evidence. The subsequent [run #51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772) found the expected sample metadata but the IRSA IBE FITS connection timed out (502), so the latest live retrieval attempt failed before FITS inspection and preview. Do not treat live retrieval as currently green until a later run passes.
+
 **Live retrieval, FITS inspection, WCS center alignment, and preview verified for one official DR1 tutorial product.**
 
 - Workflow run: [#51752102249 — Live SPHEREx sample and WCS validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249)
