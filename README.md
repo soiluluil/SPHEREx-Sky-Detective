@@ -25,18 +25,15 @@ The NASA SPHEREx mission surveys the sky in near-infrared wavelengths. Working w
 
 **SPHEREx Sky Detective** brings these tasks into one browser-based investigation environment. The project combines public archive access, scientific image visualisation, catalogue lookups and experimental analysis workflows. Its purpose is to make the path from an observation to a traceable research lead easier to inspect and reproduce—while keeping scientific limitations explicit.
 
-<table>
-  <tr>
-    <td width="76" align="center" valign="middle">
-      <img src="./docs/assets/WhatsApp%20Image%202026-12-25%20at%209.03.17%20PM.jpeg" width="64" height="64" alt="Sohil">
-    </td>
-    <td valign="middle">
-      <strong>Created &amp; Maintained by Sohil</strong><br>
-      <sub>Founder &amp; Independent Developer · Turtle Mapping / SPHEREx Sky Detective</sub><br>
-      <sub><a href="https://github.com/soiluluil">GitHub</a> · <a href="mailto:33102soil@gmail.com">Email</a> · <a href="https://github.com/soiluluil/SPHEREx-Sky-Detective">Repository</a></sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/assets/sohil-profile-circle.png" width="96" height="96" alt="Sohil — project creator">
+</p>
+
+<p align="center">
+  <strong>Created &amp; Maintained by Sohil</strong><br>
+  <sub>Founder &amp; Independent Developer · Turtle Mapping / SPHEREx Sky Detective</sub><br>
+  <sub><a href="https://github.com/soiluluil">GitHub</a> · <a href="mailto:33102soil@gmail.com">Email</a> · <a href="https://github.com/soiluluil/SPHEREx-Sky-Detective">Repository</a></sub>
+</p>
 
 ## From Concept to Open Source Journey
 
