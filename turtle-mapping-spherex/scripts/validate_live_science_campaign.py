@@ -287,7 +287,8 @@ def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibrat
         data = np.asarray(image_hdu.data, dtype=np.float64)
         wcs = WCS(image_hdu.header).celestial
         target = SkyCoord(ra=ra * u.deg, dec=dec * u.deg, frame="icrs")
-        x, y = wcs.world_to_pixel(target)
+        x_raw, y_raw = wcs.world_to_pixel(target)
+        x, y = float(np.asarray(x_raw).item()), float(np.asarray(y_raw).item())
         if not (5 <= x < data.shape[1] - 5 and 5 <= y < data.shape[0] - 5):
             sample["source_fit_status"] = "OUTSIDE_SAFE_CUTOUT"
             return sample
