@@ -1,6 +1,7 @@
 import pytest
 from datetime import datetime, timedelta, timezone
 import json
+import hashlib
 import stat
 import struct
 import zipfile
@@ -441,7 +442,12 @@ def test_mfa_recovery_codes_are_hashed_single_use_and_login_fallback(monkeypatch
             (admin._mfa_identity("admin", "qa@example.test"),),
         ).fetchall()
         assert len(rows) == 10
-        assert all(code.replace("-", "") not in row["code_hash"] for code, row in zip(codes, rows))
+        stored_hashes = {row["code_hash"] for row in rows}
+        expected_hashes = {
+            hashlib.sha256(code.replace("-", "").encode("ascii")).hexdigest()
+            for code in codes
+        }
+        assert stored_hashes == expected_hashes
 
     with admin._connect() as db:
         db.execute(
