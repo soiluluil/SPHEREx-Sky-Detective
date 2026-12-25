@@ -89,3 +89,8 @@ Track each finding as OPEN, ACCEPTED_RISK, FIX_IN_PROGRESS, FIXED_PENDING_RETEST
 | Independent penetration test and retest report | NOT PERFORMED |
 
 Do not describe the project as independently audited, penetration-tested, or security-certified until a qualified external reviewer completes the agreed scope and supplies a report.
+
+
+### Dependency exception to review
+
+The current dependency audit contains one narrowly scoped Pillow exception: CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9. The application does not call Pillow's vulnerable `ImageMath` operations; this does not mean Pillow 13.0.0 is generally fixed. See [Vulnerability Exceptions and VEX Decisions](VULNERABILITY_EXCEPTIONS.md), and re-evaluate after the upstream 13.1.0 release scheduled for 2 January 2027. The reviewer should confirm the code-path assessment and verify that no new ImageMath use has been introduced.
