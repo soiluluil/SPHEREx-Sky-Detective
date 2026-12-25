@@ -28,11 +28,11 @@ The following tests/workflows were added on the current hardening branch. Their 
 
 | Area | New implementation | Acceptance evidence |
 |---|---|---|
-| CALSPEC reference SED and live standard campaigns | G191B2B, GD153 and GD71 primary HST/CALSPEC white-dwarf models are converted to F_nu Jy; three live DR1 campaigns select official 68-subchannel Cent responses and record per-detector bandpass residuals using proper-motion-corrected 2026.0 positions | Converter/unit tests and `science-reference-star-validation.yml`; real-data run and independent science review required |
+| CALSPEC reference SED and live standard campaigns | All three primary white dwarfs have archived six-detector DR1 FITS campaigns; 47 measured fits and 47 bandpass comparisons were re-evaluated against official CALSPEC models and IRSA Cent responses. Results and per-detector residuals are recorded in `SCIENTIFIC_VALIDATION_RESULTS_2026-12-25.md`. | Core-gate and response-curve fixes committed; latest workflow rerun required; independent astronomy sign-off still required |
 | Pillow advisory lifecycle | Source guard rejects ImageMath/_imagingmath/lambda_eval use; daily watcher checks official advisory plus a non-yanked PyPI release before opening an upgrade issue | `test_pillow_imagemath_guard.py`, `test_pillow_advisory_watcher.py`, `pillow-advisory-watch.yml` |
 | Authenticated object permission | A logged-in view-only administrator cannot edit or publish a known dataset ID | Regression in `test_admin_security_matrix.py`; not a full independent IDOR assessment |
-| Upload parser fuzzing | Atheris target covers FITS, raster and ZIP upload validators; 90-second PR fuzz and 15-minute weekly run; corpus/crash artifacts retained | New `upload-parser-fuzz.yml`; first scheduled/PR run and artifact review required |
-| Accessibility automation | Axe-core WCAG 2.1 A/AA scan added to the public workbench Playwright suite | Browser CI must pass with zero automated violations; human screen-reader/contrast/device review remains separate |
+| Upload parser fuzzing | Atheris target covers FITS, raster and ZIP upload validators; 90-second PR fuzz and 15-minute weekly run; corpus/crash artifacts retained | PR run 51821100352 passed: 165,725 executions in 91 seconds; corpus/crash artifact uploaded |
+| Accessibility automation | Axe-core WCAG 2.1 A/AA scan added; failed run 51821100294 identified low-contrast daytime text; theme-day muted text palette was darkened in the latest branch commit | Latest-head browser CI rerun still required; human screen-reader/contrast/device review remains separate |
 | Deployment preflight and monitor | Operator-triggered preflight plus 15-minute scheduled GitHub Actions monitor check DNS, HTTPS/TLS validation, health JSON, security headers and OIDC discovery | Unit tests pass; owner must set `PUBLIC_BASE_URL` and `OIDC_DISCOVERY_URL` (optional `OIDC_EXPECTED_ISSUER`) and retain successful live runs |
 
 ## Application and science coverage
@@ -47,7 +47,7 @@ The following tests/workflows were added on the current hardening branch. Their 
 | D1–D4 target-fit residuals | Radial profiles, quadrant medians, core-to-wing ratios and normalized fit diagnostics | Triage flags remain; independent astronomy review required |
 | OIDC/MFA/proxy security | Issuer/subject/verified-email and AMR/ACR checks, proxy cookie tests, role-boundary tests, recovery-code lifecycle | Automated regression coverage; live identity-provider tenant and production proxy remain unverified |
 | FITS/raster/ZIP uploads | Declared size limits, traversal/symlink/encryption checks, ClamAV fail-closed behaviour | Regression coverage; new sustained Atheris workflow awaits first run and triage |
-| Accessibility semantics and keyboard use | Labels, names, alt text, landmarks, keyboard search and 360px overflow checks | Existing automated checks; new axe WCAG scan awaits first CI run; human testing remains |
+| Accessibility semantics and keyboard use | Labels, names, alt text, landmarks, keyboard search and 360px overflow checks | Existing keyboard/mobile checks passed on the previous baseline; new contrast fix needs latest-head axe verification; human testing remains |
 | Gaia DR3, AllWISE, SIMBAD and CDS resolver | Read-only live smoke workflow | Time-dependent; fixed IRSA sample is not a full provider matrix |
 
 ## Remaining acceptance gates
@@ -66,7 +66,7 @@ The following tests/workflows were added on the current hardening branch. Their 
 - Verify the live IdP tenant, production secrets, proxy trust, Redis fail-closed configuration and storage/network policy.
 
 ### Accessibility
-- Pass the new axe WCAG 2.1 A/AA browser audit on the latest commit.
+- Pass the latest-head axe WCAG 2.1 A/AA browser audit after the daytime contrast palette remediation.
 - Conduct human screen-reader, keyboard-only, contrast and physical-device testing (including mobile and zoom/reflow).
 
 ### Operations
@@ -81,4 +81,4 @@ The current dependency audit suppresses only `CVE-2026-137940` under [VULNERABIL
 
 ## Current disposition
 
-Repository automation has been expanded, but the new checks still need their first green run on the latest PR head. Scientific validation, external penetration testing, human accessibility review, authenticated production OIDC verification, real monitoring and production off-site backup/restore remain incomplete. Do not merge based on the historical baseline alone; require fresh CI on the exact latest head.
+Repository automation has been expanded. Atheris fuzzing passed (165,725 executions); the previous CI run found a coordinate expectation test failure and daytime contrast violations, both corrected in the branch. The live CALSPEC artifacts cover all six detectors for all three standards, with 47 measured fits and bandpass residuals; independent astronomy sign-off remains incomplete. External penetration testing, human accessibility review, authenticated production OIDC verification, owner-controlled DNS/TLS/monitoring and production off-site backup/restore remain operator/external tasks. Require fresh CI on the exact latest head before merge.
