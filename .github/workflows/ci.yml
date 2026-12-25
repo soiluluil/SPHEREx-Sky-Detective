@@ -31,6 +31,8 @@ jobs:
         run: python -m pytest tests -q
       - name: Run Bandit
         run: bandit -q -r app
+      - name: Audit Python dependencies
+        run: python -m pip_audit
 
   browser:
     name: Browser end-to-end tests
