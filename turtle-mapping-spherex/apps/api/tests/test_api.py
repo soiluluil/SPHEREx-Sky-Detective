@@ -28,6 +28,11 @@ def test_health_reports_local_development_dependencies_and_security_headers():
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
 
 
+def test_session_middleware_never_uses_the_public_development_signing_secret():
+    middleware = next(item for item in main.app.user_middleware if item.cls.__name__ == "SessionMiddleware")
+    assert middleware.kwargs["secret_key"] != "development-only-session-signing-key-change-me"
+
+
 def test_search_rejects_invalid_wavelength_range_before_archive_request():
     response = client.get("/api/v1/search", params={
         "ra": 180, "dec": 0, "wavelength_min_um": 2, "wavelength_max_um": 1,
