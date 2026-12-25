@@ -26,7 +26,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000", help="Workbench base URL")
     parser.add_argument("--output", default=None, help="JSON report path (default: artifacts/<UTC timestamp>.json)")
-    parser.add_argument("--timeout", type=float, default=90.0)
+    parser.add_argument("--timeout", type=float, default=300.0, help="HTTP timeout in seconds for live archive retrieval")
     args = parser.parse_args()
 
     base_url = args.base_url.rstrip("/") + "/"
