@@ -125,6 +125,14 @@ Image processing requires compatible input data, valid WCS information and suppo
 
 Read the [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md) for technical details and limitations.
 
+### Latest verification snapshot — 25 Dec 2026
+
+- [Live six-detector DR1 campaign #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524): 18 FITS products, 17 positive source fits, 1 degenerate fit, 13 catalogue SED diagnostics, 18/18 official ePSF table matches, 72/72 offset control fits. Campaign status is **PASS_WITH_REVIEW_FLAGS** because D1–D4 reduced chi-square diagnostics exceed the triage level; independent scientific sign-off remains pending. [Raw FITS + JSON report](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524/artifacts/17847006359).
+- [CI #51781080831](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080831), [CodeQL #51781080953](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080953), [secret scan #51781080856](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080856), [ZAP #51781080814](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814), and [SBOM/Trivy #51781080834](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080834) passed on the then-current PR head. ZAP: 66 PASS, 2 WARN, 0 FAIL; SBOM/image reports are available for human review.
+- [Science results](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) · [QA matrix](turtle-mapping-spherex/docs/APPLICATION_QA_MATRIX.md) · [Security review status](turtle-mapping-spherex/docs/SECURITY_REVIEW_REMAINING.md).
+
+These results are automated evidence, not independent science approval or an external penetration test. Public demo deployment remains intentionally deferred.
+
 ## Security verification and reviewer evidence
 
 Repository-side safeguards now include strict IRSA cutout URL validation, ZIP traversal/symlink and compression-ratio checks, ClamAV fail-closed tests, OIDC/MFA and trusted-proxy regression coverage, validated deep-link parameters, security response headers, and an app-level S3-compatible upload lifecycle test.
