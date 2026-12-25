@@ -37,4 +37,5 @@ def test_epsf_residual_report_preserves_radial_and_quadrant_structure():
     assert result["quadrant_residual_medians_native_units"]
     assert "core_to_wing_residual_rms_ratio" in result
     assert "reduced_chi_square" in result
+    assert "fit_quality_2p5px_mean_abs_normalized_residual" in result
     assert "triage only" in result["interpretation"]
