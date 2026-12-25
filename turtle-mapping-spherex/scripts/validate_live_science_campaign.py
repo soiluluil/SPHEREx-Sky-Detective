@@ -557,12 +557,17 @@ def main() -> int:
         off_source_records = [
             control for sample in samples for control in sample.get("off_source_controls", [])
         ]
+        off_source_measured = [
+            control for control in off_source_records if control.get("status") == "MEASURED"
+        ]
         off_source_snrs = [
-            float(control["snr"]) for control in off_source_records
+            float(control["snr"]) for control in off_source_measured
             if control.get("snr") is not None and np.isfinite(control["snr"])
         ]
         report["off_source_control_diagnostic"] = {
-            "measurement_count": len(off_source_records),
+            "attempt_count": len(off_source_records),
+            "measurement_count": len(off_source_measured),
+            "failed_or_unavailable_count": len(off_source_records) - len(off_source_measured),
             "median_absolute_snr": (
                 float(np.median(np.abs(off_source_snrs))) if off_source_snrs else None
             ),
