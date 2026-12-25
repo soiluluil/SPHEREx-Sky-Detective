@@ -11,7 +11,7 @@
 - Variance/MAD source detection, linear-motion tracklet candidates, and a JPL SBDB/Horizons check for a user-named known small body.
 - Asynchronous science jobs, FITS/CSV products, and PDF review reports.
 - Control Center with required TOTP enrollment, optional OIDC SSO, invitation/account permissions, dataset quarantine and review, ClamAV gating, audit viewer, and public indexing of approved FITS products with sky coordinates.
-- Docker Compose services for PostgreSQL, Redis/RQ, ClamAV, and optional MinIO. The production overlay adds authenticated Redis, required SSO/MFA, Caddy HTTPS, and MinIO-backed private storage.
+- Docker Compose services for PostgreSQL, Redis/RQ, ClamAV, and optional RustFS S3-compatible storage. The production overlay adds authenticated Redis, required SSO/MFA, Caddy HTTPS, and RustFS-backed private storage.
 
 ## External configuration required
 
