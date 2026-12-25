@@ -30,9 +30,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify live deployment and identity-provider discovery
+        env:
+          DEPLOYMENT_URL: ${{ inputs.base_url }}
+          OIDC_DISCOVERY_URL: ${{ inputs.oidc_discovery_url }}
+          EXPECTED_ISSUER: ${{ inputs.expected_issuer }}
         run: |
-          python turtle-mapping-spherex/scripts/verify_deployment.py \
-            --base-url "${{ inputs.base_url }}" \
-            --oidc-discovery-url "${{ inputs.oidc_discovery_url }}" \
-            ${{ inputs.expected_issuer != '' && format('--expected-issuer "{0}"', inputs.expected_issuer) || '' }} \
-            --timeout 15
+          args=(--base-url "$DEPLOYMENT_URL" --oidc-discovery-url "$OIDC_DISCOVERY_URL" --timeout 15)
+          if [[ -n "$EXPECTED_ISSUER" ]]; then
+            args+=(--expected-issuer "$EXPECTED_ISSUER")
+          fi
+          python turtle-mapping-spherex/scripts/verify_deployment.py "${args[@]}"
