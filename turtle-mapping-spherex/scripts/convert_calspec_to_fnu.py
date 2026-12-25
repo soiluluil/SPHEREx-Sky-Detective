@@ -41,8 +41,17 @@ def convert_calspec(input_fits: Path, output_csv: Path, *, min_um: float = 0.75,
         hdu, wave_name, flux_name = selected
         wave_column = hdu.columns[wave_name]
         flux_column = hdu.columns[flux_name]
-        wave_unit = u.Unit(wave_column.unit or "Angstrom")
-        flux_unit = u.Unit(flux_column.unit or "erg / (s cm2 Angstrom)")
+        raw_wave_unit = str(wave_column.unit or "Angstrom").strip()
+        raw_flux_unit = str(flux_column.unit or "FLAM").strip()
+        wave_unit = u.AA if raw_wave_unit.upper() in {"A", "ANGSTROMS", "ANGSTROM"} else u.Unit(raw_wave_unit)
+        normalized_flux_unit = raw_flux_unit.upper().replace(" ", "")
+        if normalized_flux_unit in {
+            "FLAM", "ERG/S/CM2/ANGSTROM", "ERGS/CM2/S/A",
+            "ERGCM-2S-1ANGSTROM-1", "ERG/S/CM^2/ANGSTROM",
+        }:
+            flux_unit = u.erg / (u.s * u.cm**2 * u.AA)
+        else:
+            flux_unit = u.Unit(raw_flux_unit)
         wavelength = np.asarray(hdu.data[wave_name], dtype=float) * wave_unit
         flux_lambda = np.asarray(hdu.data[flux_name], dtype=float) * flux_unit
         wavelength_um = wavelength.to_value(u.um)
@@ -52,8 +61,10 @@ def convert_calspec(input_fits: Path, output_csv: Path, *, min_um: float = 0.75,
             "telescope": str(hdu.header.get("TELESCOP", hdus[0].header.get("TELESCOP", ""))).strip(),
             "instrument": str(hdu.header.get("INSTRUME", "")).strip(),
             "extname": str(hdu.name),
-            "wavelength_column_unit": str(wave_unit),
-            "flux_column_unit": str(flux_unit),
+            "source_wavelength_column_unit": raw_wave_unit,
+            "source_flux_column_unit": raw_flux_unit,
+            "interpreted_wavelength_unit": str(wave_unit),
+            "interpreted_flux_unit": str(flux_unit),
             "source_header_history": [str(x) for x in hdu.header.get("HISTORY", [])],
         }
 
