@@ -238,3 +238,20 @@ def test_local_env_loader_finds_nearest_project_env_and_preserves_deployment_env
     admin._load_local_env()
     assert __import__("os").environ["OIDC_DISCOVERY_URL"] == "https://local.example/.well-known/openid-configuration"
     assert __import__("os").environ["SESSION_COOKIE_SECURE"] == "true"
+
+def test_security_headers_restrict_forms_inline_style_attributes_and_caching():
+    client = TestClient(main.app)
+    page = client.get("/")
+    assert page.status_code == 200
+    csp = page.headers["content-security-policy"]
+    assert "form-action 'self'" in csp
+    assert "style-src-attr 'unsafe-inline'" in csp
+    assert "style-src 'self' https://fonts.googleapis.com" in csp
+    assert "'unsafe-inline'" not in csp.split("style-src ", 1)[1].split(";", 1)[0]
+    assert page.headers["cross-origin-opener-policy"] == "same-origin"
+    assert page.headers["cross-origin-resource-policy"] == "same-origin"
+    assert page.headers["cache-control"] == "no-store"
+
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    assert health.headers["cache-control"] == "no-store"
