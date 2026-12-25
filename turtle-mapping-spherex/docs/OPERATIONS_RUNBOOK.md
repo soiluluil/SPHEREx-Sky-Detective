@@ -136,3 +136,12 @@ The CI dependency audit currently ignores only `CVE-2026-137940` for Pillow. At 
 ## Current limitation
 
 No public deployment, operator-owned infrastructure, monitoring account, off-host backup target, or independent security assessor is provisioned by this repository. These are environment- and owner-dependent tasks; do not mark them complete based only on CI.
+
+
+## MFA recovery-code handling
+
+- MFA enrollment returns ten random recovery codes once. The application stores only SHA-256 hashes; each code is single-use and is deleted atomically when accepted at sign-in.
+- The Control Center displays the codes once after enrollment and offers a copy action. Save them in a trusted password manager or other encrypted secret store; do not commit, email, screenshot, or place them in ordinary notes.
+- A signed-in user can replace the set only by supplying a current six-digit TOTP code. Replacing codes invalidates every code from the previous set.
+- If all recovery codes are lost and the authenticator is unavailable, use the organisation's verified administrator recovery procedure. Do not bypass MFA or manually insert a session.
+- Recovery-code regeneration and MFA enrollment verification are throttled to eight failed attempts per identity/client in 15 minutes. Investigate repeated lockouts before resetting credentials.
