@@ -389,6 +389,8 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
                 image.verify()
                 return {"format": image.format, "width": width, "height": height,
                         "note": "Image integrity and declared dimensions checked; scientific calibration is not validated."}
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)[:180]) from exc
         except Exception as exc:
             raise HTTPException(422, "Image validation failed.") from exc
     if lower.endswith(".json"):
