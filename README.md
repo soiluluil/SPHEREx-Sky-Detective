@@ -85,7 +85,7 @@ cd turtle-mapping-spherex
 .\scripts\start-local.cmd
 ```
 
-Stop with ` .\scripts\stop-local.cmd ` (remove the leading space when copying).
+Stop local services with `.\scripts\stop-local.cmd`.
 
 **Manual API setup:**
 
