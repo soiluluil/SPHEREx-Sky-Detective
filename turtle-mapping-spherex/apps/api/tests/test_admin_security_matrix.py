@@ -359,18 +359,11 @@ def test_untrusted_container_cannot_spoof_forwarded_https_for_secure_session_coo
 
 
 def test_fits_upload_rejects_oversized_declared_image_before_data_decode(tmp_path):
-    header = fits.Header()
-    header["SIMPLE"] = True
-    header["BITPIX"] = -32
-    header["NAXIS"] = 2
-    header["NAXIS1"] = admin.MAX_FITS_IMAGE_SIDE + 1
-    header["NAXIS2"] = 2
-    header["EXTEND"] = True
     path = tmp_path / "oversized.fits"
-    header_bytes = header.tostring(endcard=True, padding=True).encode("ascii")
-    declared_data_bytes = (admin.MAX_FITS_IMAGE_SIDE + 1) * 2 * 4
-    padded_data_bytes = ((declared_data_bytes + 2879) // 2880) * 2880
-    path.write_bytes(header_bytes + b"\\0" * padded_data_bytes)
+    # A standards-compliant FITS fixture with a small but over-limit image.
+    fits.PrimaryHDU(
+        data=np.zeros((2, admin.MAX_FITS_IMAGE_SIDE + 1), dtype=np.float32)
+    ).writeto(path)
 
     with pytest.raises(HTTPException) as error:
         admin._validate_upload(path, "oversized.fits")
@@ -398,13 +391,11 @@ def test_raster_upload_rejects_oversized_declared_dimensions_before_verify(tmp_p
     from PIL import Image
     from io import BytesIO
 
-    buffer = BytesIO()
-    Image.new("RGB", (1, 1), color="white").save(buffer, format="PNG")
-    payload = bytearray(buffer.getvalue())
-    payload[16:20] = struct.pack(">I", admin.MAX_RASTER_IMAGE_SIDE + 1)
-    payload[20:24] = struct.pack(">I", 1)
     path = tmp_path / "oversized.png"
-    path.write_bytes(payload)
+    # Generate a valid PNG with an over-limit declared width (valid chunk CRC).
+    Image.new("RGB", (admin.MAX_RASTER_IMAGE_SIDE + 1, 1), color="white").save(
+        path, format="PNG"
+    )
 
     with pytest.raises(HTTPException) as error:
         admin._validate_upload(path, "oversized.png")
@@ -415,16 +406,11 @@ def test_raster_upload_rejects_oversized_declared_dimensions_before_verify(tmp_p
 
 
 def test_fits_upload_rejects_excessive_axis_count(tmp_path):
-    header = fits.Header()
-    header["SIMPLE"] = True
-    header["BITPIX"] = -32
-    header["NAXIS"] = admin.MAX_FITS_AXES + 1
-    for axis in range(1, admin.MAX_FITS_AXES + 2):
-        header[f"NAXIS{axis}"] = 1
-    header["EXTEND"] = True
     path = tmp_path / "too-many-axes.fits"
-    header_bytes = header.tostring(endcard=True, padding=True).encode("ascii")
-    path.write_bytes(header_bytes + b"\\0" * 2880)
+    # Use a valid nine-dimensional primary image header with tiny data.
+    fits.PrimaryHDU(
+        data=np.zeros((1,) * (admin.MAX_FITS_AXES + 1), dtype=np.float32)
+    ).writeto(path)
 
     with pytest.raises(HTTPException) as error:
         admin._validate_upload(path, "too-many-axes.fits")
