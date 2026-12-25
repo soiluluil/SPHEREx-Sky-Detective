@@ -215,3 +215,26 @@ def test_oidc_rejects_rebound_superadmin_subject(monkeypatch, tmp_path):
     response = client.get("/api/v1/admin/sso/callback")
     assert response.status_code == 403
     assert admin._setting("superadmin_oidc_sub") == "previously-bound-subject"
+
+def test_local_env_loader_handles_shallow_container_path_without_env(monkeypatch, tmp_path):
+    container_app = tmp_path / "srv" / "app" / "admin.py"
+    container_app.parent.mkdir(parents=True)
+    monkeypatch.setattr(admin, "__file__", str(container_app))
+    monkeypatch.delenv("OIDC_DISCOVERY_URL", raising=False)
+    admin._load_local_env()
+    assert "OIDC_DISCOVERY_URL" not in __import__("os").environ
+
+
+def test_local_env_loader_finds_nearest_project_env_and_preserves_deployment_env(monkeypatch, tmp_path):
+    app_file = tmp_path / "project" / "apps" / "api" / "app" / "admin.py"
+    app_file.parent.mkdir(parents=True)
+    (tmp_path / "project" / ".env").write_text(
+        "OIDC_DISCOVERY_URL=https://local.example/.well-known/openid-configuration\nSESSION_COOKIE_SECURE=false\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(admin, "__file__", str(app_file))
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "true")
+    monkeypatch.delenv("OIDC_DISCOVERY_URL", raising=False)
+    admin._load_local_env()
+    assert __import__("os").environ["OIDC_DISCOVERY_URL"] == "https://local.example/.well-known/openid-configuration"
+    assert __import__("os").environ["SESSION_COOKIE_SECURE"] == "true"
