@@ -59,13 +59,16 @@ jobs:
       - name: Run live IRSA FITS retrieval and preview validation
         working-directory: turtle-mapping-spherex
         run: python scripts/validate_live_sample.py --base-url http://127.0.0.1:8000 --output artifacts/live-spherex-validation.json
+      - name: Collect API log
+        if: always()
+        run: |
+          mkdir -p turtle-mapping-spherex/artifacts
+          if [ -f /tmp/spherex-api.log ]; then cp /tmp/spherex-api.log turtle-mapping-spherex/artifacts/api.log; fi
       - name: Upload live validation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: live-spherex-validation-${{ github.run_id }}
-          path: |
-            turtle-mapping-spherex/artifacts/live-spherex-validation.json
-            /tmp/spherex-api.log
+          path: turtle-mapping-spherex/artifacts/
           if-no-files-found: warn
           retention-days: 90
