@@ -33,6 +33,17 @@ def test_session_middleware_never_uses_the_public_development_signing_secret():
     assert middleware.kwargs["secret_key"] != "development-only-session-signing-key-change-me"
 
 
+def test_public_dataset_preview_is_rate_limited_before_loading_dataset(monkeypatch):
+    calls = []
+    monkeypatch.setattr(main, "rate_limit", lambda request, scope, limit: calls.append((scope, limit)))
+    monkeypatch.setattr(main, "public_dataset", lambda dataset_id: None)
+
+    response = client.get("/api/v1/datasets/example/preview")
+
+    assert response.status_code == 404
+    assert calls == [("public-dataset-preview", 20)]
+
+
 def test_search_rejects_invalid_wavelength_range_before_archive_request():
     response = client.get("/api/v1/search", params={
         "ra": 180, "dec": 0, "wavelength_min_um": 2, "wavelength_max_um": 1,
