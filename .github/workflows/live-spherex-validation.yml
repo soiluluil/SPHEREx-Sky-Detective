@@ -7,6 +7,12 @@ on:
       - "turtle-mapping-spherex/apps/api/**"
       - "turtle-mapping-spherex/scripts/validate_live_sample.py"
       - ".github/workflows/live-spherex-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "turtle-mapping-spherex/apps/api/**"
+      - "turtle-mapping-spherex/scripts/validate_live_sample.py"
+      - ".github/workflows/live-spherex-validation.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 6 1 * *"
@@ -18,7 +24,7 @@ jobs:
   live-sample:
     name: Retrieve and render the official IRSA tutorial sample
     runs-on: ubuntu-latest
-    timeout-minutes: 36
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: turtle-mapping-spherex/apps/api
@@ -58,7 +64,7 @@ jobs:
           PY
       - name: Run live IRSA FITS retrieval and preview validation
         working-directory: turtle-mapping-spherex
-        run: python scripts/validate_live_sample.py --base-url http://127.0.0.1:8000 --timeout 300 --output artifacts/live-spherex-validation.json
+        run: python scripts/validate_live_sample.py --base-url http://127.0.0.1:8000 --timeout 420 --output artifacts/live-spherex-validation.json
       - name: Collect API log
         if: always()
         run: |

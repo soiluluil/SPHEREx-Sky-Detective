@@ -107,7 +107,10 @@ async def _selected_sources(payload: CutoutRequest, ids: list[str]):
     if len(set(ids)) != len(ids): raise HTTPException(422, "Select each observation at most once.")
     if any(key not in inventory for key in ids): raise HTTPException(403, "One or more observations do not belong to this search result.")
     sources=[]
-    async with httpx.AsyncClient(timeout=httpx.Timeout(240, connect=30), follow_redirects=False, headers={"User-Agent": "TurtleMapping-SPHEREx/0.1"}) as client:
+    # Bound each upstream attempt so all retries finish within the live validator's
+    # end-to-end request budget. A long per-attempt timeout multiplied by retries
+    # previously caused the outer validation request to expire before retries ended.
+    async with httpx.AsyncClient(timeout=httpx.Timeout(90, connect=20), follow_redirects=False, headers={"User-Agent": "TurtleMapping-SPHEREx/0.1"}) as client:
         for key in ids:
             item=inventory[key]
             try:
@@ -118,13 +121,15 @@ async def _selected_sources(payload: CutoutRequest, ids: list[str]):
                     payload_bytes=make_cutout_fits(payload_bytes,payload.ra,payload.dec,payload.radius)
                 else:
                     response=None
-                    for attempt in range(3):
+                    for attempt in range(4):
                         try:
                             response=await client.get(cutout_url(item["source_url"],payload.ra,payload.dec,payload.radius))
-                            if response.status_code not in {429,500,502,503,504} or attempt==2:break
+                            if response.status_code not in {429,500,502,503,504} or attempt==3:break
                         except httpx.HTTPError:
-                            if attempt==2:raise
-                        await asyncio.sleep(.3*(2**attempt))
+                            if attempt==3:raise
+                        # Four bounded attempts (90s each) plus backoff stay below
+                        # the validator's 420s outer request timeout.
+                        await asyncio.sleep(.5*(2**attempt))
                     response.raise_for_status(); payload_bytes=response.content
                 if len(payload_bytes)>30*1024*1024 or not payload_bytes.startswith((b"SIMPLE",b"XTENSION")):
                     raise ValueError("Archive response was not a bounded FITS cutout.")

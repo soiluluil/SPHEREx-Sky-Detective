@@ -175,7 +175,7 @@ npm ci
 npm test
 ```
 
-Latest automated verification (2026-12-25; latest successful run on the current main baseline):
+Automated verification evidence (2026-12-25; the links below distinguish earlier passing evidence from the newest live-run result):
 
 - [CI run 51761384507](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384507): backend tests, browser end-to-end tests, Bandit, dependency audit, Compose configuration checks, and backup integrity/isolated restore jobs all passed.
 - [Container publish run 51761384483](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384483): API image built and published to GHCR.
@@ -183,12 +183,14 @@ Latest automated verification (2026-12-25; latest successful run on the current 
 - [CodeQL run 51761384420](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384420): Python and JavaScript/TypeScript analyses passed.
 - [Secret scan run 51761384504](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384504): Gitleaks history/change scan passed.
 - [Live IRSA sample run 51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249): official SPHEREx DR1 D2 FITS retrieval and 59 × 59 PNG preview passed; WCS center offset from requested sky position was 1.864 arcsec (≤30 arcsec threshold).
+- [Failed main-branch live attempt 51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772): sample search succeeded, but the IRSA IBE FITS connection timed out (502); FITS inspection and preview were not completed.
+- [Latest PR live validation 51767492541](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51767492541): passed after bounding each IRSA request attempt to 90 seconds (20-second connect timeout) across four retries, so the upstream retry window fits inside the 420-second validator timeout. The official DR1 D2 sample was retrieved, inspected and rendered; the workflow completed successfully. Earlier successful run [51766549804](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51766549804) records detailed FITS evidence (4,000,320 bytes; seven HDUs; 59 × 59 image; WCS offset 1.864 arcsec; PNG preview PASS). This latest result validates the PR branch; the default-branch badge updates after merge and a successful main-branch run.
 
 Browser tests use mocked external responses. The single live sample is retrieval/preview evidence, not calibration or scientific validation. Production deployment and independent security review require separate evidence.
 
 ## Project Status and Next Milestones
 
-The repository includes automated backend/browser checks, dependency auditing, an isolated PostgreSQL/SQLite/upload/RustFS backup-and-restore workflow, live IRSA SPHEREx sample validation, Compose configuration checks, and GHCR container publishing. A live DR1 tutorial sample and the isolated restore drill both passed on 2026-12-25: [live FITS + WCS validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249) and [latest backup/restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384435). These do not replace representative scientific validation, production deployment verification, or independent security review.
+The repository includes automated backend/browser checks, dependency auditing, an isolated PostgreSQL/SQLite/upload/RustFS backup-and-restore workflow, live IRSA SPHEREx sample validation, Compose configuration checks, and GHCR container publishing. The earlier [main-branch live attempt 51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772) failed at IRSA FITS connection time-out. After the retry/timeout fix, [PR live validation 51766549804](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51766549804) passed end-to-end, including FITS retrieval, metadata/WCS inspection and PNG preview. The PR's CI, CodeQL, secret scan and backup/restore checks also passed. These results are on the PR branch; merge and a fresh main-branch run are required before the default-branch badge changes. These checks do not replace representative scientific validation, production deployment verification, or independent security review.
 
 The next milestones are reproducible scientific validation across representative SPHEREx releases/detectors, a monitored public beta, and independent operational/security review. These are evidence-gated milestones, not claims of completed validation.
 
