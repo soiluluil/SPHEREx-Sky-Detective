@@ -70,3 +70,36 @@ def test_response_curve_loader_reads_official_delivery_layout(tmp_path):
     assert wave.tolist() == [0.9, 0.95, 1.0]
     assert response.tolist() == [0.0, 1.0, 0.0]
     assert member.endswith(csv_path.name)
+
+
+def test_response_curve_loader_clips_small_negative_interpolation_noise(tmp_path):
+    csv_path = tmp_path / "FiducialSpec_Band1_SubCh01_68_Cent.csv"
+    csv_path.write_text(
+        "Wavelength_um,NormTransmission\\n0.9,-0.005\\n0.95,1.0\\n1.0,-0.01\\n",
+        encoding="utf-8",
+    )
+    tar_path = tmp_path / "responses.tar"
+    with tarfile.open(tar_path, "w") as archive:
+        archive.add(csv_path, arcname="MiddlePixel/SubChannel68/Band1/" + csv_path.name)
+
+    wave, response, _ = load_response_curve(
+        tar_path, band=1, subchannel=1, resolution=68, response_kind="Cent"
+    )
+
+    assert response.tolist() == [0.0, 1.0, 0.0]
+
+
+def test_response_curve_loader_rejects_large_negative_excursions(tmp_path):
+    csv_path = tmp_path / "FiducialSpec_Band1_SubCh01_68_Cent.csv"
+    csv_path.write_text(
+        "Wavelength_um,NormTransmission\\n0.9,-0.05\\n0.95,1.0\\n1.0,0.0\\n",
+        encoding="utf-8",
+    )
+    tar_path = tmp_path / "responses.tar"
+    with tarfile.open(tar_path, "w") as archive:
+        archive.add(csv_path, arcname="MiddlePixel/SubChannel68/Band1/" + csv_path.name)
+
+    with pytest.raises(ValueError, match="below 2% of peak"):
+        load_response_curve(
+            tar_path, band=1, subchannel=1, resolution=68, response_kind="Cent"
+        )
