@@ -9,7 +9,7 @@
 - Added spatial ePSF residual diagnostics for target-fit triage.
 
 ### Changed
-- Bound FITS upload HDU count, declared image dimensions, pixel counts and estimated expanded data size before image-array decoding.
+- Bound FITS upload HDU count, declared image dimensions, pixel counts and estimated expanded data size before image-array decoding; also bound raster image dimensions/pixel counts before verification.
 - Publish semantic-version GHCR image tags from validated `vMAJOR.MINOR.PATCH` tags.
 
 ### Validation limitations
