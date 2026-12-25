@@ -1,8 +1,8 @@
 name: Publish container image
 
 on:
-  # Publish only for an intentional version release. Do not publish on every
-  # main-branch commit: that creates a new GHCR image every CI/development push.
+  # Publish only for an intentional semantic-version release. This workflow
+  # publishes an image; it does not deploy the application anywhere.
   push:
     tags: ["v*"]
 
@@ -19,6 +19,14 @@ jobs:
     name: Build and publish API image to GHCR
     runs-on: ubuntu-latest
     steps:
+      - name: Validate semantic-version tag
+        shell: bash
+        run: |
+          if [[ ! "${GITHUB_REF_NAME}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected a semantic-version tag such as v1.2.3; received ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -32,13 +40,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Generate release image tag
+      - name: Generate release image tags and OCI labels
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/soiluluil/spherex-sky-detective
           tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
             type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=SPHEREx Sky Detective
+            org.opencontainers.image.description=Independent astronomy research workbench for SPHEREx observations
+            org.opencontainers.image.source=https://github.com/soiluluil/SPHEREx-Sky-Detective
 
       - name: Build and push image
         uses: docker/build-push-action@v6
