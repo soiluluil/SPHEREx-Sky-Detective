@@ -145,3 +145,8 @@ No public deployment, operator-owned infrastructure, monitoring account, off-hos
 - A signed-in user can replace the set only by supplying a current six-digit TOTP code. Replacing codes invalidates every code from the previous set.
 - If all recovery codes are lost and the authenticator is unavailable, use the organisation's verified administrator recovery procedure. Do not bypass MFA or manually insert a session.
 - Recovery-code regeneration and MFA enrollment verification are throttled to eight failed attempts per identity/client in 15 minutes. Investigate repeated lockouts before resetting credentials.
+
+
+## Pillow advisory exception review
+
+The current published Pillow release on 25 December 2026 is 13.0.0. CVE-2026-137940 affects a specific ImageMath integer division/modulo operation; the API currently has no ImageMath source usage. CI ignores only this advisory under the scoped VEX. Recheck after 2 January 2027, upgrade to the patched 13.1.0 release when published, remove the ignore flag, and confirm the dependency audit and container SBOM are clean. Full rationale: [Vulnerability Exceptions and VEX Decisions](VULNERABILITY_EXCEPTIONS.md).
