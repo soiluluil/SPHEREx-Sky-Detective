@@ -33,6 +33,8 @@ def test_s3_storage_upload_read_and_delete(monkeypatch, tmp_path):
     reference = storage.put_file(source, "uploads/test/source.fits")
 
     assert reference == "s3://private-test/uploads/test/source.fits"
+    for call in boto3.client.call_args_list:
+        assert call.kwargs["config"].s3["addressing_style"] == "path"
     client.upload_file.assert_called_once_with(str(source), "private-test", "uploads/test/source.fits", ExtraArgs={})
     assert storage.read_file(reference) == b"remote-data"
     storage.delete_file(reference)
