@@ -72,6 +72,14 @@ test('all deep-link query fields treat markup payloads as inert input', async ({
   expect(await page.evaluate(() => window.__queryXss)).toBeUndefined();
 });
 
+test('admin sign-in accepts a one-time MFA recovery code format', async ({ page }) => {
+  await page.goto('/superadmin');
+  await expect(page.locator('#login-totp')).toHaveAttribute('pattern', '[A-Fa-f0-9 -]{6,40}');
+  await expect(page.locator('#login-totp')).toBeVisible();
+  await expect(page.locator('#mfa-recovery-display')).toHaveCount(1);
+  await expect(page.locator('#mfa-recovery-copy')).toHaveText('Copy recovery codes');
+});
+
 test('basic accessibility semantics for labels, names, images and landmarks', async ({ page }) => {
   await page.goto('/');
   const unlabeledControls = await page.locator('input:not([type="hidden"]), select, textarea').evaluateAll(elements =>
