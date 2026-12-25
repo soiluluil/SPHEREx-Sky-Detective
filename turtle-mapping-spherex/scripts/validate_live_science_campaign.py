@@ -350,6 +350,40 @@ def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibrat
         else:
             sample["source_fit_status"] = "EPSF_NOT_AVAILABLE"
 
+        off_source_controls = []
+        if psf is not None:
+            for label, dx, dy in (
+                ("west_12px", -12, 0), ("east_12px", 12, 0),
+                ("north_12px", 0, -12), ("south_12px", 0, 12),
+            ):
+                control_x, control_y = float(x + dx), float(y + dy)
+                if not (5 <= control_x < data.shape[1] - 5 and 5 <= control_y < data.shape[0] - 5):
+                    continue
+                control_psf = advanced_science._native_epsf(
+                    hdus, image_hdu.header, control_x, control_y
+                )
+                if control_psf is None:
+                    continue
+                control_fit = advanced_science._fit_epsf_flux(
+                    data, valid, variance, wcs, control_x, control_y,
+                    control_psf, background_mask,
+                )
+                if control_fit:
+                    control_flux, control_uncertainty, control_background, control_pixels = control_fit
+                    off_source_controls.append({
+                        "position": label,
+                        "offset_pixels": [dx, dy],
+                        "flux_ujy": float(control_flux),
+                        "uncertainty_ujy": float(control_uncertainty),
+                        "snr": (
+                            float(control_flux / control_uncertainty)
+                            if control_uncertainty > 0 else None
+                        ),
+                        "local_background_mjy_sr": float(control_background),
+                        "pixels_used": int(control_pixels),
+                    })
+        sample["off_source_controls"] = off_source_controls
+
         try:
             wave, bandwidth, wave_source = advanced_science._wavelength_maps(hdus, data.shape)
             iy, ix = int(round(y)), int(round(x))
@@ -414,6 +448,7 @@ def main() -> int:
             "This is an automated live-data campaign, not independent scientific approval.",
             "Catalogue comparison interpolates 2MASS/AllWISE broad-band flux densities; it is a consistency diagnostic, not a bandpass-integrated calibration.",
             "ePSF comparison uses the separately published official DR1 detector calibration model and does not replace residual analysis against a population of isolated stars.",
+            "Four offset ePSF fits per cutout are exploratory off-source controls; they may include real neighbouring sources and are not guaranteed blank sky.",
             "The campaign does not validate all releases, all sky regions, or all possible source morphologies.",
         ],
         "independent_scientific_reviewer": "NOT_PERFORMED",
@@ -501,6 +536,21 @@ def main() -> int:
             "measured_fits": sum(measured_by_detector.values()),
             "degenerate_or_failed_fits": sum(1 for item in samples if item.get("source_fit_status") != "MEASURED"),
             "measured_by_detector": measured_by_detector,
+        }
+        off_source_records = [
+            control for sample in samples for control in sample.get("off_source_controls", [])
+        ]
+        off_source_snrs = [
+            float(control["snr"]) for control in off_source_records
+            if control.get("snr") is not None and np.isfinite(control["snr"])
+        ]
+        report["off_source_control_diagnostic"] = {
+            "measurement_count": len(off_source_records),
+            "median_absolute_snr": (
+                float(np.median(np.abs(off_source_snrs))) if off_source_snrs else None
+            ),
+            "above_5sigma_count": sum(abs(value) >= 5 for value in off_source_snrs),
+            "interpretation": "Offset PSF fits test local false-positive/background behaviour. A high-SNR control may be a real neighbouring source; controls are not certified blank sky and require visual/catalogue review.",
         }
         report["catalogue_photometry_comparison"] = {
             "status": "MEASURED_PARTIAL_BAND_COVERAGE" if comparisons else "NOT_AVAILABLE",
