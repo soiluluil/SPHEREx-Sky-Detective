@@ -109,9 +109,24 @@ test('keyboard-only navigation reaches primary search controls and activates sea
 test('mobile viewport does not introduce document-level horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
-  const dimensions = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    document: document.documentElement.scrollWidth
-  }));
-  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+  const dimensions = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const offenders = [...document.querySelectorAll('body *')].map(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        tag: element.tagName.toLowerCase(),
+        id: element.id,
+        className: typeof element.className === 'string' ? element.className : '',
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width)
+      };
+    }).filter(item => item.width > 0 && item.right > viewport + 1)
+      .sort((a, b) => b.right - a.right).slice(0, 12);
+    return { viewport, document: document.documentElement.scrollWidth, offenders };
+  });
+  expect(
+    dimensions.document,
+    `Horizontal overflow at mobile width: ${JSON.stringify(dimensions.offenders)}`
+  ).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
