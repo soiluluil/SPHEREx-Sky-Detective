@@ -23,7 +23,7 @@ The workbench includes a fixed, allow-listed tutorial observation shortcut:
 
 ### Live validation status
 
-**Latest status update (2026-12-25):** the earlier passing run below is historical evidence. The subsequent [run #51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772) found the expected sample metadata but the IRSA IBE FITS connection timed out (502), so the latest live retrieval attempt failed before FITS inspection and preview. Do not treat live retrieval as currently green until a later run passes.
+**Latest status update (2026-12-25):** main-branch run [#51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772) failed because the IRSA IBE FITS connection timed out (502). After increasing the bounded timeout/retry window, pull-request run [#51766549804](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51766549804) passed end-to-end: the official DR1 D2 FITS product was retrieved (4,000,320 bytes; SHA-256 `c67bef722ca4761a3b32467605b564f514d31659c617f5c849420702e7e6c52c`), seven HDUs were inspected, WCS offset was 1.864 arcsec, and the PNG preview passed. This is successful evidence for the PR branch; the default-branch badge will reflect it only after merge and a successful main-branch run.
 
 **Live retrieval, FITS inspection, WCS center alignment, and preview verified for one official DR1 tutorial product.**
 
