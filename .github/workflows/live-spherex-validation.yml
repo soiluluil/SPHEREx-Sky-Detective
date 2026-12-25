@@ -7,6 +7,12 @@ on:
       - "turtle-mapping-spherex/apps/api/**"
       - "turtle-mapping-spherex/scripts/validate_live_sample.py"
       - ".github/workflows/live-spherex-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "turtle-mapping-spherex/apps/api/**"
+      - "turtle-mapping-spherex/scripts/validate_live_sample.py"
+      - ".github/workflows/live-spherex-validation.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 6 1 * *"
