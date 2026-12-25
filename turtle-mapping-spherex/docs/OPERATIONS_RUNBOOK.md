@@ -101,6 +101,10 @@ Keep these artifacts for each public release:
 | Restore | UTC drill, restored commit/schema, measured duration |
 | Security | Independent reviewer, scope, findings, remediation status |
 
+## Dependency advisory exception
+
+The CI dependency audit currently ignores only `CVE-2026-137940` for Pillow. At the time of this change, the available PyPI release is Pillow 13.0.0 and the advisory affects releases before 13.1.0; no fixed PyPI release is available to install in this environment. The reported crash requires calling Pillow's `ImageMath` integer division/modulo operators on a crafted mode-I image. The repository does not call `PIL.ImageMath`; keep that API out of the application and re-enable the full audit as soon as a fixed Pillow release is published. This is a documented, temporary risk acceptance—not a claim that the advisory is fixed.
+
 ## Current limitation
 
 No public deployment, operator-owned infrastructure, monitoring account, off-host backup target, or independent security assessor is provisioned by this repository. These are environment- and owner-dependent tasks; do not mark them complete based only on CI.
