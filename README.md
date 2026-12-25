@@ -18,14 +18,27 @@
 
 > **Independent project:** This is not an official NASA product, is not affiliated with or endorsed by NASA, and is not a NASA Space Apps submission. NASA insignia is shown only as mission context and does not imply sponsorship. See [NASA Brand Guidelines](https://www.nasa.gov/nasa-brand-center/brand-guidelines/). All detections, associations and tracklets are exploratory candidates—not confirmed discoveries.
 
-## Overview
+## Project overview
 
-Turtle Mapping began as an independent concept inspired by NASA Space Apps Challenge 2026. It was not submitted before the challenge deadline; development continued independently and grew into **SPHEREx Sky Detective**, an open-source astronomy research workbench.
+The universe emits light across many wavelengths, and infrared observations reveal objects and structures that may be difficult to study in visible light. The NASA SPHEREx mission is designed to survey the sky in near-infrared wavelengths. Working with these observations involves more than opening an image: researchers need to inspect FITS data, understand its metadata, compare observations, locate sources and bring external catalogue information into context.
 
-SPHEREx observations are multi-extension FITS products that require image, metadata, WCS, quality-flag and catalogue inspection. This project brings archive discovery, FITS visualisation, catalogue context and experimental analysis into one browser-based workflow. It aims to make research leads easier to inspect and reproduce while keeping scientific and operational limitations visible.
+**SPHEREx Sky Detective** brings these activities together in one browser-based investigation environment. The project combines public archive access, scientific image visualisation, catalogue lookups and experimental analysis tools in a single workflow. Its goal is to make public SPHEREx observations easier to explore, inspect and analyse while supporting transparent, reproducible investigation and clearly distinguishing an interesting candidate from a scientifically validated result.
 
-**Created and maintained by Sohil** · Founder & Independent Developer  
-[GitHub](https://github.com/soiluluil) · [Email](mailto:33102soil@gmail.com) · [Repository](https://github.com/soiluluil/SPHEREx-Sky-Detective)
+<p align="center">
+  <img src="docs/assets/sohil-profile-circle.png" width="96" height="96" alt="Sohil — project creator">
+</p>
+
+<p align="center">
+  <strong>Created &amp; Maintained by Sohil</strong><br>
+  <sub>Founder &amp; Independent Developer · Turtle Mapping / SPHEREx Sky Detective</sub><br>
+  <sub><a href="https://github.com/soiluluil">GitHub</a> · <a href="mailto:33102soil@gmail.com">Email</a> · <a href="https://github.com/soiluluil/SPHEREx-Sky-Detective">Repository</a></sub>
+</p>
+
+## From Concept to Open Source Journey
+
+**Turtle Mapping** began as an independent project inspired by the ambition to develop a contribution for the NASA Space Apps Challenge 2026. The idea was larger than the time available: the project could not be brought to a complete, submission-ready state before the challenge deadline, so it was not submitted. The deadline passed, but the work did not stop. Development continued independently, with the original concept gradually taking shape through implementation, testing, refinement and documentation. Over time, that continued effort grew into **SPHEREx Sky Detective**, which is now an open-source project.
+
+This repository reflects that journey honestly. It presents the work that has been built and the checks that have been carried out, while also documenting the areas that still need scientific validation and further improvement. The aim is to share the result openly, make the development process transparent, and give other developers and astronomy enthusiasts a foundation they can inspect, learn from and build upon.
 
 ## Capabilities
 
@@ -138,7 +151,12 @@ See [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md), [Vali
 
 ## Data sources
 
-[IRSA SPHEREx Archive](https://irsa.ipac.caltech.edu/) · [Gaia DR3](https://www.cosmos.esa.int/web/gaia/dr3) · [AllWISE](https://irsa.ipac.caltech.edu/Missions/wise.html) · [SIMBAD](https://simbad.cds.unistra.fr/) · [JPL SBDB](https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html) · [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
+- [NASA/IPAC Infrared Science Archive (IRSA)](https://irsa.ipac.caltech.edu/) — SPHEREx observation archive access.
+- [Gaia Data Release 3](https://www.cosmos.esa.int/web/gaia/dr3) — astrometric and catalogue context.
+- [AllWISE](https://irsa.ipac.caltech.edu/Missions/wise.html) — infrared catalogue context.
+- [SIMBAD](https://simbad.cds.unistra.fr/) — astronomical object references.
+- [NASA/JPL Small-Body Database](https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html) — published small-body orbital information.
+- [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) — ephemerides and solar-system object positions.
 
 ## Licence and attribution
 
