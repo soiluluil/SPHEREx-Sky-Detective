@@ -8,7 +8,7 @@
 - FITS/image/CSV/JSON/ZIP validation, SHA-256 duplicate checks, quarantine/review status, no ZIP extraction, and ClamAV scanning. Compose requires the scanner and rejects uploads if it is unavailable.
 - Private filesystem or S3-compatible storage; uploaded products are not served until approved. Public search only indexes published FITS with coordinates.
 - Public request throttling uses Redis counters in Compose. Production fails closed with HTTP 503 when Redis is unavailable; local development can use the process-local fallback. CSP, frame, MIME, referrer, and permissions headers are applied.
-- Compose runs non-root API/worker containers with read-only root filesystems, bounded temp space, health checks, persistent PostgreSQL/Redis/MinIO service volumes, and Redis authentication in the production overlay. The production overlay removes the direct API port and terminates TLS in Caddy. CI workflow definitions include unit/security scans; live deployment scanning remains operator responsibility.
+- Compose runs non-root API/worker containers with read-only root filesystems, bounded temp space, health checks, persistent PostgreSQL/Redis/RustFS service volumes, and Redis authentication in the production overlay. The production overlay removes the direct API port and terminates TLS in Caddy. CI workflow definitions include unit/security scans; live deployment scanning remains operator responsibility.
 
 ## Remaining production work
 
