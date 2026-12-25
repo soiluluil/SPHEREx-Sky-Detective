@@ -36,8 +36,18 @@ logger = logging.getLogger(__name__)
 
 
 def _load_local_env() -> None:
-    """Load the ignored project .env for local Uvicorn runs; deployment env wins."""
-    env_file = Path(__file__).resolve().parents[3] / ".env"
+    """Load a nearby ignored project .env for local runs; deployment env wins.
+
+    Container images copy the application into a shallow /srv/app tree, so
+    walking a fixed number of parents is not safe. Search existing ancestors
+    and do nothing when no project .env is present.
+    """
+    env_file = next(
+        (parent / ".env" for parent in Path(__file__).resolve().parents if (parent / ".env").is_file()),
+        None,
+    )
+    if env_file is None:
+        return
     try:
         lines = env_file.read_text(encoding="utf-8").splitlines()
     except OSError:
