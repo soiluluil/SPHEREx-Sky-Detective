@@ -133,6 +133,7 @@ def inspect_and_preview(fits_bytes: bytes, observation: dict[str, Any], stretch:
                 **observation,
                 "preview_url": f"/api/v1/previews/{preview_name}",
                 "fits_checksum_sha256": digest,
+                "fits_size_bytes": len(fits_bytes),
                 "fits_hdus": names,
                 "image_shape": list(data.shape),
                 "image_unit": _safe_header_value(header, "BUNIT"),
