@@ -99,8 +99,12 @@ jobs:
       - name: Install backup driver and PostgreSQL client
         run: |
           python -m pip install "psycopg[binary]>=3.2,<4" "boto3>=1.35,<2"
+          sudo apt-get install --yes curl ca-certificates
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error --location https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
-          sudo apt-get install --yes postgresql-client
+          sudo apt-get install --yes postgresql-client-17
       - name: Start isolated MinIO object store
         run: |
           docker run --detach --rm --name backup-minio --publish 9000:9000 \
@@ -183,9 +187,11 @@ jobs:
           pg_restore --host=127.0.0.1 --username=turtle --dbname=turtle_restore --no-owner --no-privileges "$stage/postgres.dump"
           psql --host=127.0.0.1 --username=turtle --dbname=turtle_restore --tuples-only --no-align --command "SELECT value FROM restore_probe WHERE id=1" | grep -Fx "backup-restore-ok"
           python - "$stage" <<'PY'
+          import os
           import sqlite3
           import sys
           from pathlib import Path
+          import boto3
 
           stage = Path(sys.argv[1])
           for name in ("admin.sqlite3", "jobs.sqlite3", "public.sqlite3"):
