@@ -250,3 +250,71 @@ jobs:
           docker compose -f docker-compose.yml config --quiet
           docker compose -f docker-compose.yml -f docker-compose.object-storage.yml --profile object-storage config --quiet
           docker compose -f docker-compose.yml -f docker-compose.object-storage.yml -f docker-compose.production.yml --profile object-storage config --quiet
+
+  clamav-integration:
+    name: Real ClamAV clean and EICAR upload scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install API dependencies
+        working-directory: turtle-mapping-spherex/apps/api
+        run: python -m pip install .
+      - name: Start real ClamAV daemon
+        run: docker run --detach --name clamav-integration --publish 3310:3310 clamav/clamav:stable
+      - name: Wait for ClamAV signatures and daemon readiness
+        run: |
+          ready=false
+          for attempt in $(seq 1 180); do
+            if docker exec clamav-integration clamdscan --ping 1 >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ready" != true ]; then
+            docker logs clamav-integration
+            exit 1
+          fi
+      - name: Verify clean files pass and EICAR test signature is rejected
+        working-directory: turtle-mapping-spherex/apps/api
+        env:
+          CLAMAV_HOST: 127.0.0.1
+          CLAMAV_PORT: "3310"
+          UPLOAD_REQUIRE_AV: "true"
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from fastapi import HTTPException
+          from app.admin import _scan_file
+
+          eicar = (b"X5O!P%@AP[4\\\\PZX54(P^)7CC)7}$"
+                   b"EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
+          with TemporaryDirectory() as directory:
+              root = Path(directory)
+              clean = root / "clean-fixture.txt"
+              clean.write_text("SPHEREx clean upload integration fixture.", encoding="utf-8")
+              clean_result = _scan_file(clean)
+              assert clean_result["status"] == "clean", clean_result
+              infected = root / "eicar-test-signature.txt"
+              infected.write_bytes(eicar)
+              try:
+                  _scan_file(infected)
+              except HTTPException as exc:
+                  assert exc.status_code == 422, (exc.status_code, exc.detail)
+                  print("PASS: ClamAV accepted a clean file and rejected the EICAR test signature.")
+              else:
+                  raise AssertionError("ClamAV did not reject the EICAR test signature.")
+          PY
+      - name: Collect ClamAV logs
+        if: always()
+        run: docker logs clamav-integration || true
+      - name: Stop ClamAV daemon
+        if: always()
+        run: docker rm --force clamav-integration || true
