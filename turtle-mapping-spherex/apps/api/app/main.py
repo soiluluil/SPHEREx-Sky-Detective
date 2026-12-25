@@ -299,7 +299,7 @@ async def cutouts(payload: CutoutRequest,request:Request):
         item=inventory[frame_id]
         try:
             source=(await _selected_sources(payload,[frame_id]))[0]["bytes"]
-            frame=inspect_and_preview(source,item)
+            frame=inspect_and_preview(source,{**item,"requested_ra_deg":payload.ra,"requested_dec_deg":payload.dec})
             if item.get("upload_id"):
                 frame["quality_status"]="administrator-approved upload; archive quality flags are not independently validated"
                 frame["science_warning"]="Uploaded FITS preview; calibration, provenance, and quality are not validated by NASA/IPAC."
