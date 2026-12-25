@@ -52,6 +52,8 @@ Predeclare the reference, method, units, uncertainty model, sample selection, an
 | VARIANCE propagation | [reference calculation] | [relative residual / units] | [threshold] | [result] | [uncertainty] | [state] |
 | Aperture photometry | [reference product / source] | [flux and residual; units] | [threshold] | [result] | [uncertainty] | [state] |
 | PSF photometry / fidelity | [reference PSF / stars] | [FWHM, encircled energy, residual] | [threshold] | [result] | [uncertainty] | [state] |
+| Empirical target-fit residuals | [per-product ePSF + planar-background fit] | [native-unit RMS, robust MAD, reduced chi-square] | [predeclared range] | [per-detector distribution] | [variance plane / uncertainty] | [state] |
+| Off-source controls | [offset PSF fits, visually/catalogue-screened blank positions] | [control SNR distribution, >5σ false-positive candidates] | [predeclared threshold] | [result] | [uncertainty] | [state] |
 | Image registration | [stable sources] | [residual distribution; arcsec/pixel] | [threshold] | [result] | [uncertainty] | [state] |
 | Difference / stacking | [positive and negative controls] | [recovery, false positives, noise] | [threshold] | [result] | [uncertainty] | [state] |
 | Source detection | [injected and blank controls] | [completeness / false-positive rate] | [threshold] | [result] | [uncertainty] | [state] |
@@ -59,7 +61,7 @@ Predeclare the reference, method, units, uncertainty model, sample selection, an
 
 ## 5. Negative controls and exclusions
 
-Record blank-sky, masked-edge, malformed, incompatible-detector, missing-metadata and insufficient-epoch controls. List every excluded product with a reason. Do not silently discard failed or inconvenient cases.
+Record visually/catalogue-screened blank-sky controls, offset PSF controls (which may contain real neighbouring sources), masked-edge, malformed, incompatible-detector, missing-metadata and insufficient-epoch controls. List every excluded product with a reason. Do not silently discard failed or inconvenient cases.
 
 ## 6. Reproducibility
 

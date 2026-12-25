@@ -4,6 +4,8 @@
 [![Live SPHEREx validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml)
 [![Backup restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml)
 [![CodeQL](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml)
+[![Live scientific campaign](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-science-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-science-validation.yml)
+[![OWASP ZAP baseline](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/security-dast.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/security-dast.yml)
 [![Secret scan](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml)
 
 
@@ -95,6 +97,15 @@ The four screenshots below provide a compact overview of the main SPHEREx Sky De
 
 > These are interface showcase screenshots. Displayed observation metadata and archive status are illustrative and should not be interpreted as verified live FITS results unless independently confirmed against the archive response and FITS headers.
 
+## Latest Scientific Evidence
+
+The [2026-12-25 live DR1 campaign report](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) records 18 official IRSA DR1 cutouts (three each for D1–D6), six-detector FITS structural checks, 18 exact embedded-ePSF versus official calibration comparisons, 17 positive ePSF source fits, and 13 2MASS/AllWISE catalogue SED consistency diagnostics.
+
+- [Live campaign workflow #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524)
+- [Raw FITS and machine-readable report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17847006359)
+
+These results are scoped to one target and DR1. Catalogue interpolation is not bandpass-integrated calibration; one D6 fit was degenerate; D1 had no reference wavelength overlap; one D6 point overlapped W2. Independent scientific review and empirical stellar PSF residual analysis remain pending. Do not interpret the campaign as scientific certification.
+
 ## Architecture
 
 The application combines a browser interface, FastAPI backend, scientific processing services and external astronomy data sources.
@@ -113,6 +124,26 @@ Source detections are candidates, not confirmed astronomical discoveries. Trackl
 Image processing requires compatible input data, valid WCS information and supported wavelength metadata.
 
 Read the [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md) for technical details and limitations.
+
+### Latest verification snapshot — 25 Dec 2026
+
+- [Live six-detector DR1 campaign #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524): 18 FITS products, 17 positive source fits, 1 degenerate fit, 13 catalogue SED diagnostics, 18/18 official ePSF table matches, 72/72 offset control fits. Campaign status is **PASS_WITH_REVIEW_FLAGS** because D1–D4 reduced chi-square diagnostics exceed the triage level; independent scientific sign-off remains pending. [Raw FITS + JSON report](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524/artifacts/17847006359).
+- [CI #51781080831](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080831), [CodeQL #51781080953](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080953), [secret scan #51781080856](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080856), [ZAP #51781080814](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814), and [SBOM/Trivy #51781080834](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080834) passed on the then-current PR head. ZAP: 66 PASS, 2 WARN, 0 FAIL; SBOM/image reports are available for human review.
+- [Science results](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) · [QA matrix](turtle-mapping-spherex/docs/APPLICATION_QA_MATRIX.md) · [Security review status](turtle-mapping-spherex/docs/SECURITY_REVIEW_REMAINING.md).
+
+These results are automated evidence, not independent science approval or an external penetration test. Public demo deployment remains intentionally deferred.
+
+## Security verification and reviewer evidence
+
+Repository-side safeguards now include strict IRSA cutout URL validation, ZIP traversal/symlink and compression-ratio checks, ClamAV fail-closed tests, OIDC/MFA and trusted-proxy regression coverage, validated deep-link parameters, security response headers, and an app-level S3-compatible upload lifecycle test.
+
+- [Security remediation status](turtle-mapping-spherex/docs/SECURITY_REVIEW_REMAINING.md)
+- [Independent security review package](turtle-mapping-spherex/docs/INDEPENDENT_SECURITY_REVIEW_PACKAGE.md)
+- [QA and accessibility matrix](turtle-mapping-spherex/docs/APPLICATION_QA_MATRIX.md)
+- [CycloneDX SBOM and Trivy image inventory workflow](.github/workflows/supply-chain-evidence.yml)
+- [Weekly dependency update policy](.github/dependabot.yml)
+
+Automated scans and self-authored tests are not an independent penetration test. Production OIDC/proxy verification still requires the operator's real identity provider and deployed staging environment. Public demo deployment remains deferred.
 
 ## Security and Authentication
 

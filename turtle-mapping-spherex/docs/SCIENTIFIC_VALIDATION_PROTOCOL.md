@@ -34,6 +34,20 @@ The automated suite includes null-difference, injected-source recovery and known
 
 A live DR1 tutorial product was retrieved and rendered in workflow run [51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249): detector D2, observation `2025W19_1B_0166_1`, FITS SHA-256 `c67bef722ca4761a3b32467605b564f514d31659c617f5c849420702e7e6c52c`, 4,000,320 bytes, seven HDUs, 59 × 59 image, WCS offset 1.864 arcsec from requested coordinate, and valid PNG preview.
 
+
+## Live DR1 campaign evidence (2026-12-25)
+
+A reproducible live campaign now retrieves three official DR1 cutouts per detector for 2MASS 21282814-0559310. The [campaign report](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) and [raw FITS/report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17843379769) record the 18 products, FITS checks, source fits, catalogue comparisons, 72 off-source controls and per-detector fit residual metrics and official ePSF calibration comparisons.
+
+Scoped automated results: six of six detectors passed FITS structural checks; 18 of 18 embedded ePSF tables matched their separately published official DR1 calibration zone exactly; 17 of 18 source fits produced positive flux/uncertainty (one D6 fit was flagged degenerate); 13 catalogue SED consistency comparisons were measured over D2–D5. D1 had no 2MASS/AllWISE wavelength overlap; one D6 point fell within W2 and two longer D6 points were not extrapolated.
+
+This does not complete the full representative science matrix. The catalogue comparison is effective-wavelength log-log interpolation, not bandpass-integrated calibration; the WCS-WAVE path is documented as visualization accuracy; and empirical stellar PSF residual distributions, additional targets/fields, flag-bit interpretation, variance propagation controls and independent reviewer approval remain outstanding. Overall scientific validation remains `NOT_PERFORMED` until the qualified reviewer signs off.
+
+
+For each positive or degenerate target fit, the campaign now also records native-unit residual RMS, robust residual MAD and (when a VARIANCE plane is present) reduced chi-square from the same local ePSF-plus-planar-background fit. Per-detector summaries are included in the JSON report. These are target-fit diagnostics only; they do not replace a distribution of residuals from isolated, non-variable standard stars across detector zones and field positions.
+
+The live campaign script also performs four offset ePSF fits per science cutout (12 pixels west/east/north/south when within the safe image region). These are off-source control candidates for local background/false-positive diagnostics. They are not guaranteed blank sky: a high-SNR offset can contain a real neighbouring source, so the reviewer must inspect the FITS preview and cross-match the control positions before treating any as a null measurement. The machine-readable report records each control flux, uncertainty, SNR and local background.
+
 ## Scientific acceptance boundary
 
 Structural screening, synthetic tests and one live D2 preview do not validate multi-detector instrument calibration, photometric accuracy, PSF fidelity, flag semantics or scientific discoveries. Those require a representative official product set, instrument documentation/reference products, quantitative acceptance thresholds, and independent review by a qualified scientific reviewer. Record that review separately; do not silently mark scientific validation complete.

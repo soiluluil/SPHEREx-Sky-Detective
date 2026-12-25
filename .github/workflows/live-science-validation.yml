@@ -1,0 +1,75 @@
+name: Live SPHEREx scientific validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Target label for the campaign report"
+        required: false
+        default: "2MASS 21282814-0559310"
+      ra:
+        description: "ICRS right ascension in degrees"
+        required: false
+        default: "322.117265"
+      dec:
+        description: "ICRS declination in degrees"
+        required: false
+        default: "-5.991964"
+      radius:
+        description: "IRSA search radius in degrees (maximum 0.25)"
+        required: false
+        default: "0.05"
+      max_per_detector:
+        description: "Real DR1 cutouts per detector (1–6)"
+        required: false
+        default: "3"
+  push:
+    branches: ["final-science-security-validation"]
+
+concurrency:
+  group: live-science-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  live-science-campaign:
+    name: Real DR1 FITS, ePSF and catalogue comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: turtle-mapping-spherex
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: turtle-mapping-spherex/apps/api/pyproject.toml
+      - name: Install API and validation dependencies
+        run: python -m pip install -e apps/api
+      - name: Run live six-detector science campaign against official IRSA DR1
+        env:
+          PYTHONPATH: apps/api
+        run: |
+          TARGET="${{ inputs.target || '2MASS 21282814-0559310' }}"
+          RA="${{ inputs.ra || '322.117265' }}"
+          DEC="${{ inputs.dec || '-5.991964' }}"
+          RADIUS="${{ inputs.radius || '0.05' }}"
+          MAX_PER_DETECTOR="${{ inputs.max_per_detector || '3' }}"
+          python scripts/validate_live_science_campaign.py \
+            --target "$TARGET" --ra "$RA" --dec "$DEC" --radius "$RADIUS" \
+            --max-per-detector "$MAX_PER_DETECTOR" \
+            --output artifacts/live-science-campaign/report.json
+      - name: Upload raw cutouts and machine-readable science report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-science-campaign-${{ github.run_id }}
+          path: turtle-mapping-spherex/artifacts/live-science-campaign/
+          if-no-files-found: warn
+          retention-days: 90

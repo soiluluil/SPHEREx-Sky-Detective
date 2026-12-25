@@ -1,7 +1,11 @@
+import asyncio
+import httpx
 import pytest
+from pathlib import Path
 from fastapi.testclient import TestClient
 
-from app import main
+from app import main, archive
+from app.archive import cutout_url
 
 
 client = TestClient(main.app)
@@ -142,3 +146,74 @@ def test_tracklet_job_rejects_duplicate_epochs_before_queuing(monkeypatch):
     })
     assert response.status_code == 422
     assert "three distinct observation times" in response.json()["detail"]
+
+def test_irsa_cutout_url_preserves_only_trusted_authority_and_safe_product_path():
+    result = cutout_url(
+        "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/level2/sample.fits?mission=spherex",
+        180.0, 20.0, 0.05,
+    )
+    assert result.startswith("https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/level2/sample.fits?")
+    assert "center=180.00000000%2C20.00000000" in result
+    assert "gzip=false" in result
+    assert "mission=spherex" in result
+
+
+@pytest.mark.parametrize("source", [
+    "https://user@irsa.ipac.caltech.edu/ibe/data/spherex/dr1/sample.fits",
+    "https://irsa.ipac.caltech.edu:8443/ibe/data/spherex/dr1/sample.fits",
+    "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/%2e%2e/private.fits",
+    "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1//sample.fits",
+    "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1\\\\..\\\\private.fits",
+])
+def test_irsa_cutout_url_rejects_credentials_nonstandard_ports_and_encoded_traversal(source):
+    with pytest.raises(ValueError):
+        cutout_url(source, 180.0, 20.0, 0.05)
+
+
+
+def test_production_compose_trusts_only_isolated_caddy_proxy_ip():
+    compose_path = Path(__file__).resolve().parents[3] / "docker-compose.production.yml"
+    content = compose_path.read_text(encoding="utf-8")
+    assert '"--forwarded-allow-ips", "172.30.255.3"' in content
+    assert 'ipv4_address: 172.30.255.3' in content
+    assert 'subnet: 172.30.255.0/28' in content
+    assert '"--forwarded-allow-ips", "*"' not in content
+    assert "edge:" in content
+
+
+def test_irsa_search_retries_transient_connect_timeouts(monkeypatch):
+    archive._SEARCH_CACHE.clear()
+    calls = {"count": 0}
+
+    class FakeResponse:
+        status_code = 200
+        headers = {"content-type": "text/csv"}
+        content = (
+            b"access_url,obs_id,s_ra,s_dec,s_fov,t_min,t_max,em_min,em_max,dataproduct_type\n"
+            b"https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/D1_sample.fits,obs-1,322,-5,0.05,60000,60000,1.2e-6,1.3e-6,image\n"
+        )
+        def raise_for_status(self):
+            return None
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            return False
+        async def get(self, url, params):
+            calls["count"] += 1
+            if calls["count"] <= 4:
+                raise httpx.ConnectTimeout("temporary IRSA connect timeout")
+            return FakeResponse()
+
+    async def no_sleep(_):
+        return None
+
+    monkeypatch.setattr(archive.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(archive.asyncio, "sleep", no_sleep)
+    rows, warnings = asyncio.run(archive.search_irsa(322.117265, -5.991964, 0.05, None, None, 200))
+    assert calls["count"] == 6
+    assert not warnings
+    assert rows and rows[0]["detector"] == "D1"

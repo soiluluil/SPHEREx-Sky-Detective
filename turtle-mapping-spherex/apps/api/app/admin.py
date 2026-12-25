@@ -18,6 +18,7 @@ import secrets
 import smtplib
 import socket
 import sqlite3
+import stat
 import zipfile
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -36,8 +37,18 @@ logger = logging.getLogger(__name__)
 
 
 def _load_local_env() -> None:
-    """Load the ignored project .env for local Uvicorn runs; deployment env wins."""
-    env_file = Path(__file__).resolve().parents[3] / ".env"
+    """Load a nearby ignored project .env for local runs; deployment env wins.
+
+    Container images copy the application into a shallow /srv/app tree, so
+    walking a fixed number of parents is not safe. Search existing ancestors
+    and do nothing when no project .env is present.
+    """
+    env_file = next(
+        (parent / ".env" for parent in Path(__file__).resolve().parents if (parent / ".env").is_file()),
+        None,
+    )
+    if env_file is None:
+        return
     try:
         lines = env_file.read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -346,8 +357,17 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
                     name = entry.filename.replace("\\", "/")
                     if name.startswith("/") or re.match(r"^[A-Za-z]:", name) or ".." in Path(name).parts:
                         raise ValueError("Unsafe archive path")
+                    mode = (entry.external_attr >> 16) & 0xFFFF
+                    if stat.S_ISLNK(mode):
+                        raise ValueError("Symbolic links are not accepted in uploaded archives")
+                    if entry.flag_bits & 0x1:
+                        raise ValueError("Encrypted ZIP entries cannot be safely inspected")
+                    if entry.file_size > 512 * 1024 * 1024:
+                        raise ValueError("A ZIP entry exceeds the 512 MiB inspection limit")
+                    if entry.file_size > 1_000_000 and entry.compress_size > 0 and entry.file_size / entry.compress_size > 1000:
+                        raise ValueError("ZIP entry compression ratio exceeds the inspection limit")
                 return {"format": "ZIP", "entries": len(entries), "uncompressed_bytes": sum(x.file_size for x in entries),
-                        "note": "Archive paths inspected; contents were not extracted and need manual review."}
+                        "note": "Archive paths and entry types inspected; contents were not extracted and need manual review."}
         except Exception as exc:
             raise HTTPException(422, f"ZIP validation failed: {str(exc)[:160]}") from exc
     raise HTTPException(415, "Supported formats: FITS, PNG/JPEG/TIFF, CSV, JSON, and ZIP.")
@@ -362,6 +382,25 @@ async def session(request: Request):
     mfa_secret=(_setting("superadmin_totp_secret") or os.getenv("SUPERADMIN_TOTP_SECRET")) if user and user["role"]=="superadmin" else None
     return {"authenticated": bool(user), "user": user, "setup_required": not configured,"mfa_configured":bool(mfa_secret) if user and user["role"]=="superadmin" else bool(user and user.get("mfa_configured")),"auth_mode":os.getenv("ADMIN_AUTH_MODE","local").lower(),"sso_enabled":bool(oidc_ready),"mfa_required":os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"}}
 
+
+def _oidc_mfa_satisfied(claims: dict[str, Any]) -> bool:
+    """Accept exact configured AMR values or exact ACR URI components.
+
+    Substring checks are unsafe: an ACR like urn:example:notmfa must not
+    satisfy a configured mfa requirement.
+    """
+    accepted = {
+        value.strip().lower()
+        for value in os.getenv("OIDC_MFA_AMR", "mfa,otp,hwk,webauthn").split(",")
+        if value.strip()
+    }
+    raw_amr = claims.get("amr") or []
+    if isinstance(raw_amr, str):
+        raw_amr = [raw_amr]
+    amr = {str(value).strip().lower() for value in raw_amr if str(value).strip()}
+    acr = str(claims.get("acr") or "").strip().lower()
+    acr_components = {part for part in re.split(r"[:/#]", acr) if part}
+    return bool((amr & accepted) or (acr in accepted) or (acr_components & accepted))
 
 def _oidc_client():
     required=("OIDC_DISCOVERY_URL","OIDC_CLIENT_ID","OIDC_CLIENT_SECRET","OIDC_REDIRECT_URI")
@@ -394,14 +433,10 @@ async def sso_callback(request:Request,response:Response):
         token=await client.authorize_access_token(request)
         claims=token.get("userinfo") or await client.userinfo(token=token)
         email=str(claims.get("email","")).strip().lower()
-        if not email or claims.get("email_verified") is not True or not claims.get("sub"):
-            raise HTTPException(401,"The identity provider must return a verified email and subject.")
-        if os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"}:
-            accepted={value.strip().lower() for value in os.getenv("OIDC_MFA_AMR","mfa,otp,hwk,webauthn").split(",") if value.strip()}
-            amr={str(value).lower() for value in (claims.get("amr") or [])}
-            acr=str(claims.get("acr") or "").lower()
-            if not (amr & accepted) and not any(value in acr for value in accepted):
-                raise HTTPException(403,"Your identity provider did not assert an accepted MFA method. Enable MFA in the provider or disable SSO sign-in.")
+        if not email or claims.get("email_verified") is not True or not claims.get("sub") or not claims.get("iss"):
+            raise HTTPException(401,"The identity provider must return a verified email, subject, and issuer.")
+        if os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"} and not _oidc_mfa_satisfied(claims):
+            raise HTTPException(403,"Your identity provider did not assert an accepted MFA method. Enable MFA in the provider or disable SSO sign-in.")
         super_email=os.getenv("OIDC_SUPERADMIN_EMAIL",os.getenv("SUPERADMIN_USERNAME","")).strip().lower()
         if email==super_email:
             old_sub=_setting("superadmin_oidc_sub")

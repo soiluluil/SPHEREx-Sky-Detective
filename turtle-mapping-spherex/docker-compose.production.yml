@@ -1,7 +1,11 @@
 services:
   web-api:
     ports: !reset []
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "172.30.255.3"]
+    networks:
+      default: {}
+      edge:
+        ipv4_address: 172.30.255.2
     environment:
       ADMIN_AUTH_MODE: sso
       AUTH_REQUIRE_MFA: "true"
@@ -45,6 +49,9 @@ services:
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-${MINIO_ROOT_PASSWORD:?Set a unique object-store secret key}}
   caddy:
     image: caddy:2-alpine
+    networks:
+      edge:
+        ipv4_address: 172.30.255.3
     environment:
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Set a DNS name pointing to this host}
     ports:
@@ -58,6 +65,12 @@ services:
     depends_on:
       web-api: {condition: service_healthy}
     restart: unless-stopped
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.255.0/28
+
 volumes:
   caddy-data:
   caddy-config:

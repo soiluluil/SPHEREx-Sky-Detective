@@ -1,0 +1,67 @@
+name: Supply-chain inventory and container scan
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  supply-chain:
+    name: Python SBOM and container vulnerability inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install API and SBOM tooling
+        working-directory: turtle-mapping-spherex
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e apps/api cyclonedx-bom
+      - name: Generate CycloneDX Python environment SBOM
+        working-directory: turtle-mapping-spherex
+        run: |
+          mkdir -p artifacts/supply-chain
+          cyclonedx-py environment --output-format JSON --output-file artifacts/supply-chain/python-environment.cdx.json
+      - name: Build production API image
+        working-directory: turtle-mapping-spherex
+        run: docker build --tag turtle-api-supply-chain:ci ./apps/api
+      - name: Generate container image SBOM
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: turtle-api-supply-chain:ci
+          format: cyclonedx
+          output: turtle-mapping-spherex/artifacts/supply-chain/container-image.cdx.json
+          exit-code: '0'
+      - name: Scan container image for HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: turtle-api-supply-chain:ci
+          format: json
+          output: turtle-mapping-spherex/artifacts/supply-chain/trivy-image-report.json
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+      - name: Upload SBOM and vulnerability reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-evidence-${{ github.run_id }}
+          path: turtle-mapping-spherex/artifacts/supply-chain/
+          if-no-files-found: warn
+          retention-days: 90
