@@ -37,7 +37,13 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Do not reuse example values or passwords between services.
 
-## 3. Post-deployment smoke checks
+## 3. Automated live archive verification
+
+The repository now includes [Live SPHEREx sample validation](../../.github/workflows/live-spherex-validation.yml). It runs after relevant changes reach `main`, on a monthly schedule, or when manually dispatched. The workflow starts the API on an isolated runner, retrieves the fixed public IRSA tutorial FITS product, validates the returned FITS metadata and PNG preview, and uploads a timestamped JSON report plus API log as a 90-day Actions artifact.
+
+This proves only that the fixed public sample could be retrieved and rendered from the GitHub-hosted runner at that run time. It does not prove the user's deployed host, full product matrix, scientific calibration, or public uptime.
+
+## 4. Post-deployment smoke checks
 
 After deployment:
 
@@ -56,7 +62,7 @@ After deployment:
 
 Keep the report with the deployment commit, UTC test time, environment name, and operator. A PASS means archive retrieval and preview rendering succeeded; it does not mean the science is calibrated or independently validated.
 
-## 4. Monitoring and alerting
+## 5. Monitoring and alerting
 
 Configure an external uptime monitor for the HTTPS health endpoint and synthetic checks for search and cutout workflows. Alert on:
 
@@ -70,9 +76,9 @@ Configure an external uptime monitor for the HTTPS health endpoint and synthetic
 
 Retain structured logs with a documented retention period. Avoid logging secrets, cookies, access tokens, private uploads, or sensitive user data.
 
-## 5. Backup and restore drill
+## 6. Backup and restore drill
 
-The repository includes `scripts/backup.py`; the operator must configure encrypted off-host retention. A backup is not proven useful until it has been restored.
+The repository includes `scripts/backup.py`, which backs up PostgreSQL, local SQLite stores, local uploads, and every object in a configured S3-compatible bucket. It writes a SHA-256 manifest for each payload file and a separate SHA-256 checksum for the archive. The [Backup and restore verification workflow](../../.github/workflows/backup-restore.yml) creates temporary PostgreSQL and MinIO services plus SQLite/upload fixtures, runs the backup, verifies archive and payload hashes, restores PostgreSQL into an isolated database, restores local files, and writes the object-store fixture back to MinIO for verification. This is an automated recovery-mechanics test, not a production backup, off-host retention, encryption, or disaster-recovery drill. The operator must configure encrypted off-host retention. A backup is not proven useful until it has been restored.
 
 For each release:
 - Record backup timestamp, application commit, database version, and storage snapshot identifiers.
@@ -83,11 +89,11 @@ For each release:
 
 Do not test restore by overwriting the live production database.
 
-## 6. Incident and rollback readiness
+## 7. Incident and rollback readiness
 
 Before public launch, document an incident contact, escalation path, service status page, secret-rotation procedure, and rollback owner. Preserve the previous known-good container digest and database migration compatibility notes. Test rollback in staging before relying on it in production.
 
-## 7. Evidence register
+## 8. Evidence register
 
 Keep these artifacts for each public release:
 
@@ -98,7 +104,7 @@ Keep these artifacts for each public release:
 | Scientific sample | JSON report, FITS checksum, preview checksum |
 | Monitoring | Uptime check URL and alert test result |
 | Backup | Encrypted backup identifier and off-host location |
-| Restore | UTC drill, restored commit/schema, measured duration |
+| Restore | CI restore-drill run plus production restore UTC, restored commit/schema, measured duration |
 | Security | Independent reviewer, scope, findings, remediation status |
 
 ## Dependency advisory exception

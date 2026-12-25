@@ -1,0 +1,74 @@
+name: Live SPHEREx sample validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "turtle-mapping-spherex/apps/api/**"
+      - "turtle-mapping-spherex/scripts/validate_live_sample.py"
+      - ".github/workflows/live-spherex-validation.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  live-sample:
+    name: Retrieve and render the official IRSA tutorial sample
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: turtle-mapping-spherex/apps/api
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: turtle-mapping-spherex/apps/api/pyproject.toml
+      - name: Install API dependencies
+        run: python -m pip install .
+      - name: Start API
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/spherex-api.log 2>&1 &
+          echo $! > /tmp/spherex-api.pid
+      - name: Wait for API readiness
+        run: |
+          python - <<'PY'
+          import time
+          import urllib.error
+          import urllib.request
+
+          url = "http://127.0.0.1:8000/api/v1/health"
+          for attempt in range(60):
+              try:
+                  with urllib.request.urlopen(url, timeout=2) as response:
+                      if response.status == 200:
+                          print(response.read().decode())
+                          break
+              except (OSError, urllib.error.URLError):
+                  time.sleep(1)
+          else:
+              raise SystemExit("API did not become ready; see /tmp/spherex-api.log")
+          PY
+      - name: Run live IRSA FITS retrieval and preview validation
+        working-directory: turtle-mapping-spherex
+        run: python scripts/validate_live_sample.py --base-url http://127.0.0.1:8000 --output artifacts/live-spherex-validation.json
+      - name: Collect API log
+        if: always()
+        run: |
+          mkdir -p turtle-mapping-spherex/artifacts
+          if [ -f /tmp/spherex-api.log ]; then cp /tmp/spherex-api.log turtle-mapping-spherex/artifacts/api.log; fi
+      - name: Upload live validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-spherex-validation-${{ github.run_id }}
+          path: turtle-mapping-spherex/artifacts/
+          if-no-files-found: warn
+          retention-days: 90
