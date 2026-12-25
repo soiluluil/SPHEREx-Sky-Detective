@@ -4,14 +4,12 @@
 [![Live SPHEREx validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml)
 [![Backup restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml)
 [![CodeQL](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml)
-[![Live scientific campaign](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-science-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-science-validation.yml)
-[![OWASP ZAP baseline](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/security-dast.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/security-dast.yml)
 [![Secret scan](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml)
 
 
 An independent astronomy workbench for exploring public SPHEREx observations over time. Search the NASA/IPAC Infrared Science Archive (IRSA), inspect FITS image cutouts, and explore astronomical source context using scientific catalogues.
 
-> This is an independent research tool. Its outputs are candidate results, not confirmed discoveries. This project is not endorsed by NASA.
+> I built this as an independent project to explore publicly available SPHEREx data. The results are research candidates for further checking, not confirmed discoveries. The project is not affiliated with or endorsed by NASA.
 
 ## Quick Start (Windows)
 
@@ -95,7 +93,7 @@ The four screenshots below provide a compact overview of the main SPHEREx Sky De
   </tr>
 </table>
 
-> These are interface showcase screenshots. Displayed observation metadata and archive status are illustrative and should not be interpreted as verified live FITS results unless independently confirmed against the archive response and FITS headers.
+> These screenshots show the application as it looks today. Any sample labels or observation details shown in the interface are for demonstration; check the live archive response and FITS headers before treating them as real measurements.
 
 ## Latest Scientific Evidence
 
@@ -227,7 +225,7 @@ Browser tests use mocked external responses. The single live sample is retrieval
 
 ## Project Status and Next Milestones
 
-The repository includes automated backend/browser checks, dependency auditing, isolated PostgreSQL/SQLite/upload/RustFS backup-and-restore verification, live SPHEREx sample retrieval and preview, upstream smoke checks, Compose configuration checks, CodeQL, secret scanning, and GHCR container publishing. The latest merged main commit is `7ad326a86c1a524a674279ce5c44beed87d430ae`. Its main-branch runs passed: [CI 51769193039](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193039), [Live SPHEREx 51769193021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193021), [Backup and restore 51769193009](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193009), [CodeQL 51769193020](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193020), [Secret scan 51769193088](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193088), [upstream smoke checks 51769193041](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193041), and [container publishing 51769193026](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193026). These are repository/CI results, not proof of calibrated science, a production deployment, or an independent security audit.
+The latest completed main-branch verification is recorded against merge commit `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3`. The [CI run](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403), [backup and restore](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), [live SPHEREx sample check](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), [secret scan](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), [upstream smoke checks](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290), [CodeQL](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), [SBOM/Trivy inventory](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and [container publishing](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328) all completed successfully. These checks cover the repository and CI environment; they do not certify scientific calibration, a live production deployment, or an independent security audit.
 
 The next milestones are reproducible scientific validation across representative SPHEREx releases/detectors, a monitored public beta, and independent operational/security review. These are evidence-gated milestones, not claims of completed validation.
 
