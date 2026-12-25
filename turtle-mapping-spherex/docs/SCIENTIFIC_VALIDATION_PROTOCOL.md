@@ -57,4 +57,4 @@ Publish a validation report with datasets, provenance, checksums, methods, param
 
 ## Current status
 
-The repository documents a fixed NASA/IPAC tutorial sample and includes an automated live-validation command. The live command must be run against an environment with IRSA access to create real retrieval evidence. No calibrated scientific validation claim is made until the representative product matrix and analysis checks above are completed by a qualified reviewer.
+The automated live-validation workflow successfully retrieved and rendered one official DR1 tutorial product on 2026-12-25 (workflow run [51750244156](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156)). The evidence artifact records the FITS checksum, byte count, seven HDUs, 59 × 59 IMAGE plane, celestial WCS, FLAGS, VARIANCE, WCS-WAVE, and a valid PNG preview. This is one live retrieval/preview baseline only. No calibrated scientific validation claim is made until the representative product matrix and analysis checks above are completed by a qualified reviewer.
