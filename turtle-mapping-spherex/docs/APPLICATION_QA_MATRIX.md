@@ -12,6 +12,7 @@ This matrix tracks application-level verification separately from scientific val
 | API health and security headers | FastAPI route tests | Covered |
 | Search coordinate and wavelength validation | FastAPI tests; browser error-state tests | Covered |
 | Detector allow-list | FastAPI route tests | Covered |
+| ePSF photometry algorithm control | Synthetic FITS fixture with normalized ePSF and a known 25 µJy injected source; WCS pixel solid angles and variance-weighted fit | Automated synthetic flux-recovery test passed in CI run [51772374327](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51772374327); comparison with calibrated reference catalogues / IRSA Spectrophotometry remains pending |
 | Search → inventory → selected cutout → preview | Playwright browser flow with controlled API fixtures | Covered |
 | Source detection → Gaia overlay → one-to-one cross-match | Playwright browser flow with controlled API fixtures | Covered |
 | NASA tutorial shortcut retrieval failure | Playwright browser test | Covered |
