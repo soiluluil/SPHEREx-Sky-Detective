@@ -183,7 +183,7 @@ Browser tests use mocked external responses. Live astronomy services and product
 
 ## Project Status and Next Milestones
 
-The repository includes automated backend/browser checks, a dependency audit, an isolated backup/restore verification workflow, a live IRSA SPHEREx sample-validation workflow, and a GHCR container publishing workflow. A passing CI run verifies the configured checks; it does not replace validation against representative live SPHEREx products or an independent production security review.
+The repository includes automated backend/browser checks, dependency auditing, an isolated PostgreSQL/SQLite/upload/RustFS backup-and-restore workflow, live IRSA SPHEREx sample validation, Compose configuration checks, and GHCR container publishing. A live DR1 tutorial sample and the isolated restore drill both passed on 2026-12-25: [live FITS validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156) and [backup/restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750301029). These do not replace representative scientific validation, production deployment verification, or independent security review.
 
 The next milestones are reproducible scientific validation across representative SPHEREx releases/detectors, a monitored public beta, and independent operational/security review. These are evidence-gated milestones, not claims of completed validation.
 
