@@ -18,6 +18,7 @@ import secrets
 import smtplib
 import socket
 import sqlite3
+import stat
 import zipfile
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -356,8 +357,17 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
                     name = entry.filename.replace("\\", "/")
                     if name.startswith("/") or re.match(r"^[A-Za-z]:", name) or ".." in Path(name).parts:
                         raise ValueError("Unsafe archive path")
+                    mode = (entry.external_attr >> 16) & 0xFFFF
+                    if stat.S_ISLNK(mode):
+                        raise ValueError("Symbolic links are not accepted in uploaded archives")
+                    if entry.flag_bits & 0x1:
+                        raise ValueError("Encrypted ZIP entries cannot be safely inspected")
+                    if entry.file_size > 512 * 1024 * 1024:
+                        raise ValueError("A ZIP entry exceeds the 512 MiB inspection limit")
+                    if entry.file_size > 1_000_000 and entry.compress_size > 0 and entry.file_size / entry.compress_size > 1000:
+                        raise ValueError("ZIP entry compression ratio exceeds the inspection limit")
                 return {"format": "ZIP", "entries": len(entries), "uncompressed_bytes": sum(x.file_size for x in entries),
-                        "note": "Archive paths inspected; contents were not extracted and need manual review."}
+                        "note": "Archive paths and entry types inspected; contents were not extracted and need manual review."}
         except Exception as exc:
             raise HTTPException(422, f"ZIP validation failed: {str(exc)[:160]}") from exc
     raise HTTPException(415, "Supported formats: FITS, PNG/JPEG/TIFF, CSV, JSON, and ZIP.")
