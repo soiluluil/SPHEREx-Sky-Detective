@@ -1,9 +1,13 @@
 import pytest
 from datetime import datetime, timedelta, timezone
 import json
+import hashlib
 import stat
+import struct
 import zipfile
 
+import numpy as np
+from astropy.io import fits
 import pyotp
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -352,3 +356,203 @@ def test_untrusted_container_cannot_spoof_forwarded_https_for_secure_session_coo
     assert response.status_code == 303
     cookie = response.headers["set-cookie"].lower()
     assert "secure" not in cookie
+
+
+
+def test_fits_upload_rejects_oversized_declared_image_before_data_decode(tmp_path):
+    path = tmp_path / "oversized.fits"
+    # A standards-compliant FITS fixture with a small but over-limit image.
+    fits.PrimaryHDU(
+        data=np.zeros((2, admin.MAX_FITS_IMAGE_SIDE + 1), dtype=np.float32)
+    ).writeto(path)
+
+    with pytest.raises(HTTPException) as error:
+        admin._validate_upload(path, "oversized.fits")
+
+    assert error.value.status_code == 422
+    assert "inspection limit" in error.value.detail
+
+
+def test_fits_upload_does_not_apply_image_side_limit_to_binary_table_rows(tmp_path):
+    image = fits.PrimaryHDU(np.ones((16, 16), dtype=np.float32))
+    table = fits.BinTableHDU.from_columns([
+        fits.Column(name="PAYLOAD", format="9000A", array=["safe-fixture"])
+    ])
+    path = tmp_path / "table-row.fits"
+    fits.HDUList([image, table]).writeto(path)
+
+    result = admin._validate_upload(path, "table-row.fits")
+
+    assert result["format"] == "FITS"
+    assert result["image_hdus"] == 1
+
+
+
+def test_raster_upload_rejects_oversized_declared_dimensions_before_verify(tmp_path):
+    from PIL import Image
+    from io import BytesIO
+
+    path = tmp_path / "oversized.png"
+    # Generate a valid PNG with an over-limit declared width (valid chunk CRC).
+    Image.new("RGB", (admin.MAX_RASTER_IMAGE_SIDE + 1, 1), color="white").save(
+        path, format="PNG"
+    )
+
+    with pytest.raises(HTTPException) as error:
+        admin._validate_upload(path, "oversized.png")
+
+    assert error.value.status_code == 422
+    assert "inspection limit" in error.value.detail
+
+
+
+def test_fits_upload_rejects_excessive_axis_count(tmp_path):
+    path = tmp_path / "too-many-axes.fits"
+    # Use a valid nine-dimensional primary image header with tiny data.
+    fits.PrimaryHDU(
+        data=np.zeros((1,) * (admin.MAX_FITS_AXES + 1), dtype=np.float32)
+    ).writeto(path)
+
+    with pytest.raises(HTTPException) as error:
+        admin._validate_upload(path, "too-many-axes.fits")
+
+    assert error.value.status_code == 422
+    assert "axis inspection limit" in error.value.detail
+
+
+def test_mfa_recovery_codes_are_hashed_single_use_and_login_fallback(monkeypatch, tmp_path):
+    client, _ = seed_session(
+        monkeypatch, tmp_path, role="mfa_enroll",
+        permissions=["dashboard:view"], require_mfa=True,
+    )
+    setup = client.post("/api/v1/admin/mfa/setup", json={})
+    assert setup.status_code == 200
+    enabled = client.post(
+        "/api/v1/admin/mfa/enable",
+        json={"code": pyotp.TOTP(setup.json()["secret"]).now()},
+    )
+    assert enabled.status_code == 200
+    codes = enabled.json()["recovery_codes"]
+    assert len(codes) == 10
+    assert enabled.json()["recovery_codes_remaining"] == 10
+
+    with admin._connect() as db:
+        rows = db.execute(
+            "SELECT code_hash FROM mfa_recovery_codes WHERE identity=?",
+            (admin._mfa_identity("admin", "qa@example.test"),),
+        ).fetchall()
+        assert len(rows) == 10
+        stored_hashes = {row["code_hash"] for row in rows}
+        expected_hashes = {
+            hashlib.sha256(code.replace("-", "").encode("ascii")).hexdigest()
+            for code in codes
+        }
+        assert stored_hashes == expected_hashes
+
+    with admin._connect() as db:
+        db.execute(
+            "UPDATE admins SET password_hash=? WHERE email=?",
+            (admin._hash_password("Strong-Test-Password-2026!"), "qa@example.test"),
+        )
+    client.post("/api/v1/admin/logout", json={})
+    login = client.post(
+        "/api/v1/admin/login",
+        json={"email": "qa@example.test", "password": "Strong-Test-Password-2026!", "totp": codes[0]},
+    )
+    assert login.status_code == 200, login.text
+    client.post("/api/v1/admin/logout", json={})
+    replay = client.post(
+        "/api/v1/admin/login",
+        json={"email": "qa@example.test", "password": "Strong-Test-Password-2026!", "totp": codes[0]},
+    )
+    assert replay.status_code == 401
+
+
+def test_mfa_recovery_codes_can_be_regenerated_only_with_current_totp(monkeypatch, tmp_path):
+    client, _ = seed_session(
+        monkeypatch, tmp_path, role="mfa_enroll",
+        permissions=["dashboard:view"], require_mfa=True,
+    )
+    setup = client.post("/api/v1/admin/mfa/setup", json={})
+    secret = setup.json()["secret"]
+    enabled = client.post(
+        "/api/v1/admin/mfa/enable",
+        json={"code": pyotp.TOTP(secret).now()},
+    )
+    old_codes = enabled.json()["recovery_codes"]
+
+    denied = client.post("/api/v1/admin/mfa/recovery-codes/regenerate", json={"code": "000000"})
+    assert denied.status_code == 422
+
+    regenerated = client.post(
+        "/api/v1/admin/mfa/recovery-codes/regenerate",
+        json={"code": pyotp.TOTP(secret).now()},
+    )
+    assert regenerated.status_code == 200, regenerated.text
+    new_codes = regenerated.json()["recovery_codes"]
+    assert len(new_codes) == 10
+    assert set(old_codes).isdisjoint(new_codes)
+    assert not admin._consume_mfa_recovery_code(
+        admin._mfa_identity("admin", "qa@example.test"), old_codes[0]
+    )
+    assert admin._consume_mfa_recovery_code(
+        admin._mfa_identity("admin", "qa@example.test"), new_codes[0]
+    )
+
+
+def test_mfa_enrollment_verification_is_rate_limited(monkeypatch, tmp_path):
+    client, _ = seed_session(
+        monkeypatch, tmp_path, role="mfa_enroll",
+        permissions=["dashboard:view"], require_mfa=True,
+    )
+    setup = client.post("/api/v1/admin/mfa/setup", json={})
+    assert setup.status_code == 200
+
+    for _ in range(8):
+        response = client.post("/api/v1/admin/mfa/enable", json={"code": "000000"})
+        assert response.status_code == 422
+
+    locked = client.post("/api/v1/admin/mfa/enable", json={"code": "000000"})
+    assert locked.status_code == 429
+    assert "15 minutes" in locked.json()["detail"]
+
+
+def test_authenticated_viewer_cannot_mutate_known_dataset_id(monkeypatch, tmp_path):
+    client, _ = seed_session(
+        monkeypatch, tmp_path,
+        permissions=["dashboard:view", "datasets:view"],
+        require_mfa=False,
+    )
+    dataset_id = "known-private-dataset-id"
+    now = admin._now()
+    with admin._connect() as db:
+        db.execute(
+            "INSERT INTO datasets VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                dataset_id, "private.fits", "uploads/private.fits",
+                "application/fits", 128, "a" * 64, "pending_review",
+                json.dumps({"title": "private fixture"}),
+                json.dumps({"format": "FITS"}), "owner@example.test", now, now,
+            ),
+        )
+
+    listed = client.get("/api/v1/admin/datasets")
+    assert listed.status_code == 200
+    assert any(item["id"] == dataset_id for item in listed.json()["datasets"])
+
+    # Knowing a valid object ID must not grant edit or publish permissions.
+    edit = client.patch(
+        f"/api/v1/admin/datasets/{dataset_id}",
+        json={"metadata": {"title": "unauthorised change"}},
+    )
+    publish = client.patch(
+        f"/api/v1/admin/datasets/{dataset_id}",
+        json={"status": "published"},
+    )
+    assert edit.status_code == 403
+    assert publish.status_code == 403
+
+    with admin._connect() as db:
+        row = db.execute("SELECT status,metadata FROM datasets WHERE id=?", (dataset_id,)).fetchone()
+    assert row["status"] == "pending_review"
+    assert json.loads(row["metadata"])["title"] == "private fixture"

@@ -55,6 +55,30 @@ test('URL query values remain inert form data rather than executable HTML', asyn
   expect(await page.evaluate(() => window.__queryXss)).toBeUndefined();
 });
 
+test('all deep-link query fields treat markup payloads as inert input', async ({ page }) => {
+  const payload = '<img src=x onerror="window.__queryXss = true">';
+  const query = new URLSearchParams({
+    ra: payload, dec: payload, start: payload, end: payload,
+    radius: payload, detector: payload
+  });
+  await page.goto('/?' + query.toString());
+  await expect(page.locator('#ra')).toHaveValue('269.4521');
+  await expect(page.locator('#dec')).toHaveValue('4.6934');
+  await expect(page.locator('#start')).toHaveValue('');
+  await expect(page.locator('#end')).toHaveValue('');
+  await expect(page.locator('#radius')).toHaveValue('0.05');
+  await expect(page.locator('#detector')).toHaveValue('');
+  expect(await page.locator('img[src="x"]').count()).toBe(0);
+  expect(await page.evaluate(() => window.__queryXss)).toBeUndefined();
+});
+
+test('admin sign-in accepts a one-time MFA recovery code format', async ({ page }) => {
+  await page.goto('/superadmin');
+  await expect(page.locator('#login-totp')).toHaveAttribute('pattern', '[A-Fa-f0-9 -]{6,40}');
+  await expect(page.locator('#mfa-recovery-display')).toHaveCount(1);
+  await expect(page.locator('#mfa-recovery-copy')).toHaveText('Copy recovery codes');
+});
+
 test('basic accessibility semantics for labels, names, images and landmarks', async ({ page }) => {
   await page.goto('/');
   const unlabeledControls = await page.locator('input:not([type="hidden"]), select, textarea').evaluateAll(elements =>
@@ -77,4 +101,75 @@ test('basic accessibility semantics for labels, names, images and landmarks', as
   expect(imagesWithoutAlt, 'every image should declare alt text (empty is allowed for decorative images)').toBe(0);
   await expect(page.locator('main')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
+});
+
+
+test('keyboard-only navigation reaches primary search controls and activates search', async ({ page }) => {
+  let searchRequests = 0;
+  await page.route('**/api/v1/search?**', async route => {
+    searchRequests += 1;
+    await route.fulfill({ json: {
+      request_id: 'keyboard-navigation-fixture', warnings: [], limitations: [], observations: []
+    }});
+  });
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  const first = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName,
+    id: document.activeElement?.id,
+    name: document.activeElement?.getAttribute('aria-label') || document.activeElement?.innerText?.trim()
+  }));
+  expect(first.tag).not.toBe('BODY');
+  await page.locator('#ra').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#dec')).toBeFocused();
+  await page.locator('#search-button').focus();
+  await expect(page.locator('#search-button')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => searchRequests).toBe(1);
+  await expect(page.locator('#observation-list')).toContainText('No observations match these filters');
+});
+
+test('mobile viewport does not introduce document-level horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const dimensions = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const offenders = [...document.querySelectorAll('body *')].map(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        tag: element.tagName.toLowerCase(),
+        id: element.id,
+        className: typeof element.className === 'string' ? element.className : '',
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width)
+      };
+    }).filter(item => item.width > 0 && item.right > viewport + 1)
+      .sort((a, b) => b.right - a.right).slice(0, 12);
+    return { viewport, document: document.documentElement.scrollWidth, offenders };
+  });
+  expect(
+    dimensions.document,
+    `Horizontal overflow at mobile width: ${JSON.stringify(dimensions.offenders)}`
+  ).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
+
+
+test('axe WCAG 2.1 A/AA audit has no automated violations on the public workbench', async ({ page }) => {
+  await page.goto('/');
+  await page.addScriptTag({ url: 'https://cdn.jsdelivr.net/npm/axe-core@4.10.3/axe.min.js' });
+  const results = await page.evaluate(async () => window.axe.run(document, {
+    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
+  }));
+  const violations = results.violations.map(item => ({
+    id: item.id,
+    impact: item.impact,
+    description: item.description,
+    nodes: item.nodes.map(node => ({
+      target: node.target,
+      summary: node.failureSummary
+    }))
+  }));
+  expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
 });

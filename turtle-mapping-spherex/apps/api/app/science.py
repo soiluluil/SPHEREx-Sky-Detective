@@ -67,10 +67,60 @@ def _find_hdu(hdus: fits.HDUList, names: set[str]):
     return None
 
 
+# SPHEREx Explanatory Supplement SSDC-DP-017 v2.1 (2026-11-10),
+# Table 16: Level-2 spectral-image flag bit assignments.
+SPHEREX_FLAG_BITS = {
+    "TRANSIENT": 0,
+    "OVERFLOW": 1,
+    "SUR_ERROR": 2,
+    "NONFUNC": 6,
+    "DICHROIC": 7,
+    "MISSING_DATA": 9,
+    "HOT": 10,
+    "COLD": 11,
+    "FULLSAMPLE": 12,
+    "PHANMISS": 14,
+    "NONLINEAR": 15,
+    "PERSIST": 17,
+    "OUTLIER": 19,
+    "CROSSTALK": 20,
+    "SOURCE": 21,
+    "GHOST": 22,
+    "GHOST_FPA": 23,
+    "GHOST_EXT": 24,
+    "STREAK": 25,
+    "BLOOM": 26,
+    "SNOWBALL": 27,
+    "HALO": 28,
+    "SATELLITE_HALO": 29,
+}
+SOURCE_FLAG_MASK = np.uint64(1 << SPHEREX_FLAG_BITS["SOURCE"])
+KNOWN_FLAG_MASK = np.uint64(sum(1 << bit for bit in SPHEREX_FLAG_BITS.values()))
+
+
 def quality_mask(flags: np.ndarray) -> np.ndarray:
-    """Accept nominal pixels and SPHEREx SOURCE-only pixels (bit 21)."""
+    """Return the conservative display/analysis mask used by this workbench.
+
+    Nominal pixels and SOURCE-only pixels are retained. Any other set bit is
+    excluded, including combinations of SOURCE with a bad-quality flag.
+    This is an application policy, not a substitute for a use-case-specific
+    mask approved against the official SPHEREx release documentation.
+    """
     values = np.asarray(flags, dtype=np.uint64)
-    return (values == 0) | (values == (1 << 21))
+    return (values & ~SOURCE_FLAG_MASK) == 0
+
+
+def summarize_spherex_flags(flags: np.ndarray) -> dict[str, Any]:
+    """Count documented SPHEREx Level-2 flag bits without guessing unknown bits."""
+    values = np.asarray(flags, dtype=np.uint64)
+    summary = {
+        name: int(np.count_nonzero(values & np.uint64(1 << bit)))
+        for name, bit in SPHEREX_FLAG_BITS.items()
+    }
+    unknown_mask = values & ~KNOWN_FLAG_MASK
+    summary["UNKNOWN_BITS"] = int(np.count_nonzero(unknown_mask))
+    summary["PIXELS_WITH_ANY_FLAG"] = int(np.count_nonzero(values))
+    return summary
 
 
 def _safe_header_value(header: fits.Header, *keys: str) -> Any:
@@ -156,7 +206,8 @@ def inspect_and_preview(fits_bytes: bytes, observation: dict[str, Any], stretch:
                 "wcs_center_offset_arcsec": wcs_center_offset_arcsec,
                 "flags_available": flags_hdu is not None,
                 "variance_available": variance_hdu is not None,
-                "quality_status": "SPHEREx FLAGS decoded; nominal pixels and SOURCE-only pixels retained" if flags_hdu is not None else "no recognizable flag extension",
+                "quality_status": "Documented SPHEREx Level-2 bits counted; nominal and SOURCE-only pixels retained by conservative application policy" if flags_hdu is not None else "no recognizable flag extension",
+                "flag_bit_counts": summarize_spherex_flags(flags_hdu.data) if flags_hdu is not None and flags_hdu.data is not None and flags_hdu.data.shape == data.shape else None,
                 "display_stretch": stretch,
                 "science_warning": "Display preview only; no WCS registration, photometric scaling, PSF matching, or validated subtraction has been applied.",
             }

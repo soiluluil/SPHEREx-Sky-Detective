@@ -1,0 +1,42 @@
+name: Live deployment preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Public HTTPS deployment origin"
+        required: true
+        type: string
+      oidc_discovery_url:
+        description: "HTTPS OpenID Connect discovery document URL"
+        required: true
+        type: string
+      expected_issuer:
+        description: "Exact issuer URL from the identity-provider administrator (optional)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: DNS, TLS, health headers and OIDC discovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify live deployment and identity-provider discovery
+        env:
+          DEPLOYMENT_URL: ${{ inputs.base_url }}
+          OIDC_DISCOVERY_URL: ${{ inputs.oidc_discovery_url }}
+          EXPECTED_ISSUER: ${{ inputs.expected_issuer }}
+        run: |
+          args=(--base-url "$DEPLOYMENT_URL" --oidc-discovery-url "$OIDC_DISCOVERY_URL" --timeout 15)
+          if [[ -n "$EXPECTED_ISSUER" ]]; then
+            args+=(--expected-issuer "$EXPECTED_ISSUER")
+          fi
+          python turtle-mapping-spherex/scripts/verify_deployment.py "${args[@]}"

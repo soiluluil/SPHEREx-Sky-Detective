@@ -1,0 +1,103 @@
+name: CALSPEC primary WD reference-star validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "turtle-mapping-spherex/scripts/convert_calspec_to_fnu.py"
+      - "turtle-mapping-spherex/scripts/validate_bandpass_photometry.py"
+      - "turtle-mapping-spherex/scripts/validate_live_science_campaign.py"
+      - "turtle-mapping-spherex/scripts/validate_reference_star_bandpass_campaign.py"
+      - ".github/workflows/science-reference-star-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calspec-primary-wd-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  primary-wd-campaign:
+    name: ${{ matrix.star }} live SPHEREx DR1 / CALSPEC comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - star: GD153
+            model_file: gd153_mod_012.fits
+            ra_2026: 194.2593758203
+            dec_2026: 22.0298200721
+          - star: G191B2B
+            model_file: g191b2b_mod_012.fits
+            ra_2026: 76.3777268161
+            dec_2026: 52.8304141890
+          - star: GD71
+            model_file: gd71_mod_012.fits
+            ra_2026: 88.1156595021
+            dec_2026: 15.8857591778
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: turtle-mapping-spherex/apps/api/pyproject.toml
+      - name: Install application and science dependencies
+        run: python -m pip install -e turtle-mapping-spherex/apps/api
+      - name: Download official CALSPEC primary-WD model
+        env:
+          MODEL_FILE: ${{ matrix.model_file }}
+        run: |
+          mkdir -p turtle-mapping-spherex/artifacts/calspec-validation
+          curl --fail --location --retry 3 \
+            "https://archive.stsci.edu/hlsps/reference-atlases/cdbs/current_calspec/$MODEL_FILE" \
+            --output "turtle-mapping-spherex/artifacts/calspec-validation/$MODEL_FILE"
+      - name: Download official SPHEREx fiducial response curves and channel maps
+        run: |
+          curl --fail --location --retry 3 \
+            https://irsa.ipac.caltech.edu/data/SPHEREx/docs/spectral_files_20260812/SPHERExSpectralFiles_202607.tar \
+            --output turtle-mapping-spherex/artifacts/calspec-validation/SPHERExSpectralFiles_202607.tar
+      - name: Convert CALSPEC model to F-nu CSV
+        env:
+          MODEL_FILE: ${{ matrix.model_file }}
+        run: |
+          python turtle-mapping-spherex/scripts/convert_calspec_to_fnu.py \
+            --input-fits "turtle-mapping-spherex/artifacts/calspec-validation/$MODEL_FILE" \
+            --output-csv "turtle-mapping-spherex/artifacts/calspec-validation/${{ matrix.star }}-reference-fnu.csv" \
+            --min-um 0.75 --max-um 5.0
+      - name: Acquire real DR1 products around the primary WD calibrator
+        env:
+          PYTHONPATH: turtle-mapping-spherex/apps/api
+          STAR_NAME: ${{ matrix.star }}
+          TARGET_RA: ${{ matrix.ra_2026 }}
+          TARGET_DEC: ${{ matrix.dec_2026 }}
+        run: |
+          python turtle-mapping-spherex/scripts/validate_live_science_campaign.py \
+            --target "$STAR_NAME HST CALSPEC primary WD calibrator (J2000 propagated to 2026.0)" \
+            --ra "$TARGET_RA" --dec "$TARGET_DEC" --radius 0.05 \
+            --max-per-detector 3 \
+            --output "turtle-mapping-spherex/artifacts/calspec-validation/$STAR_NAME-live-campaign.json"
+      - name: Compare measured SPHEREx fluxes with bandpass-integrated CALSPEC model
+        env:
+          STAR_NAME: ${{ matrix.star }}
+          TARGET_RA: ${{ matrix.ra_2026 }}
+          TARGET_DEC: ${{ matrix.dec_2026 }}
+        run: |
+          python turtle-mapping-spherex/scripts/validate_reference_star_bandpass_campaign.py \
+            --campaign-report "turtle-mapping-spherex/artifacts/calspec-validation/$STAR_NAME-live-campaign.json" \
+            --reference-csv "turtle-mapping-spherex/artifacts/calspec-validation/$STAR_NAME-reference-fnu.csv" \
+            --response-tar turtle-mapping-spherex/artifacts/calspec-validation/SPHERExSpectralFiles_202607.tar \
+            --expected-target "$STAR_NAME" --expected-ra "$TARGET_RA" --expected-dec "$TARGET_DEC" \
+            --output "turtle-mapping-spherex/artifacts/calspec-validation/$STAR_NAME-bandpass-residuals.json"
+      - name: Upload FITS, SED, response and residual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: calspec-${{ matrix.star }}-validation-${{ github.run_id }}
+          path: turtle-mapping-spherex/artifacts/calspec-validation/
+          if-no-files-found: warn
+          retention-days: 90

@@ -12,6 +12,7 @@ import hmac
 import io
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -68,6 +69,13 @@ DATA_DIR = Path(os.getenv("TURTLE_DATA_DIR", Path(__file__).resolve().parents[1]
 UPLOAD_DIR = DATA_DIR / "uploads"
 DB_PATH = DATA_DIR / "admin.sqlite3"
 MAX_UPLOAD = 100 * 1024 * 1024
+MAX_FITS_HDUS = 64
+MAX_FITS_AXES = 8
+MAX_FITS_IMAGE_SIDE = 8192
+MAX_FITS_IMAGE_PIXELS = 64_000_000
+MAX_FITS_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
+MAX_RASTER_IMAGE_SIDE = 16_384
+MAX_RASTER_IMAGE_PIXELS = 64_000_000
 SESSION_COOKIE = "turtle_admin_session"
 SESSION_HOURS = 12
 PERMISSIONS = [
@@ -124,6 +132,10 @@ def _initialize() -> None:
             token_hash TEXT PRIMARY KEY, identity TEXT NOT NULL, role TEXT NOT NULL, expires_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS auth_attempts(identity TEXT PRIMARY KEY, failures INTEGER NOT NULL, window_started TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS mfa_recovery_codes(
+            identity TEXT NOT NULL, code_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+            PRIMARY KEY(identity,code_hash)
+        );
         CREATE TABLE IF NOT EXISTS datasets(
             id TEXT PRIMARY KEY, filename TEXT NOT NULL, stored_path TEXT NOT NULL,
             content_type TEXT NOT NULL, size INTEGER NOT NULL, sha256 TEXT NOT NULL UNIQUE,
@@ -156,6 +168,42 @@ def _totp_ok(secret: str | None, code: str) -> bool:
         import pyotp
         return pyotp.TOTP(secret).verify(str(code).replace(" ",""),valid_window=1)
     except Exception:return False
+
+def _mfa_identity(role: str, email: str) -> str:
+    return f"{'superadmin' if role == 'superadmin' else 'admin'}:{email.strip().lower()}"
+
+
+def _generate_mfa_recovery_codes(identity: str, count: int = 10) -> list[str]:
+    """Replace one-time recovery codes; only SHA-256 hashes are persisted."""
+    codes = []
+    with _connect() as db:
+        db.execute("DELETE FROM mfa_recovery_codes WHERE identity=?", (identity,))
+        for _ in range(count):
+            raw = secrets.token_hex(12).upper()
+            display = "-".join(raw[index:index + 4] for index in range(0, len(raw), 4))
+            codes.append(display)
+            db.execute(
+                "INSERT INTO mfa_recovery_codes(identity,code_hash,created_at) VALUES(?,?,?)",
+                (identity, hashlib.sha256(raw.encode("ascii")).hexdigest(), _now()),
+            )
+    return codes
+
+
+def _consume_mfa_recovery_code(identity: str, supplied: str) -> bool:
+    normalized = re.sub(r"[\s-]", "", str(supplied or "")).upper()
+    if not re.fullmatch(r"[0-9A-F]{24}", normalized):
+        return False
+    digest = hashlib.sha256(normalized.encode("ascii")).hexdigest()
+    with _connect() as db:
+        result = db.execute(
+            "DELETE FROM mfa_recovery_codes WHERE identity=? AND code_hash=?",
+            (identity, digest),
+        )
+        return result.rowcount == 1
+
+
+def _verify_mfa_factor(secret: str | None, identity: str, code: str) -> bool:
+    return _totp_ok(secret, code) or _consume_mfa_recovery_code(identity, code)
 
 
 def _scan_file(path: Path) -> dict[str, str]:
@@ -315,10 +363,53 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
     lower = filename.lower()
     if lower.endswith((".fits", ".fit", ".fts", ".fits.gz", ".fit.gz", ".fts.gz")):
         try:
-            with fits.open(path, memmap=False, lazy_load_hdus=False, checksum=True) as hdus:
-                if not hdus: raise ValueError("No FITS HDUs found")
-                image_hdus = [h for h in hdus if getattr(h, "data", None) is not None and getattr(h.data, "ndim", 0) >= 2]
-                if not image_hdus: raise ValueError("No 2D image extension found")
+            with fits.open(path, memmap=False, lazy_load_hdus=True, checksum=True) as hdus:
+                if not hdus:
+                    raise ValueError("No FITS HDUs found")
+                if len(hdus) > MAX_FITS_HDUS:
+                    raise ValueError(f"FITS exceeds the {MAX_FITS_HDUS}-HDU inspection limit")
+
+                # Inspect declared dimensions before touching hdu.data. This
+                # prevents a small compressed upload from expanding into an
+                # unbounded in-memory image during the validation pass.
+                declared_bytes = 0
+                for hdu in hdus:
+                    header = hdu.header
+                    compressed_image = bool(header.get("ZIMAGE", False))
+                    naxis = int(header.get("ZNAXIS" if compressed_image else "NAXIS", 0) or 0)
+                    if naxis < 0 or naxis > MAX_FITS_AXES:
+                        raise ValueError(f"FITS exceeds the {MAX_FITS_AXES}-axis inspection limit")
+                    dimensions = [
+                        int(header.get(f"{'Z' if compressed_image else ''}NAXIS{i}", 0) or 0)
+                        for i in range(1, naxis + 1)
+                    ]
+                    if any(dimension < 0 for dimension in dimensions):
+                        raise ValueError("FITS contains a negative declared axis length")
+                    is_binary_table = str(header.get("XTENSION", "")).strip().upper() == "BINTABLE"
+                    if (not is_binary_table or compressed_image) and naxis >= 2 and dimensions:
+                        if max(dimensions) > MAX_FITS_IMAGE_SIDE:
+                            raise ValueError(f"FITS image side exceeds the {MAX_FITS_IMAGE_SIDE}-pixel inspection limit")
+                        if math.prod(dimensions) > MAX_FITS_IMAGE_PIXELS:
+                            raise ValueError(f"FITS image exceeds the {MAX_FITS_IMAGE_PIXELS}-pixel inspection limit")
+
+                    bitpix = abs(int(header.get("ZBITPIX" if compressed_image else "BITPIX", 0) or 0))
+                    bytes_per_value = bitpix // 8
+                    data_values = math.prod(dimensions) if dimensions else 0
+                    if not compressed_image:
+                        data_values += int(header.get("PCOUNT", 0) or 0)
+                    declared_bytes += data_values * bytes_per_value * max(1, int(header.get("GCOUNT", 1) or 1))
+                    if declared_bytes > MAX_FITS_UNCOMPRESSED_BYTES:
+                        raise ValueError(
+                            f"FITS declared data exceeds the {MAX_FITS_UNCOMPRESSED_BYTES // (1024 * 1024)} MiB expanded-data limit"
+                        )
+
+                image_hdus = [
+                    h for h in hdus
+                    if getattr(h, "data", None) is not None
+                    and getattr(h.data, "ndim", 0) >= 2
+                ]
+                if not image_hdus:
+                    raise ValueError("No 2D image extension found")
                 header = image_hdus[0].header
                 wcs = all(k in header for k in ("CTYPE1", "CTYPE2", "CRVAL1", "CRVAL2"))
                 return {"format": "FITS", "hdus": [str(h.name) for h in hdus[:100]], "image_hdus": len(image_hdus), "celestial_wcs_headers_present": wcs,
@@ -328,8 +419,18 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
     if lower.endswith((".png", ".jpg", ".jpeg", ".tif", ".tiff")):
         try:
             with Image.open(path) as image:
+                width, height = image.size
+                if width <= 0 or height <= 0:
+                    raise ValueError("Image has invalid dimensions")
+                if max(width, height) > MAX_RASTER_IMAGE_SIDE:
+                    raise ValueError(f"Image side exceeds the {MAX_RASTER_IMAGE_SIDE}-pixel inspection limit")
+                if width * height > MAX_RASTER_IMAGE_PIXELS:
+                    raise ValueError(f"Image exceeds the {MAX_RASTER_IMAGE_PIXELS}-pixel inspection limit")
                 image.verify()
-                return {"format": image.format, "note": "Image file integrity checked; scientific calibration is not validated."}
+                return {"format": image.format, "width": width, "height": height,
+                        "note": "Image integrity and declared dimensions checked; scientific calibration is not validated."}
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)[:180]) from exc
         except Exception as exc:
             raise HTTPException(422, "Image validation failed.") from exc
     if lower.endswith(".json"):
@@ -489,9 +590,13 @@ async def login(request: Request, response: Response):
         if os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"} and not super_secret:
             _issue_session(response,username,"mfa_enroll",request.url.scheme=="https")
             return {"authenticated":True,"mfa_enrollment_required":True}
-        if super_secret and not _totp_ok(super_secret,str(payload.get("totp", ""))):
+        if super_secret and not _verify_mfa_factor(
+            super_secret, _mfa_identity("superadmin", username), str(payload.get("totp", ""))
+        ):
+            with _connect() as db:
+                db.execute("UPDATE auth_attempts SET failures=failures+1 WHERE identity=?", (key,))
             _audit(username,"mfa_failed","control_center","failed")
-            raise HTTPException(401,"Authenticator code is required or invalid.")
+            raise HTTPException(401,"Authenticator or recovery code is invalid.")
         _issue_session(response, username, "superadmin", request.url.scheme == "https")
         with _connect() as db: db.execute("DELETE FROM auth_attempts WHERE identity=?", (key,))
         _audit(username, "login", "control_center")
@@ -502,7 +607,9 @@ async def login(request: Request, response: Response):
         if valid_user and os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"} and not user["totp_secret"]:
             _issue_session(response,email,"mfa_enroll",request.url.scheme=="https")
             return {"authenticated":True,"mfa_enrollment_required":True}
-        if valid_user and user["totp_secret"] and not _totp_ok(user["totp_secret"],str(payload.get("totp", ""))): valid_user=False
+        if valid_user and user["totp_secret"] and not _verify_mfa_factor(
+            user["totp_secret"], _mfa_identity("admin", email), str(payload.get("totp", ""))
+        ): valid_user=False
         if valid_user:
             db.execute("UPDATE admins SET last_login=? WHERE email=?", (_now(), email))
     if valid_user:
@@ -559,17 +666,91 @@ async def mfa_setup(request:Request):
 @router.post("/mfa/enable")
 async def mfa_enable(request:Request):
     _same_origin(request)
-    actor=_require(request); payload=await request.json(); code=str(payload.get("code",""))
+    actor=_require(request)
+    payload=await request.json()
+    code=str(payload.get("code",""))
+    remote=request.client.host if request.client else "unknown"
+    attempt_key=f"mfa-enroll|{actor['email'].lower()}|{remote}"
+    now=datetime.now(timezone.utc)
+    with _connect() as db:
+        attempt=db.execute("SELECT * FROM auth_attempts WHERE identity=?",(attempt_key,)).fetchone()
+        if attempt and datetime.fromisoformat(attempt["window_started"]) > now-timedelta(minutes=15) and attempt["failures"] >= 8:
+            raise HTTPException(429,"Too many MFA verification attempts. Try again in 15 minutes.")
+        if not attempt or datetime.fromisoformat(attempt["window_started"]) <= now-timedelta(minutes=15):
+            db.execute("INSERT OR REPLACE INTO auth_attempts(identity,failures,window_started) VALUES(?,?,?)",(attempt_key,0,_now()))
+
     if actor["role"]=="superadmin":
         secret=_setting("superadmin_totp_pending")
-        if not _totp_ok(secret,code):raise HTTPException(422,"Authenticator code did not verify.")
-        _setting("superadmin_totp_secret",secret); _setting("superadmin_totp_pending","")
+        valid=_totp_ok(secret,code)
+        if valid:
+            _setting("superadmin_totp_secret",secret)
+            _setting("superadmin_totp_pending","")
     else:
-        with _connect() as db:row=db.execute("SELECT totp_pending FROM admins WHERE email=?",(actor["email"],)).fetchone()
-        if not row or not _totp_ok(row["totp_pending"],code):raise HTTPException(422,"Authenticator code did not verify.")
-        with _connect() as db:db.execute("UPDATE admins SET totp_secret=totp_pending,totp_pending=NULL WHERE email=?",(actor["email"],))
+        with _connect() as db:
+            row=db.execute("SELECT totp_pending FROM admins WHERE email=?",(actor["email"],)).fetchone()
+        valid=bool(row and _totp_ok(row["totp_pending"],code))
+        if valid:
+            with _connect() as db:
+                db.execute("UPDATE admins SET totp_secret=totp_pending,totp_pending=NULL WHERE email=?",(actor["email"],))
+
+    if not valid:
+        with _connect() as db:
+            db.execute("UPDATE auth_attempts SET failures=failures+1 WHERE identity=?",(attempt_key,))
+        _audit(actor["email"],"mfa_enrollment_failed",actor["email"],"failed")
+        raise HTTPException(422,"Authenticator code did not verify.")
+    with _connect() as db:
+        db.execute("DELETE FROM auth_attempts WHERE identity=?",(attempt_key,))
+    recovery_codes = _generate_mfa_recovery_codes(_mfa_identity(actor["role"], actor["email"]))
     _audit(actor["email"],"mfa_enabled",actor["email"])
-    return {"enabled":True}
+    _audit(actor["email"],"mfa_recovery_codes_generated",actor["email"])
+    return {
+        "enabled": True,
+        "recovery_codes": recovery_codes,
+        "recovery_codes_remaining": len(recovery_codes),
+        "recovery_codes_notice": "Save these codes now. Each works once; the plaintext will not be shown again.",
+    }
+
+
+@router.post("/mfa/recovery-codes/regenerate")
+async def mfa_recovery_codes_regenerate(request: Request):
+    _same_origin(request)
+    actor = _require(request)
+    payload = await request.json()
+    remote = request.client.host if request.client else "unknown"
+    attempt_key = f"mfa-recovery-regenerate|{actor['email'].lower()}|{remote}"
+    now = datetime.now(timezone.utc)
+    with _connect() as db:
+        attempt = db.execute("SELECT * FROM auth_attempts WHERE identity=?", (attempt_key,)).fetchone()
+        if attempt and datetime.fromisoformat(attempt["window_started"]) > now - timedelta(minutes=15) and attempt["failures"] >= 8:
+            raise HTTPException(429, "Too many recovery-code regeneration attempts. Try again in 15 minutes.")
+        if not attempt or datetime.fromisoformat(attempt["window_started"]) <= now - timedelta(minutes=15):
+            db.execute(
+                "INSERT OR REPLACE INTO auth_attempts(identity,failures,window_started) VALUES(?,?,?)",
+                (attempt_key, 0, _now()),
+            )
+
+    if actor["role"] == "superadmin":
+        secret = _setting("superadmin_totp_secret") or os.getenv("SUPERADMIN_TOTP_SECRET")
+    else:
+        with _connect() as db:
+            user = db.execute("SELECT totp_secret FROM admins WHERE email=? AND active=1", (actor["email"],)).fetchone()
+        secret = user["totp_secret"] if user else None
+
+    if not _totp_ok(secret, str(payload.get("code", ""))):
+        with _connect() as db:
+            db.execute("UPDATE auth_attempts SET failures=failures+1 WHERE identity=?", (attempt_key,))
+        _audit(actor["email"], "mfa_recovery_regeneration_failed", actor["email"], "failed")
+        raise HTTPException(422, "Current authenticator code did not verify.")
+
+    with _connect() as db:
+        db.execute("DELETE FROM auth_attempts WHERE identity=?", (attempt_key,))
+    recovery_codes = _generate_mfa_recovery_codes(_mfa_identity(actor["role"], actor["email"]))
+    _audit(actor["email"], "mfa_recovery_codes_regenerated", actor["email"])
+    return {
+        "recovery_codes": recovery_codes,
+        "recovery_codes_remaining": len(recovery_codes),
+        "recovery_codes_notice": "Previous recovery codes are now invalid. Save this new set; plaintext will not be shown again.",
+    }
 
 
 @router.get("/overview")

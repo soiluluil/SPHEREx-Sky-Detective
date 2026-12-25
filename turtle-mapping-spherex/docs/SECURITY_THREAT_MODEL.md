@@ -22,36 +22,40 @@
 ## Threat register
 | Threat | Impact | Existing control/evidence | Required follow-up |
 |---|---|---|---|
-| Broken admin authorization / privilege escalation | Critical | Per-request admin permission checks; API tests | External role-boundary review and negative tests for every privileged route |
-| Session theft / fixation / weak signing secret | High | HTTP-only SameSite cookies; random secret fallback; security headers | Review rotation, logout invalidation, CSRF model, production secret handling |
-| Password/TOTP compromise | Critical | Argon2id for invited admins; TOTP enrollment; login throttling | Add recovery-code lifecycle and test enrollment/recovery abuse |
-| Malicious or oversized FITS/image upload | High | Type/size validation, quarantine, private storage, ClamAV fail-closed in Compose | Fuzz parsers, test decompression/resource exhaustion, verify scanner timeout behavior |
-| SSRF via user-controlled archive URL | Critical | Fixed archive/catalogue hosts and bounded query templates | Independent outbound-request review; test redirects, DNS rebinding, IPv4/IPv6 edge cases |
-| Redis outage bypasses throttling | High | Production fail-closed option; unit test for unavailable Redis | Verify production config always enables fail-closed and monitor 503s |
-| Queue abuse / expensive science jobs | High | Bounded job inputs and request limits | Add per-user quotas, queue concurrency limits, job timeout and cancellation tests |
+| Broken admin authorization / privilege escalation | Critical | Per-request permission checks, protected-route matrix and authenticated known-object mutation regression test | Independent authenticated IDOR/privilege-escalation assessment across all object/job/admin routes |
+| Session theft / fixation / weak signing secret | High | HTTP-only SameSite cookies, random secret fallback, security headers | Review rotation, logout invalidation, CSRF model, production secret handling |
+| Password/TOTP compromise | Critical | Argon2id, TOTP, throttled enrollment/login, hashed single-use recovery codes | Verify real IdP MFA claims and production account recovery procedures |
+| Malicious or oversized FITS/image upload | High | Type/size validation, quarantine, private storage, ClamAV fail-closed, scheduled Atheris fuzz target for FITS/raster/ZIP validators | Review fuzz corpus/crash artifacts continuously; independent parser review and deeper coverage-guided fuzzing |
+| SSRF via user-controlled archive URL | Critical | Fixed archive/catalogue hosts, strict URL/path allow-lists and redirects disabled | Independent DNS-rebinding, IPv4/IPv6, proxy and redirect assessment |
+| Redis outage bypasses throttling | High | Fail-closed option and regression tests | Verify production config always enables fail-closed and monitor 503s |
+| Queue abuse / expensive science jobs | High | Bounded job inputs and request limits | Verify per-user quotas, queue concurrency limits, job timeout and cancellation in deployment |
 | Object storage exposure | Critical | Private bucket model, non-root services, authenticated storage | Verify bucket policy, credentials, network isolation and backup permissions in deployment |
-| Secret leakage in logs/backups | High | Documentation warns against secrets in logs | Automated secret scanning and log redaction tests |
-| Backup tampering / disclosure / ransomware | Critical | SHA-256 manifest and isolated restore workflow | Encrypt before off-host transfer; access separation; immutable retention; restore rehearsal |
+| Secret leakage in logs/backups | High | Secret scanning and logging guidance | Add deployment log-redaction evidence and retention controls |
+| Backup tampering / disclosure / ransomware | Critical | SHA-256 manifest; CI age encryption/decryption round-trip and isolated S3-compatible remote read-back | Configure real off-site immutable retention, separate key custody and production restore rehearsal |
 | Audit log alteration | Medium | Audit records persisted in application database | External append-only export or tamper-evident chain |
-| Dependency/container compromise | High | Bandit, pip-audit, container publishing workflow | Pin images by digest, scan published images, review exceptions and SBOM |
+| Dependency/container compromise | High | Bandit, pip-audit with one scoped Pillow VEX, CodeQL, SBOM and Trivy inventory | Remove the VEX only after a published Pillow release is confirmed patched; review image digests and SBOM |
 
 ## Verification commands
-Run from turtle-mapping-spherex/apps/api:
+
+Run from `turtle-mapping-spherex/apps/api`:
 
     python -m pytest tests -q
     bandit -q -r app
     python -m pip_audit --ignore-vuln CVE-2026-137940
+    python fuzz/fuzz_upload_validation.py -max_total_time=900 -max_len=1048576 fuzz/corpus
 
-The Pillow advisory exception is temporary and documented in the operations runbook. Re-enable the full audit when a fixed release is available.
+The Atheris workflow runs a short fuzz session on relevant PR changes and a longer weekly session, retaining the evolving corpus and crash artifacts. This is continuous repository-side parser fuzzing, not an external penetration test.
+
+As of 25 December 2026, PyPI's latest Pillow release is 13.0.0. Upstream merged a fix in commit `f1d7ae1`, but the official GitHub advisory still lists no patched release and Pillow 13.1.0 remains unreleased. CI suppresses only CVE-2026-137940 under the scoped VEX in `docs/VULNERABILITY_EXCEPTIONS.md`; all other pip-audit findings remain blocking. A source guard prevents application use of Pillow ImageMath.
 
 ## Release gate
 - [ ] All automated checks pass on the exact release commit.
-- [ ] Negative authorization tests cover each privileged API family.
-- [ ] Upload tests cover malformed, oversized, polyglot, and decompression-bomb inputs.
-- [ ] Outbound URL and redirect behavior is independently reviewed.
+- [ ] Continuous fuzzing runs without crashes; new corpus findings are triaged and minimized.
+- [ ] Negative authorization tests cover every privileged API family and object reference.
 - [ ] Production secrets, TLS, Redis, storage, and scanner configuration are reviewed.
-- [ ] Backup encryption, off-host retention, and restore are verified.
-- [ ] An independent reviewer records scope, commit, date, findings, severity, remediation, and retest.
+- [ ] Backup encryption, off-host retention, and restore are verified in the operator's environment.
+- [ ] A qualified independent reviewer records scope, commit, date, findings, severity, remediation, and retest.
 
 ## Current conclusion
-The repository has meaningful defense-in-depth controls and automated checks, but this self-assessment does not establish that the system is secure or independently audited. Deployment-specific controls, recovery-code handling, tamper-evident audit export, image scanning, and an external security assessment remain open.
+
+The repository has defense-in-depth controls, an automated upload-parser fuzzing harness, and regression tests. This self-assessment does not establish that the system is secure or independently audited. Deployment-specific controls, production OIDC verification, sustained external fuzzing, authenticated business-logic testing, and a qualified external security assessment remain open.

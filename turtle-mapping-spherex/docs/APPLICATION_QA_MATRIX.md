@@ -2,68 +2,78 @@
 
 ## Scope and acceptance boundary
 
-This matrix tracks application-level verification separately from scientific validation and production operations. A mocked browser test proves that the interface handles a defined response; it does not prove that IRSA, Gaia, AllWISE, SIMBAD, or a user's deployment is reachable.
+This matrix separates automated repository evidence from scientific acceptance, human accessibility review, independent security testing and operator-owned deployment evidence. Mocked browser fixtures prove defined UI behaviour; they do not prove upstream availability, scientific calibration or production readiness.
 
-## Automated coverage
+## Latest complete automated evidence
 
-| Area | Automated evidence | Status |
+All listed workflows completed successfully against the current PR branch head `8ced6eb00984c887aa14efeeb9321106d12ee201` on 25 December 2026.
+
+| Area | Workflow evidence | Result |
 |---|---|---|
-| Home page and Control Center route | FastAPI route tests | Covered |
-| API health and security headers | FastAPI route tests | Covered |
-| Search coordinate and wavelength validation | FastAPI tests; browser error-state tests | Covered |
-| Detector allow-list | FastAPI route tests | Covered |
-| ePSF photometry algorithm control | Synthetic FITS fixture with normalized ePSF and a known 25 µJy injected source; WCS pixel solid angles and variance-weighted fit | Automated synthetic flux-recovery test passed in CI run [51772374327](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51772374327); comparison with calibrated reference catalogues / IRSA Spectrophotometry remains pending |
-| Live six-detector SPHEREx DR1 FITS screening | 18 official IRSA DR1 cutouts (three per detector); IMAGE, BUNIT, celestial WCS, FLAGS, VARIANCE and wavelength metadata checked | PASS for this scoped target campaign: all 6 detectors structurally valid in [run 51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524); archive returned 200 rows capped, broader release/field/product matrix remains open. Machine report is PASS_WITH_REVIEW_FLAGS because D1–D4 target-fit reduced chi-square exceeds diagnostic triage level 5. See [campaign report](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) |
-| Real catalogue-based photometry comparison | 2MASS J/H/Ks + AllWISE W1/W2 matches and 13 SPHEREx ePSF flux comparisons over the overlapping reference wavelength range | Diagnostic completed in run 51775481340; log-log effective-wavelength interpolation only, not bandpass-integrated calibration. D1 lacks reference wavelength overlap; one D6 point overlaps W2; residuals and caveats in campaign report |
-| Real PSF/reference comparison | Embedded ePSF zones from 18 science cutouts compared to separately published official DR1 detector calibration FITS | 18/18 numerical comparisons matched exactly (max absolute and RMS difference 0.0) in run 51775481340; empirical isolated-star residual analysis remains pending |
-| OIDC issuer/MFA and reverse-proxy cookie path | OIDC verified-email/subject/issuer binding, exact AMR/ACR matching, Secure cookie behind exact trusted proxy IP, untrusted forwarded-header spoof rejection, isolated Caddy edge network | Automated regression tests passed in latest CI; actual provider tenant, claims mapping, DNS/TLS and production proxy configuration still require owner-controlled deployment evidence |
-| IRSA archive URL / SSRF boundary | Exact HTTPS hostname, default port, no credentials, encoded traversal and path-segment validation | New regression tests cover hostile URL authorities and paths; latest CI result pending |
-| ZIP archive upload safety | Path traversal, symlink, encrypted-entry, oversized-entry and extreme compression-ratio checks; archive contents never extracted | New backend regression tests added; latest CI result pending |
-| Malware scanner failure behavior | Required ClamAV absent/unavailable, clean fixture and harmless EICAR test signature | Fail-closed and protocol regression tests added; real daemon integration remains covered by CI; latest combined result pending |
-| Front-end deep-link injection | Query parameters validated by type/range/date format before populating controls; Playwright HTML-like payload test | Regression test added; latest browser E2E result pending |
-| Software supply-chain inventory | CycloneDX Python/container SBOMs, Trivy HIGH/CRITICAL image report and weekly Dependabot updates | Passed on PR head #51781080834; CycloneDX Python/container SBOM and Trivy HIGH/CRITICAL image report artifact generated; report review is still required |
-| Container startup and passive DAST | Production-style Docker image startup smoke plus OWASP ZAP baseline passive scan against an ephemeral local API | Initial baseline [#51775585212](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775585212) produced 63 PASS, five WARN categories and zero FAIL; [report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775585212/artifacts/17844841553). CSP, cache-control, COOP/CORP and query-injection regression remediations added; fresh scan pending. Not an external penetration test |
-| Search → inventory → selected cutout → preview | Playwright browser flow with controlled API fixtures | Covered |
-| Source detection → Gaia overlay → one-to-one cross-match | Playwright browser flow with controlled API fixtures | Covered |
-| NASA tutorial shortcut retrieval failure | Playwright browser test | Covered |
-| NASA tutorial shortcut partial retrieval | Playwright browser test | Covered |
-| Empty search results and disabled cutout action | Playwright browser test | Merged test suite; latest main CI run passed (see README run 51769193039) |
-| Archive HTTP failure and search-control recovery | Playwright browser test | Merged test suite; latest main CI run passed (see README run 51769193039) |
-| Invalid wavelength range error preservation | Playwright browser test | Merged test suite; latest main CI run passed (see README run 51769193039) |
-| Authentication, MFA, admin permissions and session expiry | Backend tests cover mandatory MFA enrollment and TOTP verification, admin-vs-superadmin separation, distinct publish permission, logout revocation, inactive-account invalidation, expired sessions and cross-origin login rejection | Automated protected-route permission matrix, mandatory MFA enrollment/TOTP, admin-vs-superadmin, logout and inactive-account tests passed in CI run [51772656399](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51772656399); live OIDC provider, production proxy/cookie configuration and independent security review remain open |
-| FITS upload, quarantine, malware scanner and publish lifecycle | App-level filesystem and S3-compatible upload → pending review → publish → archive → read/delete lifecycle test; CI starts a real ClamAV daemon and submits clean/EICAR fixtures through the INSTREAM scanner client | Real ClamAV integration PASS in CI run [51771936302](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51771936302): clean fixture accepted and EICAR test signature rejected through the application's INSTREAM scanner client. App-level S3-compatible lifecycle test added with an in-memory S3 protocol fixture; real RustFS/MinIO deployment credentials and network ACL verification remain environment-specific |
-| Redis worker execution and recovery | Compose health/config checks and isolated backup checks | Not yet accepted end-to-end |
-| Gaia DR3, AllWISE, SIMBAD and name resolver live connectivity | Scheduled/manual read-only live smoke workflow writes per-provider availability report | Latest main upstream smoke workflow completed successfully (run 51769193041); inspect its artifact/report for per-provider detail; availability is not science validation |
-| Accessibility semantics | Playwright checks for labelled form controls, named buttons, image alt attributes, one main landmark and one primary heading | Automated regression test added; screen-reader, keyboard-only and color-contrast review remain manual |
-| Desktop/mobile visual evidence | Playwright showcase test captures desktop and mobile screenshots and records a browser walkthrough; CI uploads files as an artifact | PASS in CI run [51771936302](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51771936302): desktop/mobile screenshots and recorded walkthrough uploaded as the `ui-showcase-evidence-51771936302` artifact. The evidence uses mocked fixture data, not live archive data, and is not an accessibility sign-off |
-| Local Windows Docker Desktop deployment | Not accessible from GitHub Actions | Requires user machine or a provisioned test host |
-| Public demo deployment | Owner decision: keep the project on GitHub and do not deploy publicly at this stage | Deferred by request; not a blocker for repository-only scope |
+| Backend tests and security lint | [CI #51828293272](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | **136 passed**, 1 warning; Bandit and pip-audit completed |
+| Browser end-to-end and axe | [CI #51828293272](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | **15 passed**, including axe WCAG 2.1 A/AA |
+| Compose validation and ClamAV | [CI #51828293272](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | Local/object-storage/production Compose validation and clean/EICAR upload scan passed |
+| Backup/restore | [#51828293342](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580036) | Isolated PostgreSQL, SQLite, local upload and S3-compatible restore passed |
+| CodeQL | [#51828293304](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580086) | Python and JavaScript/TypeScript passed |
+| Secret scan | [#51828293278](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580042) | Complete Git history scan passed |
+| Live SPHEREx/IRSA sample | [#51828293294](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580020) | Fixed public tutorial sample passed |
+| CALSPEC primary-standard campaigns | [#51828293289](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580021) | GD153 17/17, GD71 14/14, G191B2B 16/16 bandpass comparisons; **47 total, zero failed comparisons** |
+| Upload parser fuzzing | [#51828293323](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580048) | **213,347 executions in 91 seconds**; corpus/crash artifact uploaded |
+| OWASP ZAP passive baseline | [#51828293275](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580115) | **66 PASS, 0 FAIL, 2 WARN**; warnings need human triage |
+| SBOM / Trivy | [#51828293325](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580027) | Python and container SBOMs and vulnerability inventory generated; review artifacts before release |
 
-## Existing baseline evidence
+## Scientific validation details
 
-The latest main-branch CI run [51769193039](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193039) passed on commit `7ad326a86c1a524a674279ce5c44beed87d430ae`. The latest upstream smoke run [51769193041](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193041) and live SPHEREx retrieval/preview run [51769193021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193021) also completed successfully. These are repository-level/runner-level evidence, not a local Windows Docker Desktop or public production deployment sign-off.
+The live primary-standard campaigns used official HST/CALSPEC white-dwarf models, official IRSA 68-subchannel middle-pixel responses and SPHEREx DR1 observations. Response band is selected from measured CWAVE across all six wavelength bands; detector IDs are not treated as wavelength-band IDs. Incomplete measured samples are reported as failed comparisons rather than silently skipped. All 47 measured fits were compared successfully on the latest run.
 
-The live SPHEREx tutorial run 51752102249 retrieved one official DR1 D2 product and verified its FITS metadata, WCS center offset and PNG preview. It does not validate all application integrations or user journeys.
+| Standard | Bandpass residual medians D1 / D2 / D3 / D4 / D5 / D6 | ePSF review |
+|---|---|---|
+| GD153 | +4.28 / +1.69 / +5.54 / +2.96 / +38.57 / +7.01% | No automated ePSF fit flags; D5 bandpass residual is a substantial outlier |
+| GD71 | −3.09 / −2.91 / −10.65 / −9.21 / +5.00 / −0.57% | D1–D4 reduced-chi-square review flags |
+| G191B2B | +2.77 / +2.60 / +8.72 / +7.56 / +15.81 / +12.71% | D1–D4 reduced-chi-square review flags |
 
-## Required evidence before Phase 2 can be marked complete
+These residuals are diagnostics, not calibration acceptance scores. Small sample sizes and incomplete systematic/correlated uncertainty budgets prevent a defensible calibration correction. A qualified independent astronomy reviewer must inspect FITS cutouts, residual maps, source isolation, variance/background/crowding assumptions and larger-sample behaviour before scientific sign-off. Full details are in [SCIENTIFIC_VALIDATION_RESULTS_2026-12-25.md](SCIENTIFIC_VALIDATION_RESULTS_2026-12-25.md).
 
-1. All browser and backend checks pass on the final QA commit.
-2. A clean Docker Compose application starts with database, Redis, API, worker and malware scanner healthy.
-3. Authentication and role matrix passes: anonymous, regular admin with each permission boundary, superadmin, MFA enrollment, invalid/expired session, logout and CSRF/origin rejection.
-4. Upload lifecycle passes with clean, malformed, oversized and malware-test fixtures; quarantine, publish and public-search visibility are verified.
-5. Real upstream smoke checks are recorded separately for IRSA, Gaia DR3, AllWISE, SIMBAD and CDS name resolution. Upstream outages must be reported as unavailable, not passed.
-6. Desktop and mobile browser checks cover core search, selection, preview, errors and keyboard navigation.
+## Application and science coverage
+
+| Area | Evidence / boundary | Status |
+|---|---|---|
+| Home page, Control Center, API health, coordinate/wavelength validation and detector allow-list | FastAPI route and validation tests | Automated coverage |
+| ePSF algorithm control | Synthetic FITS fixture with known injected source, WCS pixel solid angles and variance-weighted fit | Synthetic control only |
+| SPHEREx DR1 FITS structure | Live six-detector campaigns; IMAGE, BUNIT, WCS, FLAGS, VARIANCE and wavelength metadata checked | Scoped structural campaigns passed; not broad release certification |
+| Official ePSF calibration comparison | Embedded ePSF tables compared with separately published DR1 calibration zones | Numerical comparison passed; empirical isolated-star residual distributions remain open |
+| CALSPEC bandpass photometry | 47 actual fitted observations compared with CALSPEC through official IRSA responses; no extrapolation | 47/47 comparisons completed; diagnostic only |
+| Catalogue SED comparison | 2MASS/AllWISE effective-wavelength interpolation | Partial broad-band consistency diagnostic only |
+| OIDC/MFA/proxy security | Issuer/subject/verified-email and AMR/ACR checks, proxy cookie tests, role-boundary tests, recovery-code lifecycle | Automated regression coverage; live identity-provider tenant and production proxy remain unverified |
+| FITS/raster/ZIP uploads | Declared size limits, traversal/symlink/encryption checks, ClamAV fail-closed behaviour and Atheris fuzzing | Automated coverage; independent parser review remains |
+| Accessibility semantics and keyboard use | Labels, names, alt text, landmarks, keyboard search, 360px overflow and axe WCAG 2.1 A/AA | Automated checks passed; human review remains |
+| Gaia DR3, AllWISE, SIMBAD and CDS resolver | Read-only live smoke workflow | Time-dependent; fixed IRSA sample is not a full provider matrix |
+
+## Remaining acceptance gates
+
+### Scientific review
+- Obtain independent qualified astronomy review and named, dated sign-off.
+- Investigate GD71/G191B2B D1–D4 ePSF residual/variance flags and GD153/G191B2B D5 flux offsets.
+- Validate source isolation, background/variance/covariance, response curves and pipeline-calibrated reference products over a larger sample across epochs, detector zones and brightness levels.
+
+### Security
+- Commission an authorized external penetration test covering authenticated IDOR/privilege escalation, SSRF/DNS rebinding, session/CSRF boundaries, parser fuzzing and business-logic abuse.
+- Manually triage the two ZAP warnings: query values reflected into form-control state (source uses numeric/date validation and allow-listed selects; browser injection test passes) and non-storable dynamic content (intentional no-store behaviour). These are warnings, not confirmed exploitable findings.
+- Verify live IdP tenant, production secrets, proxy trust, Redis fail-closed configuration, storage/bucket policy and network isolation.
+
+### Accessibility
+- Conduct human screen-reader, keyboard-only, contrast, zoom/reflow and physical-device testing.
+
+### Operations
+- Run deployment preflight against the real staging HTTPS URL and OIDC discovery endpoint.
+- Perform authenticated staging login and verify MFA claims, secure cookie flags and role boundaries.
+- Configure actual monitoring/alerts, encrypted off-site retention and separate key custody.
+- Complete a production-environment restore drill. CI's disposable RustFS/age round-trip is not production disaster-recovery evidence.
+
+## Pillow advisory exception
+
+The dependency audit suppresses only `CVE-2026-137940` under [VULNERABILITY_EXCEPTIONS.md](VULNERABILITY_EXCEPTIONS.md). The upstream source fix is merged, but the official advisory still has no published patched release. The application source is guarded against Pillow ImageMath use. Do not remove the exception until a published release is explicitly confirmed patched and the full audit passes without suppression.
 
 ## Current disposition
 
-Phase 2 remains **in progress**. The live DR1 campaign now provides scoped six-detector FITS evidence, 13 catalogue SED consistency comparisons, 18 exact ePSF calibration-table comparisons, 72/72 off-source control fits and per-detector target-fit residual metrics (see [campaign report](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md)). Backend OIDC/MFA/proxy regression tests, strict IRSA URL allow-listing, ZIP traversal/symlink protections, ClamAV fail-closed behavior, browser deep-link input validation, backup/restore, CodeQL, secret scan and local passive DAST have automated coverage; the latest run of the expanded suite is still pending. CycloneDX SBOM and Trivy image inventory were added and await their first successful artifact. Independent scientific sign-off, a broader multi-field/release science campaign, empirical stellar PSF residuals, external penetration testing, real identity-provider configuration, full object-storage upload lifecycle and local Windows Docker Desktop and manual screen-reader/keyboard/color-contrast review remain open. Public deployment is deliberately deferred by owner request.
-
-
-Latest live science rerun #51781074524 on PR head `bed7992`: 72/72 off-source control fits measured, median absolute SNR 1.13, zero >5σ candidates. Per-detector target-fit median reduced chi-square: D1 8.36, D2 12.97, D3 17.02, D4 5.22, D5 1.67, D6 1.48. D1–D4 exceed the diagnostic triage level of 5 and require scientific reviewer investigation; automated campaign status is PASS_WITH_REVIEW_FLAGS, not scientific sign-off.
-
-
-## Post-merge verification — 2026-12-25
-
-PR #18 is merged into `main` at `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3`. The latest post-merge CI [#51782153403](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403) passed its backend/security, Compose, real ClamAV, browser E2E and backup/restore jobs. Separate post-merge backup/restore [#51782153313](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), live SPHEREx sample validation [#51782153406](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), secret scan [#51782153451](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), and live upstream smoke checks [#51782153290](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290) passed. CodeQL [#51782153373](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), SBOM/Trivy [#51782153310](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and container publishing [#51782153328](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328) were still running at the time of this update.
-
-Automated QA does not close the remaining environment-dependent items: local Windows Docker Desktop, manual keyboard/screen-reader/contrast review, live production IdP/proxy verification, independent scientific review, external penetration testing, and the explicitly deferred public deployment.
+The latest branch-head automated CI and three-standard bandpass campaigns passed. Repository-level code and automated checks are in good shape, but this is **not yet a scientific certification, independent security audit, human accessibility sign-off or production-readiness approval**. Keep the PR open/draft until external and owner-controlled evidence above is completed and reviewed.

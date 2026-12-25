@@ -30,6 +30,13 @@ from botocore.config import Config
 
 from app import advanced_science, catalogs
 from app.archive import cutout_url, search_irsa
+
+# The campaign is also imported directly by pytest via its file path. Ensure
+# sibling validation utilities remain importable in that execution mode.
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
 from validate_science_products import inspect_product
 
 RA_DEFAULT = 322.117265
@@ -43,6 +50,25 @@ REFERENCE_BANDS = (
     ("AllWISE-W1", 3.4, 309.540, "w1mpro", "w1sigmpro"),
     ("AllWISE-W2", 4.6, 171.787, "w2mpro", "w2sigmpro"),
 )
+
+
+def core_campaign_checks_pass(
+    detector_coverage_status: str,
+    psf_reference_status: str,
+    measured_by_detector: dict[str, int],
+) -> bool:
+    """Require structural, PSF-reference and fitted-source coverage in D1-D6.
+
+    Catalogue SED matches are optional diagnostics and must not gate the core
+    detector campaign because catalogue wavelength coverage is incomplete.
+    """
+    required_detectors = {f"D{index}" for index in range(1, 7)}
+    return (
+        detector_coverage_status == "PASS"
+        and psf_reference_status == "COMPARED"
+        and required_detectors.issubset(measured_by_detector)
+        and all(measured_by_detector[detector] >= 1 for detector in required_detectors)
+    )
 
 
 def _json_value(value: Any):
@@ -332,6 +358,61 @@ def _epsf_residual_metrics(data, valid, variance, wcs, x, y, psf):
         result["reduced_chi_square"] = float(
             np.sum(residual ** 2 * weights[good]) / dof
         )
+        standardized = residual / np.sqrt(variance[cy0:cy1, cx0:cx1][good])
+        result["standardized_residual_median_abs"] = float(
+            np.median(np.abs(standardized - np.median(standardized)))
+        )
+
+    # Preserve spatial structure instead of reducing the fit to one scalar.
+    residual_image = np.full(model.shape, np.nan, dtype=float)
+    residual_image[good] = residual
+    radius_image = np.hypot(xx - x, yy - y)
+    radial_profile = []
+    for lower, upper in ((0.0, 2.0), (2.0, 4.0), (4.0, 6.0), (6.0, 8.0), (8.0, 10.0)):
+        annulus = good & (radius_image >= lower) & (radius_image < upper)
+        samples = residual_image[annulus]
+        if samples.size:
+            radial_profile.append({
+                "radius_min_pixel": lower,
+                "radius_max_pixel": upper,
+                "pixels": int(samples.size),
+                "median_native_units": float(np.median(samples)),
+                "rms_native_units": float(np.sqrt(np.mean(samples ** 2))),
+            })
+    result["radial_residual_profile"] = radial_profile
+
+    quadrant_medians = {}
+    for label, selection in (
+        ("x_negative_y_negative", (xx < x) & (yy < y)),
+        ("x_negative_y_positive", (xx < x) & (yy >= y)),
+        ("x_positive_y_negative", (xx >= x) & (yy < y)),
+        ("x_positive_y_positive", (xx >= x) & (yy >= y)),
+    ):
+        samples = residual_image[good & selection]
+        if samples.size:
+            quadrant_medians[label] = float(np.median(samples))
+    result["quadrant_residual_medians_native_units"] = quadrant_medians
+
+    good_radius = radius_image[good]
+    core = residual[good_radius < 2.5]
+    wings = residual[good_radius >= 2.5]
+    if variance is not None:
+        # Mirrors the radius and normalized-residual form of the official
+        # SPHEREx fit-quality diagnostic, but uses this script's single-source
+        # ePSF + planar-background model rather than the production Tractor fit.
+        aperture = good_radius < 2.5
+        if np.any(aperture):
+            result["fit_quality_2p5px_mean_abs_normalized_residual"] = float(
+                np.mean(np.abs(standardized[aperture]))
+            )
+    result["core_to_wing_residual_rms_ratio"] = (
+        float(np.sqrt(np.mean(core ** 2)) / np.sqrt(np.mean(wings ** 2)))
+        if core.size and wings.size and np.mean(wings ** 2) > 0 else None
+    )
+    result["interpretation"] = (
+        "Spatial residual diagnostics support triage only; radial/quadrant structure "
+        "does not identify a unique cause or establish PSF calibration."
+    )
     return result
 
 
@@ -680,11 +761,10 @@ def main() -> int:
                 for detector in (f"D{i}" for i in range(1, 7))
             },
         }
-        core_checks_pass = (
-            report["detector_coverage"]["status"] == "PASS"
-            and report["psf_reference_comparison"]["status"] == "COMPARED"
-            and all(count >= 1 for count in measured_by_detector.values())
-            and len(comparisons) >= 4
+        core_checks_pass = core_campaign_checks_pass(
+            report["detector_coverage"]["status"],
+            report["psf_reference_comparison"]["status"],
+            measured_by_detector,
         )
         report["overall_automated_status"] = (
             "PASS_WITH_REVIEW_FLAGS"

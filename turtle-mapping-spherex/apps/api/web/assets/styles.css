@@ -13,3 +13,24 @@ main{max-width:1460px;margin:0 auto;padding:0 clamp(22px,6vw,90px)}.hero{padding
 
 .science-help{flex:1 1 100%;color:#96a39a;font:10px/1.5 var(--mono);padding:3px 0 0}.science-tools button:disabled{cursor:not-allowed;opacity:.48}
 .orbit-check-panel{margin:1rem 0;padding:1rem;border:1px solid var(--line,#cbd5cc);border-radius:12px;background:rgba(238,245,239,.72);display:grid;grid-template-columns:minmax(220px,1fr) minmax(200px,1fr) auto;gap:.75rem;align-items:end}.orbit-check-panel h3,.orbit-check-panel p{grid-column:1/-1;margin:.15rem 0}.orbit-check-panel label{display:grid;gap:.35rem;font-size:.82rem}.orbit-check-panel input,.orbit-check-panel select{min-width:0;padding:.65rem;border:1px solid #b8c7bc;border-radius:8px;background:white;color:#18231d}.orbit-check-output{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;padding:.85rem;background:#f7faf7;border-radius:8px;font:12px/1.55 ui-monospace,monospace}@media(max-width:700px){.orbit-check-panel{grid-template-columns:1fr}.orbit-check-panel h3,.orbit-check-panel p,.orbit-check-output{grid-column:1}}
+
+
+/* Responsive object-name lookup: keep its controls inside the viewport. */
+.object-lookup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;color:#b3b9b4;font-size:10px;min-width:0;max-width:100%}
+.object-lookup label{font:9px var(--mono);color:#727f7d}
+.object-lookup input{flex:1 1 220px;min-width:0;max-width:100%;height:42px;padding:0 10px;border:1px solid #394547;border-radius:2px;background:#12191c;color:#e3e4dc;font:11px var(--mono)}
+.quick-button{border:1px solid #394547;background:transparent;color:#aeb6b0;padding:9px 11px;font:10px var(--sans);cursor:pointer;max-width:100%;min-width:0}
+.quick-button:hover{border-color:#8eaa9b;color:#d1e2d7}
+.object-lookup [role=status]{min-width:0;overflow-wrap:anywhere;flex:1 1 100%;color:var(--muted);font-size:10px}
+@media(max-width:420px){.object-lookup input{flex-basis:100%}.object-lookup button{flex:1 1 auto}}
+
+
+/* Prevent the viewer control bars from forcing a wider mobile document. */
+@media(max-width:420px){
+  .viewer-controls{flex-wrap:wrap;row-gap:10px}
+  .viewer-controls>*{min-width:0;max-width:100%}
+  .viewer-controls .preview-tag{margin-left:0}
+  .viewer-footer{height:auto;min-height:59px;flex-wrap:wrap;gap:8px;padding:10px 12px}
+  .viewer-top{height:auto;min-height:51px;flex-wrap:wrap;gap:6px}
+  .view-mode{min-width:0;flex-wrap:wrap}
+}

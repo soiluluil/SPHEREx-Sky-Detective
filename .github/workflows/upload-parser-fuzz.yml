@@ -1,0 +1,73 @@
+name: Upload parser fuzzing
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "turtle-mapping-spherex/apps/api/app/admin.py"
+      - "turtle-mapping-spherex/apps/api/fuzz/**"
+      - ".github/workflows/upload-parser-fuzz.yml"
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upload-parser-fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: FITS, raster and ZIP upload parser fuzzing
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: turtle-mapping-spherex/apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: turtle-mapping-spherex/apps/api/pyproject.toml
+      - name: Install application and Atheris
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install "atheris>=2.3,<3"
+      - name: Restore prior fuzz corpus
+        uses: actions/cache@v4
+        with:
+          path: turtle-mapping-spherex/apps/api/fuzz/corpus
+          key: upload-fuzz-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            upload-fuzz-${{ runner.os }}-${{ github.ref_name }}-
+            upload-fuzz-${{ runner.os }}-
+      - name: Run parser fuzzing
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/fuzz-artifacts"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            FUZZ_SECONDS=90
+          else
+            FUZZ_SECONDS=900
+          fi
+          python fuzz/fuzz_upload_validation.py \
+            -max_total_time="$FUZZ_SECONDS" \
+            -max_len=1048576 \
+            -artifact_prefix="${RUNNER_TEMP}/fuzz-artifacts/" \
+            fuzz/corpus
+      - name: Upload fuzz corpus and crash artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upload-parser-fuzz-${{ github.run_id }}
+          path: |
+            turtle-mapping-spherex/apps/api/fuzz/corpus/
+            ${{ runner.temp }}/fuzz-artifacts/
+          if-no-files-found: warn
+          retention-days: 30

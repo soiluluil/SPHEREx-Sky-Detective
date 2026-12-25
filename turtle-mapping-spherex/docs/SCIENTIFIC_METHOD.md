@@ -2,7 +2,7 @@
 
 ## Archive products
 
-SPHEREx spectral-image products are multi-extension FITS files. The app keeps archive ID, collection/release, observation time, detector, wavelength bounds, source URL, units, flags/variance availability, WCS status, and a checksum where returned. A display stretch is visualization only. An available FLAGS extension is masked where nonzero, but flag bits are not decoded into named instrument conditions.
+SPHEREx spectral-image products are multi-extension FITS files. The app keeps archive ID, collection/release, observation time, detector, wavelength bounds, source URL, units, flags/variance availability, WCS status, and a checksum where returned. A display stretch is visualization only. The SPHEREx Level-2 FLAGS plane is treated as a bit field using the documented SSDC-DP-017 v2.1 bit assignments. The application reports per-bit counts, retains nominal and SOURCE-only pixels under a conservative exploratory policy, and excludes all other/unknown flagged pixels from the shared quality mask. Local-background samples use only unflagged pixels. This is not a universal science mask; see [SPHEREx Data Quality](SPHEREX_DATA_QUALITY.md). The DR1 VARIANCE plane represents per-pixel variance in (MJy/sr)^2, not standard deviation; positivity checks do not certify its calibration or account for correlated resampling noise.
 
 ## Difference and stack
 
@@ -22,4 +22,10 @@ Gaia DR3, AllWISE, and SIMBAD are fetched from their public TAP services and pro
 
 ## Required next validation
 
+The repository includes a response-weighted integration utility at `scripts/validate_bandpass_photometry.py`; it requires the official IRSA fiducial response tarball, a high-resolution reference spectrum, and the correct detector/sub-channel mapping. Its output is diagnostic only and has not replaced the existing catalogue interpolation in the live campaign. The live target-fit report also retains radial and quadrant residual diagnostics to help triage D1–D4, but those metrics do not identify a unique cause.
+
 Validate the implementation on representative official SPHEREx FITS files for each detector and release. Confirm extension names, CWAVE units, variance conventions, PSF width units, saturation/contamination flags, registered-star residuals, flux scale, and null/control fields. Keep all input IDs, timestamps, source URLs, checksums, and processing parameters with published results.
+
+## Detector-to-band assignment in CALSPEC comparisons
+
+For each measured FITS source, the response band is derived from its measured CWAVE by nearest matching the official 68-subchannel middle-pixel response curves across all six SPHEREx bands. Detector IDs are not assumed to equal wavelength-band numbers. A CWAVE outside the local channel-spacing tolerance is recorded as a failed comparison; any failed measured comparison makes the bandpass report `PARTIAL_WITH_FAILURES` and fails the automated campaign step.

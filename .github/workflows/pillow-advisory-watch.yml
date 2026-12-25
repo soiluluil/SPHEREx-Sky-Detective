@@ -1,0 +1,54 @@
+name: Pillow advisory release watcher
+
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check official advisory and PyPI release metadata
+        id: pillow
+        run: python turtle-mapping-spherex/scripts/check_pillow_advisory.py
+      - name: Open one remediation issue when a confirmed patched release is available
+        if: steps.pillow.outputs.status == 'PATCHED_RELEASE_AVAILABLE'
+        uses: actions/github-script@v7
+        env:
+          PATCHED_VERSION: ${{ steps.pillow.outputs.patched_version }}
+          CURRENT_PYPI_VERSION: ${{ steps.pillow.outputs.pypi_version }}
+        with:
+          script: |
+            const title = `Pillow ${process.env.PATCHED_VERSION} is confirmed patched for CVE-2026-137940`;
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100
+            });
+            if (!open.data.some(issue => issue.title === title)) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body: [
+                  'The official GitHub advisory now identifies a patched Pillow release and PyPI publishes it.',
+                  '',
+                  `- Patched version: ${process.env.PATCHED_VERSION}`,
+                  `- Current PyPI version: ${process.env.CURRENT_PYPI_VERSION}`,
+                  '- Upgrade the Pillow lower bound to the confirmed patched version.',
+                  '- Remove the single CVE-2026-137940 pip-audit suppression and update the VEX.',
+                  '- Run the full backend suite, upload-parser fuzz workflow, SBOM and container scan.',
+                  '- Do not close this issue until the exact commit has green checks and the advisory is rechecked.'
+                ].join('\n')
+              });
+            }
