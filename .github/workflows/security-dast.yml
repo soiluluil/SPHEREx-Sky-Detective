@@ -44,11 +44,14 @@ jobs:
       - name: Run OWASP ZAP baseline passive scan
         run: |
           mkdir -p artifacts/security
+          chmod 777 artifacts/security
           docker run --rm --network host \
             --volume "$PWD/artifacts/security:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://127.0.0.1:8000 -m 3 -I \
             -J zap-baseline-report.json -r zap-baseline-report.html
+          test -s artifacts/security/zap-baseline-report.json
+          test -s artifacts/security/zap-baseline-report.html
       - name: Upload passive scan reports
         if: always()
         uses: actions/upload-artifact@v4
