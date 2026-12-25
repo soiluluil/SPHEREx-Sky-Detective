@@ -46,7 +46,7 @@ jobs:
           sudo curl --fail --silent --show-error --location https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
-          sudo apt-get install --yes postgresql-client-17
+          sudo apt-get install --yes postgresql-client-17 age
       - name: Start isolated PostgreSQL database
         run: |
           docker run --detach --rm --name backup-postgres --publish 5432:5432 \
@@ -177,3 +177,19 @@ jobs:
           assert restored == b"minio-backup-restore-ok"
           print("PostgreSQL, SQLite, uploads, and S3-compatible objects restored successfully.")
           PY
+
+
+      - name: Verify age-encrypted backup round trip
+        working-directory: turtle-mapping-spherex
+        run: |
+          set -euo pipefail
+          age-keygen -o "${RUNNER_TEMP}/age-identity.txt"
+          recipient="$(age-keygen -y "${RUNNER_TEMP}/age-identity.txt")"
+          python scripts/backup.py --output "${RUNNER_TEMP}/encrypted-backups" --age-recipient "$recipient"
+          encrypted="$(find "${RUNNER_TEMP}/encrypted-backups" -maxdepth 1 -name 'turtle-backup-*.tar.gz.age' -print -quit)"
+          test -s "$encrypted"
+          test ! -e "${encrypted%.age}"
+          (cd "$(dirname "$encrypted")" && sha256sum --check "$(basename "$encrypted").sha256")
+          age --decrypt --identity "${RUNNER_TEMP}/age-identity.txt" --output "${RUNNER_TEMP}/encrypted-restore.tar.gz" "$encrypted"
+          tar -tzf "${RUNNER_TEMP}/encrypted-restore.tar.gz" | grep -E '/uploads/fixture.txt$'
+          echo "age-encrypted backup decrypted successfully with the ephemeral recovery identity."
