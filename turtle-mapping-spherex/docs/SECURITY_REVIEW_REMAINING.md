@@ -10,7 +10,7 @@
 - Rate limiting on selected public preview endpoints, with Redis fail-closed support when explicitly enabled.
 - Fixed IRSA host/path validation for archive cutout URLs and redirects disabled in the archive client.
 - Upload type/size validation, private storage/quarantine controls, and malware scanning in the production Compose path.
-- FITS upload preflight now checks HDU count, declared image dimensions/pixel counts and estimated expanded data size before accessing image arrays; regression tests cover oversized declared dimensions. This is a defensive limit, not parser fuzzing or an independent security assessment.
+- FITS upload preflight now checks HDU count, declared image dimensions/pixel counts and estimated expanded data size before accessing image arrays; raster uploads are also bounded by declared dimensions and pixel count before verification. Regression tests cover oversized FITS and raster headers. These are defensive limits, not parser fuzzing or an independent security assessment.
 - Bandit, pip-audit (with one documented temporary Pillow advisory exception), and CodeQL Python/JavaScript workflows.
 - Security threat model and regression tests for Redis rate-limit outage behavior.
 
