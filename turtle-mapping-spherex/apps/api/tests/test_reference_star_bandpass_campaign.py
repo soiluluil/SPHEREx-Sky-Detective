@@ -70,3 +70,18 @@ def test_reference_campaign_rejects_wrong_star_coordinates(tmp_path):
             campaign, sed_path, tar_path, expected_target="GD153",
             expected_ra=194.2593757424, expected_dec=22.0298202283,
         )
+
+
+@pytest.mark.parametrize(
+    ("comparison_count", "failed_count", "expected"),
+    [
+        (0, 0, "NO_COMPARISONS"),
+        (0, 2, "NO_COMPARISONS"),
+        (1, 0, "DIAGNOSTIC_ONLY"),
+        (3, 1, "PARTIAL_WITH_FAILURES"),
+    ],
+)
+def test_comparison_status_does_not_hide_rejected_measurements(
+    comparison_count, failed_count, expected
+):
+    assert MODULE._comparison_status(comparison_count, failed_count) == expected
