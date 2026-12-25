@@ -232,8 +232,9 @@ jobs:
           objects = s3.list_objects_v2(Bucket=os.environ["BACKUP_S3_BUCKET"], Prefix="turtle-mapping/")
           keys = [item["Key"] for item in objects.get("Contents", [])]
           assert len(keys) == 1, keys
-          s3.download_file(os.environ["BACKUP_S3_BUCKET"], keys[0], "${RUNNER_TEMP}/offsite-remote.age")
-          digest = hashlib.sha256(Path("${RUNNER_TEMP}/offsite-remote.age").read_bytes()).hexdigest()
+          remote_archive = Path(os.environ["RUNNER_TEMP"]) / "offsite-remote.age"
+          s3.download_file(os.environ["BACKUP_S3_BUCKET"], keys[0], str(remote_archive))
+          digest = hashlib.sha256(remote_archive.read_bytes()).hexdigest()
           print(f"Remote encrypted archive retrieved for independent decrypt check: {keys[0]} SHA-256={digest}")
           PY
           age --decrypt --identity "${RUNNER_TEMP}/offsite-age-identity.txt" --output "${RUNNER_TEMP}/offsite-restore.tar.gz" "${RUNNER_TEMP}/offsite-remote.age"
