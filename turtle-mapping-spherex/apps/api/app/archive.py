@@ -12,7 +12,7 @@ from collections import OrderedDict
 from datetime import date, datetime, timezone
 from hashlib import sha256
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, quote, urlencode, unquote
 
 import httpx
 from astropy.table import Table
@@ -166,11 +166,26 @@ async def search_irsa(ra: float, dec: float, radius: float, start: date | None, 
 def cutout_url(access_url: str, ra: float, dec: float, radius_deg: float) -> str:
     from urllib.parse import urlsplit, urlunsplit
 
-    parts = urlsplit(access_url)
-    if parts.scheme != "https" or parts.hostname != "irsa.ipac.caltech.edu" or not parts.path.startswith("/ibe/data/spherex/"):
-        raise ValueError("Archive returned a cutout URL outside the configured IRSA SPHEREx data service")
+    try:
+        parts = urlsplit(access_url)
+        port = parts.port
+    except ValueError as exc:
+        raise ValueError("Archive returned a malformed cutout URL.") from exc
+    if (
+        parts.scheme != "https"
+        or parts.hostname != "irsa.ipac.caltech.edu"
+        or parts.username is not None
+        or parts.password is not None
+        or port not in (None, 443)
+        or not parts.path.startswith("/ibe/data/spherex/")
+    ):
+        raise ValueError("Archive returned a cutout URL outside the configured IRSA SPHEREx data service.")
+    decoded_path = unquote(parts.path)
+    if "\\" in decoded_path or any(segment in {"", ".", ".."} for segment in decoded_path[len("/ibe/data/spherex/"):].split("/")):
+        raise ValueError("Archive returned an unsafe SPHEREx product path.")
     size = min(max(radius_deg * 2, 0.002), MAX_RADIUS_DEG * 2)
-    query = dict(piece.split("=", 1) for piece in parts.query.split("&") if "=" in piece)
+    query = dict(parse_qsl(parts.query, keep_blank_values=True))
     # Ask IBE for plain FITS bytes; the processing layer checks the FITS signature.
     query.update({"center": f"{ra:.8f},{dec:.8f}", "size": f"{size:.6f}", "gzip": "false"})
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), ""))
+    safe_path = quote(decoded_path, safe="/-._~")
+    return urlunsplit(("https", "irsa.ipac.caltech.edu", safe_path, urlencode(query), ""))
