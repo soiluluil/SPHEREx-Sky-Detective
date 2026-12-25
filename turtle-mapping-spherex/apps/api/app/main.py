@@ -379,7 +379,10 @@ async def known_body_orbit_check(payload: OrbitValidationRequest, request: Reque
 
 
 @app.get("/api/v1/datasets/{dataset_id}/preview")
-async def uploaded_preview(dataset_id:str):
+async def uploaded_preview(dataset_id:str, request:Request):
+    # Public previews perform FITS parsing and image rendering; throttle this
+    # expensive path even though the underlying dataset is publicly published.
+    rate_limit(request, "public-dataset-preview", 20)
     row=public_dataset(dataset_id)
     if not row: raise HTTPException(404,"Public dataset not found.")
     filename=row["filename"].lower()
