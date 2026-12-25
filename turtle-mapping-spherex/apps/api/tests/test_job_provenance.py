@@ -25,7 +25,6 @@ def test_manifest_handles_missing_git_commit(tmp_path, monkeypatch):
     output = tmp_path / "report.pdf"
     output.write_bytes(b"report")
     monkeypatch.delenv("GITHUB_SHA", raising=False)
-    monkeypatch.setattr("app.jobs.subprocess.run", lambda *args, **kwargs: (_ for _ in ()).throw(OSError("git unavailable")))
     manifest = _analysis_manifest("b" * 32, "detect", [], {}, [("report", output)])
     assert manifest["git_commit"] is None
     assert manifest["inputs"] == []
