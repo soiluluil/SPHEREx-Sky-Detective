@@ -8,7 +8,7 @@ from verify_deployment import validate_https_url, validate_oidc_document
 
 
 def test_deployment_and_oidc_urls_require_https_and_no_credentials():
-    assert validate_https_url("https://workbench.example.org/", "deployment") == "https://workbench.example.org"
+    assert validate_https_url("https://workbench.example.org/", "deployment") == "https://workbench.example.org/"
     with pytest.raises(ValueError, match="HTTPS"):
         validate_https_url("http://workbench.example.org", "deployment")
     with pytest.raises(ValueError, match="credentials"):
@@ -25,6 +25,10 @@ def test_oidc_discovery_requires_secure_endpoints_and_exact_issuer():
         "jwks_uri": "https://identity.example.org/keys",
     }
     assert len(validate_oidc_document(document, "https://identity.example.org")) == 3
+    document["issuer"] = "https://identity.example.org/"
+    with pytest.raises(ValueError, match="exactly match"):
+        validate_oidc_document(document, "https://identity.example.org")
+    document["issuer"] = "https://identity.example.org"
     with pytest.raises(ValueError, match="exactly match"):
         validate_oidc_document(document, "https://identity.example.org/other")
     document["token_endpoint"] = "http://identity.example.org/token"
