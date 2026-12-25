@@ -1,8 +1,11 @@
 import pytest
 from datetime import datetime, timedelta, timezone
 import json
+import stat
+import zipfile
 
 import pyotp
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
@@ -256,3 +259,80 @@ def test_security_headers_restrict_forms_inline_style_attributes_and_caching():
     health = client.get("/api/v1/health")
     assert health.status_code == 200
     assert health.headers["cache-control"] == "no-store"
+
+
+def test_zip_upload_rejects_path_traversal_without_extracting(monkeypatch, tmp_path):
+    archive_path = tmp_path / "traversal.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("../outside.fits", b"not extracted")
+    with pytest.raises(HTTPException) as error:
+        admin._validate_upload(archive_path, "dataset.zip")
+    assert error.value.status_code == 422
+    assert "Unsafe archive path" in error.value.detail
+    assert not (tmp_path.parent / "outside.fits").exists()
+
+
+def test_zip_upload_rejects_symbolic_link_entries(monkeypatch, tmp_path):
+    archive_path = tmp_path / "symlink.zip"
+    link = zipfile.ZipInfo("linked-file")
+    link.create_system = 3
+    link.external_attr = (stat.S_IFLNK | 0o777) << 16
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr(link, "../../outside.fits")
+    with pytest.raises(HTTPException) as error:
+        admin._validate_upload(archive_path, "dataset.zip")
+    assert error.value.status_code == 422
+    assert "Symbolic links" in error.value.detail
+
+
+def test_required_malware_scan_fails_closed_when_not_configured(monkeypatch, tmp_path):
+    monkeypatch.delenv("CLAMAV_HOST", raising=False)
+    monkeypatch.setenv("UPLOAD_REQUIRE_AV", "true")
+    with pytest.raises(HTTPException) as error:
+        admin._scan_file(tmp_path / "sample.fits")
+    assert error.value.status_code == 503
+
+
+def test_required_malware_scan_fails_closed_when_scanner_unavailable(monkeypatch, tmp_path):
+    monkeypatch.setenv("CLAMAV_HOST", "clamav.invalid")
+    monkeypatch.setenv("CLAMAV_PORT", "3310")
+    monkeypatch.setenv("UPLOAD_REQUIRE_AV", "true")
+    monkeypatch.setattr(admin.socket, "create_connection", lambda *args, **kwargs: (_ for _ in ()).throw(OSError("offline")))
+    with pytest.raises(HTTPException) as error:
+        admin._scan_file(tmp_path / "sample.fits")
+    assert error.value.status_code == 503
+
+
+@pytest.mark.parametrize("reply,expected_status", [
+    (b"stream: OK", "clean"),
+    (b"stream: Eicar-Test-Signature FOUND", "infected"),
+])
+def test_clamav_stream_protocol_distinguishes_clean_and_infected_files(monkeypatch, tmp_path, reply, expected_status):
+    class FakeSocket:
+        def __init__(self):
+            self.sent = []
+        def settimeout(self, timeout):
+            self.timeout = timeout
+        def sendall(self, payload):
+            self.sent.append(payload)
+        def recv(self, size):
+            return reply
+        def close(self):
+            pass
+
+    fake = FakeSocket()
+    monkeypatch.setenv("CLAMAV_HOST", "clamav.invalid")
+    monkeypatch.setenv("CLAMAV_PORT", "3310")
+    monkeypatch.setenv("UPLOAD_REQUIRE_AV", "true")
+    monkeypatch.setattr(admin.socket, "create_connection", lambda *args, **kwargs: fake)
+    sample = tmp_path / "sample.bin"
+    sample.write_bytes(b"safe test fixture")
+    if expected_status == "clean":
+        assert admin._scan_file(sample)["status"] == "clean"
+        assert fake.sent[0] == b"zINSTREAM\\0"
+        assert fake.sent[-1] == (0).to_bytes(4, "big")
+    else:
+        with pytest.raises(HTTPException) as error:
+            admin._scan_file(sample)
+        assert error.value.status_code == 422
+
