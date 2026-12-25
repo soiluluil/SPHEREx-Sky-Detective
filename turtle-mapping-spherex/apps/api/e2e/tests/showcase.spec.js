@@ -46,3 +46,10 @@ test('capture desktop and mobile showcase screenshots with a recorded workbench 
   await page.screenshot({ path: path.join(output, 'showcase-mobile.png'), fullPage: true });
   await expect(page.locator('#search-button')).toBeVisible();
 });
+test('URL query values remain inert form data rather than executable HTML', async ({ page }) => {
+  const payload = '<img src=x onerror="window.__queryXss = true">';
+  await page.goto('/?ra=' + encodeURIComponent(payload));
+  await expect(page.locator('#ra')).toHaveValue(payload);
+  expect(await page.locator('img[src="x"]').count()).toBe(0);
+  expect(await page.evaluate(() => window.__queryXss)).toBeUndefined();
+});
