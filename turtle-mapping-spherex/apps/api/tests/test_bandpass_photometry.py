@@ -75,7 +75,7 @@ def test_response_curve_loader_reads_official_delivery_layout(tmp_path):
 def test_response_curve_loader_clips_small_negative_interpolation_noise(tmp_path):
     csv_path = tmp_path / "FiducialSpec_Band1_SubCh01_68_Cent.csv"
     csv_path.write_text(
-        "Wavelength_um,NormTransmission\\n0.9,-0.005\\n0.95,1.0\\n1.0,-0.01\\n",
+        "Wavelength_um,NormTransmission\n0.9,-0.005\n0.95,1.0\n1.0,-0.01\n",
         encoding="utf-8",
     )
     tar_path = tmp_path / "responses.tar"
@@ -92,7 +92,7 @@ def test_response_curve_loader_clips_small_negative_interpolation_noise(tmp_path
 def test_response_curve_loader_rejects_large_negative_excursions(tmp_path):
     csv_path = tmp_path / "FiducialSpec_Band1_SubCh01_68_Cent.csv"
     csv_path.write_text(
-        "Wavelength_um,NormTransmission\\n0.9,-0.05\\n0.95,1.0\\n1.0,0.0\\n",
+        "Wavelength_um,NormTransmission\n0.9,-0.05\n0.95,1.0\n1.0,0.0\n",
         encoding="utf-8",
     )
     tar_path = tmp_path / "responses.tar"
