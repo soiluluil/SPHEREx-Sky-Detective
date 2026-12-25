@@ -1,0 +1,65 @@
+name: Local OWASP ZAP baseline security scan
+
+on:
+  push:
+    branches: ["final-science-security-validation"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: Passive DAST against ephemeral local API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build API container
+        working-directory: turtle-mapping-spherex
+        run: docker build --tag turtle-api-zap:ci ./apps/api
+      - name: Start ephemeral local API (no public deployment)
+        run: |
+          docker run --detach --name turtle-api-zap --publish 8000:8000 \
+            --env TURTLE_DATA_DIR=/tmp/turtle-zap-data \
+            --env SESSION_SIGNING_KEY=ci-zap-session-signing-key-0123456789abcdef0123456789abcdef \
+            --env ADMIN_AUTH_MODE=local \
+            --env AUTH_REQUIRE_MFA=false \
+            --env SUPERADMIN_USERNAME=security@example.test \
+            --env SUPERADMIN_PASSWORD=ci-only-long-test-password-123456 \
+            turtle-api-zap:ci
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8000/api/v1/health >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            docker logs turtle-api-zap
+            exit 1
+          fi
+      - name: Run OWASP ZAP baseline passive scan
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/security
+          docker run --rm --network host \
+            --volume "$PWD/artifacts/security:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:8000 -m 3 -I \
+            -J zap-baseline-report.json -r zap-baseline-report.html
+      - name: Upload passive scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-${{ github.run_id }}
+          path: artifacts/security/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Stop ephemeral API
+        if: always()
+        run: docker rm --force turtle-api-zap || true
