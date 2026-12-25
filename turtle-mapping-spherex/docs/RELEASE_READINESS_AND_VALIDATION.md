@@ -114,3 +114,12 @@ As of 2026-12-25, PR #18 has been merged into `main` as `f9d046ac90cf2ac4d6aa9e4
 The live six-detector science campaign is a scoped evidence baseline with status **PASS_WITH_REVIEW_FLAGS**, not independent scientific approval. External penetration testing, production identity-provider/proxy verification, local Windows deployment checks and public production deployment are not claimed. Keep those gates pending until the corresponding real-world evidence is attached.
 
 Use the [Scientific Validation Report Template](SCIENTIFIC_VALIDATION_REPORT_TEMPLATE.md) for detector/release evidence, the [Independent Security Review Package](INDEPENDENT_SECURITY_REVIEW_PACKAGE.md) for third-party assessment, and the [Public Showcase Guide](PUBLIC_SHOWCASE_GUIDE.md) for portfolio assets. Keep each status marked pending until its evidence is attached.
+
+
+## Main-branch status refresh — 2026-12-26
+
+The current `main` head is `985b892b35e01b67a07567a57f67fb55011e982a`, following the merge of PR #49. Eight push-triggered workflows on this commit completed successfully: CI, CodeQL, secret scan, backup/restore, live SPHEREx validation, live upstream smoke checks, supply-chain inventory/container scan and OWASP ZAP passive baseline.
+
+The older PR #18 and commit-specific workflow references above are historical evidence, not the current branch baseline. The live science status remains **PASS_WITH_REVIEW_FLAGS** for the scoped automated campaign, with independent scientific approval still outstanding. No public demo or production deployment is claimed. Independent penetration testing, human accessibility review and operator-owned production checks remain pending.
+
+The proposed `v1.1.0` release is not published merely because its release notes have been drafted. Update the release baseline after the Git tag and GitHub Release are actually created and verified.
