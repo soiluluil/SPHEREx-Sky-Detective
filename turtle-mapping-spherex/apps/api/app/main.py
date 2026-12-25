@@ -435,6 +435,14 @@ async def job_status(job_id:str):
     return job
 
 
+@app.get("/api/v1/manifests/{name}")
+async def analysis_manifest(name:str):
+    if not re.fullmatch(r"[0-9a-f]{32}\.json",name): raise HTTPException(404,"Analysis manifest not found.")
+    path=CACHE_DIR/name
+    if not path.is_file(): raise HTTPException(404,"Analysis manifest not found.")
+    return FileResponse(path,media_type="application/json",filename="analysis-manifest.json",headers={"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"})
+
+
 @app.get("/api/v1/reports/{name}")
 async def report(name:str):
     if not re.fullmatch(r"[0-9a-f]{32}\.pdf",name): raise HTTPException(404,"Report not found.")
