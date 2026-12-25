@@ -77,3 +77,12 @@ The dependency audit suppresses only `CVE-2026-137940` under [VULNERABILITY_EXCE
 ## Current disposition
 
 The latest branch-head automated CI and three-standard bandpass campaigns passed. Repository-level code and automated checks are in good shape, but this is **not yet a scientific certification, independent security audit, human accessibility sign-off or production-readiness approval**. Keep the PR open/draft until external and owner-controlled evidence above is completed and reviewed.
+
+
+## Main-branch refresh — 2026-12-26
+
+The current `main` head is `985b892b35e01b67a07567a57f67fb55011e982a` (merge of PR #49). The eight push-triggered workflow runs inspected for this commit completed successfully: CI, CodeQL, secret scan, backup/restore, live SPHEREx validation, live astronomy upstream smoke checks, supply-chain inventory/container scan, and OWASP ZAP passive baseline.
+
+This confirms those automated workflow jobs completed successfully on the current main commit. It does not change the scientific disposition: the live DR1 and CALSPEC results remain diagnostic evidence with review flags, not independent scientific approval. External penetration testing, human accessibility review, live production identity-provider/proxy testing and production backup/restore remain outstanding.
+
+PR #49 is merged; the older PR-branch-head evidence above is retained as historical detail. Do not interpret the older PR SHA as the current release commit.
