@@ -15,6 +15,13 @@ SPEC.loader.exec_module(MODULE)
 integrate_bandpass_fnu = MODULE.integrate_bandpass_fnu
 load_response_curve = MODULE.load_response_curve
 
+CAMPAIGN_SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "validate_reference_star_bandpass_campaign.py"
+sys.path.insert(0, str(CAMPAIGN_SCRIPT.parent))
+CAMPAIGN_SPEC = importlib.util.spec_from_file_location("validate_reference_star_bandpass_campaign", CAMPAIGN_SCRIPT)
+CAMPAIGN_MODULE = importlib.util.module_from_spec(CAMPAIGN_SPEC)
+assert CAMPAIGN_SPEC and CAMPAIGN_SPEC.loader
+CAMPAIGN_SPEC.loader.exec_module(CAMPAIGN_MODULE)
+
 
 def test_bandpass_integration_recovers_flat_fnu():
     wave = np.linspace(0.9, 1.1, 101)
@@ -103,3 +110,38 @@ def test_response_curve_loader_rejects_large_negative_excursions(tmp_path):
         load_response_curve(
             tar_path, band=1, subchannel=1, resolution=68, response_kind="Cent"
         )
+
+
+def test_response_band_is_selected_from_measured_wavelength_not_detector_number():
+    def curve(center):
+        wave = np.array([center - 0.01, center, center + 0.01])
+        response = np.array([0.0, 1.0, 0.0])
+        return wave, response, f"Band response centred at {center}"
+
+    curves_by_band = {
+        2: {1: curve(1.45), 2: curve(1.48), 3: curve(1.51)},
+        3: {1: curve(1.62), 2: curve(1.65), 3: curve(1.68)},
+    }
+
+    band, subchannel, wave, response, member, native_center = (
+        CAMPAIGN_MODULE._select_response_across_bands(curves_by_band, 1.651172)
+    )
+
+    assert band == 3
+    assert subchannel == 2
+    assert native_center == pytest.approx(1.65)
+    assert "1.65" in member
+
+
+def test_response_band_selection_rejects_wavelength_between_bands():
+    def curve(center):
+        wave = np.array([center - 0.01, center, center + 0.01])
+        return wave, np.array([0.0, 1.0, 0.0]), f"Band response centred at {center}"
+
+    curves_by_band = {
+        2: {1: curve(1.45), 2: curve(1.48), 3: curve(1.51)},
+        3: {1: curve(1.62), 2: curve(1.65), 3: curve(1.68)},
+    }
+
+    with pytest.raises(ValueError, match="not close to any Band 1-6"):
+        CAMPAIGN_MODULE._select_response_across_bands(curves_by_band, 1.565)
