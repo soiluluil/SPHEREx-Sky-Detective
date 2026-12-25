@@ -145,3 +145,10 @@ def test_response_band_selection_rejects_wavelength_between_bands():
 
     with pytest.raises(ValueError, match="not close to any Band 1-6"):
         CAMPAIGN_MODULE._select_response_across_bands(curves_by_band, 1.565)
+
+
+def test_bandpass_report_status_exposes_partial_comparison_failures():
+    status = CAMPAIGN_MODULE._comparison_status
+    assert status(12, 0) == "DIAGNOSTIC_ONLY"
+    assert status(12, 1) == "PARTIAL_WITH_FAILURES"
+    assert status(0, 0) == "NO_COMPARISONS"
