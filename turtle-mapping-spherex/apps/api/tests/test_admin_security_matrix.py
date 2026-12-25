@@ -4,6 +4,8 @@ import json
 import stat
 import zipfile
 
+import numpy as np
+from astropy.io import fits
 import pyotp
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -352,3 +354,36 @@ def test_untrusted_container_cannot_spoof_forwarded_https_for_secure_session_coo
     assert response.status_code == 303
     cookie = response.headers["set-cookie"].lower()
     assert "secure" not in cookie
+
+
+
+def test_fits_upload_rejects_oversized_declared_image_before_data_decode(tmp_path):
+    header = fits.Header()
+    header["SIMPLE"] = True
+    header["BITPIX"] = -32
+    header["NAXIS"] = 2
+    header["NAXIS1"] = admin.MAX_FITS_IMAGE_SIDE + 1
+    header["NAXIS2"] = 2
+    header["EXTEND"] = True
+    path = tmp_path / "oversized.fits"
+    path.write_bytes(header.tostring(endcard=True, padding=True).encode("ascii"))
+
+    with pytest.raises(HTTPException) as error:
+        admin._validate_upload(path, "oversized.fits")
+
+    assert error.value.status_code == 422
+    assert "inspection limit" in error.value.detail
+
+
+def test_fits_upload_does_not_apply_image_side_limit_to_binary_table_rows(tmp_path):
+    image = fits.PrimaryHDU(np.ones((16, 16), dtype=np.float32))
+    table = fits.BinTableHDU.from_columns([
+        fits.Column(name="PAYLOAD", format="9000A", array=["safe-fixture"])
+    ])
+    path = tmp_path / "table-row.fits"
+    fits.HDUList([image, table]).writeto(path)
+
+    result = admin._validate_upload(path, "table-row.fits")
+
+    assert result["format"] == "FITS"
+    assert result["image_hdus"] == 1
