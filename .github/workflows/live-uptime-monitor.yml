@@ -1,0 +1,50 @@
+name: Live uptime and OIDC monitor
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Public HTTPS deployment origin (optional; otherwise repository variable PUBLIC_BASE_URL)"
+        required: false
+        type: string
+      oidc_discovery_url:
+        description: "OIDC discovery URL (optional; otherwise repository variable OIDC_DISCOVERY_URL)"
+        required: false
+        type: string
+      expected_issuer:
+        description: "Exact OIDC issuer (optional; otherwise repository variable OIDC_EXPECTED_ISSUER)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-uptime-monitor
+  cancel-in-progress: true
+
+jobs:
+  monitor:
+    if: |
+      (github.event_name == 'workflow_dispatch' && inputs.base_url != '' && inputs.oidc_discovery_url != '') ||
+      (vars.PUBLIC_BASE_URL != '' && vars.OIDC_DISCOVERY_URL != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check live DNS, TLS, health headers and OIDC discovery
+        env:
+          DEPLOYMENT_URL: ${{ inputs.base_url || vars.PUBLIC_BASE_URL }}
+          OIDC_DISCOVERY_URL: ${{ inputs.oidc_discovery_url || vars.OIDC_DISCOVERY_URL }}
+          EXPECTED_ISSUER: ${{ inputs.expected_issuer || vars.OIDC_EXPECTED_ISSUER }}
+        run: |
+          args=(--base-url "$DEPLOYMENT_URL" --oidc-discovery-url "$OIDC_DISCOVERY_URL" --timeout 15)
+          if [[ -n "$EXPECTED_ISSUER" ]]; then
+            args+=(--expected-issuer "$EXPECTED_ISSUER")
+          fi
+          python turtle-mapping-spherex/scripts/verify_deployment.py "${args[@]}"
