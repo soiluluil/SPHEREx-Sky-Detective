@@ -127,7 +127,7 @@ def run_job(job_id: str):
         output_files.append(("scientific_report_pdf",CACHE_DIR/Path(report_url).name))
         manifest=_analysis_manifest(job_id,row["kind"],frames,params,output_files)
         manifest_name=f"{job_id}.json"
-        (CACHE_DIR/manifest_name).write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\\n",encoding="utf-8")
+        (CACHE_DIR/manifest_name).write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
         result["manifest_url"]=f"/api/v1/manifests/{manifest_name}"
         result["manifest_summary"]={"input_count":len(manifest["inputs"]),"output_count":len(manifest["outputs"]),"git_commit":manifest["git_commit"]}
         result["source_observations"]=[{k:m.get(k) for k in ("observation_id","archive_id","source_url","observation_time_start","detector","release","wavelength_min_um","wavelength_max_um")} for m in metadata]
