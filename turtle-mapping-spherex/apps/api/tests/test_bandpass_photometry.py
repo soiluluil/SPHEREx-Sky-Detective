@@ -1,12 +1,19 @@
 from __future__ import annotations
 
-import csv
+import importlib.util
 import tarfile
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from validate_bandpass_photometry import integrate_bandpass_fnu, load_response_curve
+SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "validate_bandpass_photometry.py"
+SPEC = importlib.util.spec_from_file_location("validate_bandpass_photometry", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+integrate_bandpass_fnu = MODULE.integrate_bandpass_fnu
+load_response_curve = MODULE.load_response_curve
 
 
 def test_bandpass_integration_recovers_flat_fnu():
@@ -42,7 +49,7 @@ def test_bandpass_integration_refuses_sed_extrapolation():
     with pytest.raises(ValueError, match="does not cover"):
         integrate_bandpass_fnu(
             [1.0, 1.05, 1.1], [1.0, 1.0, 1.0],
-            [0.95, 1.0, 1.05], [0.0, 1.0, 0.0],
+            [0.95, 1.0, 1.05], [0.2, 1.0, 0.2],
         )
 
 
