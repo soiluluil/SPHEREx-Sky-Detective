@@ -19,7 +19,7 @@ def seed_session(monkeypatch, tmp_path, *, role="admin", permissions=None, requi
     admin._initialize()
 
     identity = "root@example.test" if role == "superadmin" else "qa@example.test"
-    if role == "admin":
+    if role in {"admin", "mfa_enroll"}:
         with admin._connect() as db:
             db.execute(
                 "INSERT INTO admins(email,password_hash,permissions,active,created_at) VALUES(?,?,?,?,?)",
