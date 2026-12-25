@@ -10,7 +10,7 @@ import sqlite3
 import subprocess
 import tarfile
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 
@@ -63,9 +63,40 @@ def main() -> None:
         if uploads.exists():
             shutil.copytree(uploads, stage / "uploads", dirs_exist_ok=True)
 
+        s3_endpoint = os.getenv("S3_ENDPOINT_URL")
+        s3_bucket = os.getenv("S3_BUCKET", "turtle-private")
+        s3_object_count = 0
+        if s3_endpoint:
+            import boto3
+
+            client = boto3.client(
+                "s3",
+                endpoint_url=s3_endpoint,
+                aws_access_key_id=os.getenv("S3_ACCESS_KEY"),
+                aws_secret_access_key=os.getenv("S3_SECRET_KEY"),
+                region_name=os.getenv("S3_REGION", "us-east-1"),
+            )
+            object_root = stage / "object-storage"
+            paginator = client.get_paginator("list_objects_v2")
+            for page in paginator.paginate(Bucket=s3_bucket):
+                for item in page.get("Contents", []):
+                    key = item["Key"]
+                    relative = PurePosixPath(key)
+                    if relative.is_absolute() or ".." in relative.parts:
+                        raise ValueError(f"Unsafe object-storage key cannot be backed up: {key!r}")
+                    destination = object_root.joinpath(*relative.parts)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    client.download_file(s3_bucket, key, str(destination))
+                    s3_object_count += 1
+
         manifest = {
             "schema_version": 1,
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "object_storage": {
+                "configured": bool(s3_endpoint),
+                "bucket": s3_bucket if s3_endpoint else None,
+                "object_count": s3_object_count,
+            },
             "files": [
                 {
                     "path": path.relative_to(stage).as_posix(),
