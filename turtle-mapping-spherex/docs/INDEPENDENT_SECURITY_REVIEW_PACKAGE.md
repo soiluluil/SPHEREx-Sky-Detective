@@ -1,0 +1,77 @@
+# Independent security review package
+
+> Preparation guide only. This document is not a penetration-test report, certification, or claim that an independent review has occurred.
+
+## 1. Objective and release gate
+
+Obtain an independent, written assessment of the application and its intended staging deployment before public production use. The reviewer must not be the author or deployment operator. Keep the tested Git commit and container image digest fixed for the assessment.
+
+## 2. Scope to agree in writing
+
+- Application web UI and API routes, including the Control Center at `/superadmin`.
+- Authentication, MFA enrollment/recovery, session lifecycle, logout and OIDC integration.
+- Role/permission boundaries for all admin, job, dataset, upload and object endpoints.
+- FITS/image upload parsing, validation, quarantine, scanning and publish lifecycle.
+- Outbound archive/catalogue URL handling, redirects, DNS and proxy behaviour.
+- Rate limits, Redis failure behaviour, queue controls and resource-exhaustion boundaries.
+- Database, object storage, backup encryption, restore permissions and secrets handling.
+- Reverse proxy, TLS, container runtime, network exposure, logs and monitoring in staging.
+
+Explicitly list exclusions, including third-party NASA/IRSA/Gaia/AllWISE/SIMBAD infrastructure. Do not scan or stress third-party services without their written authorization.
+
+## 3. Safe test environment
+
+- Use an isolated staging deployment with synthetic or approved public test data.
+- Create disposable test accounts for anonymous, regular administrator and superadmin roles.
+- Use staging-only credentials and a documented reset/restore procedure.
+- Never provide production secrets, real user uploads, private signing keys or backup decryption identities to the reviewer.
+- Agree test window, source IPs, rate limits, emergency stop contact and data-handling requirements.
+- Prohibit destructive testing outside the approved staging scope.
+
+## 4. Review checklist
+
+| Domain | Required review evidence |
+|---|---|
+| Authentication/session | Password handling, Argon2id configuration, MFA setup/recovery, session rotation/invalidation, cookie flags, CSRF and proxy trust |
+| Authorization | Negative tests for every privileged route, object-level access, IDOR, role escalation and cross-tenant boundaries where applicable |
+| Input and output | Validation, injection, XSS, unsafe deserialization, path traversal, template/output encoding |
+| SSRF/outbound requests | Host/path allow-lists, redirects, DNS rebinding, IPv4/IPv6 literals, encoded URLs, proxy variables and timeouts |
+| Uploads | Malformed/polyglot FITS, oversized data, decompression/resource exhaustion, parser crashes, quarantine isolation and publish authorization |
+| Malware scanning | Clean/malicious test fixture handling, scanner timeout, unavailable scanner and fail-open/fail-closed behaviour |
+| Abuse controls | Rate limits, account lockout, queue abuse, Redis unavailable behaviour, trusted proxy/client IP handling |
+| Secrets and privacy | Secret exposure, log redaction, retention, sensitive metadata and error responses |
+| Infrastructure | TLS, exposed ports, container privileges, image provenance, dependency/OS package findings, network segmentation |
+| Recovery | Backup confidentiality, key custody, restore authorization, integrity verification and incident recovery |
+
+## 5. Required report format
+
+Every finding should include:
+
+- Unique finding ID, title and severity.
+- Affected component, endpoint and tested version.
+- Preconditions, reproducible steps and sanitized evidence.
+- Security impact and realistic threat scenario.
+- Recommended remediation and compensating controls.
+- Owner, remediation commit and target date.
+- Retest status, retest date and evidence link.
+
+The final report must include tested commit SHA, image digest, environment description, scope, exclusions, tools and versions, dates, executive summary, findings, residual risks and reviewer identity/qualification.
+
+## 6. Remediation and closure
+
+Track each finding as OPEN, ACCEPTED_RISK, FIX_IN_PROGRESS, FIXED_PENDING_RETEST, or CLOSED_VERIFIED. A finding is not closed merely because a code change was committed; attach successful retest evidence. Re-run relevant automated tests and security scans after remediation.
+
+## 7. Current evidence status
+
+| Evidence | Status |
+|---|---|
+| Repository threat model and self-assessment | Present; author-produced |
+| Main-branch CI and CodeQL | Passing for commit `7ad326a86c1a524a674279ce5c44beed87d430ae` |
+| Main-branch secret scan | Passing for the same commit |
+| Full deployed authentication/authorization review | Pending |
+| FITS fuzzing and real malware scanner fail-closed test | Pending |
+| SSRF/DNS/proxy assessment | Pending |
+| Container SBOM and image-digest review | Pending |
+| Independent penetration test and retest report | NOT PERFORMED |
+
+Do not describe the project as independently audited, penetration-tested, or security-certified until a qualified external reviewer completes the agreed scope and supplies a report.
