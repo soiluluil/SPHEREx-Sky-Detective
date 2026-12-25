@@ -32,54 +32,71 @@ def _strict_curve(wavelength, values, label: str):
     return wave, signal
 
 
-def load_response_curve(tar_path: Path, *, band: int, subchannel: int,
-                        resolution: int = 68, response_kind: str = "Cent"):
-    """Read an IRSA MiddlePixel/MeanAllPixel fiducial CSV from the published tar."""
+def load_response_curves(tar_path: Path, *, band: int,
+                         resolution: int = 68, response_kind: str = "Cent"):
+    """Load all available middle-pixel/mean-all-pixel curves for one band in one tar pass."""
     if band not in range(1, 7):
         raise ValueError("band must be between 1 and 6.")
-    if resolution not in {17, 34, 51, 68} or subchannel not in range(1, resolution + 1):
-        raise ValueError("subchannel must fit a supported resolution (17, 34, 51, or 68).")
+    if resolution not in {17, 34, 51, 68}:
+        raise ValueError("resolution must be 17, 34, 51, or 68.")
     if response_kind not in {"Cent", "Allpix"}:
         raise ValueError("response_kind must be Cent or Allpix.")
 
     folder = "MiddlePixel" if response_kind == "Cent" else "MeanAllPixel"
     directory = f"/{folder}/SubChannel{resolution}/Band{band}/"
     pattern = re.compile(
-        rf"FiducialSpec.*Band\s*{band}.*SubCh0*{subchannel}\b.*{response_kind}\.csv$",
+        rf"FiducialSpec.*Band\\s*{band}.*SubCh0*(\\d+)\\b.*{response_kind}\\.csv$",
         re.IGNORECASE,
     )
+    curves = {}
     with tarfile.open(tar_path, mode="r:*") as archive:
-        matches = [
-            member for member in archive.getmembers()
-            if member.isfile() and directory in ("/" + member.name)
-            and pattern.search(PurePosixPath(member.name).name)
-        ]
-        if len(matches) != 1:
-            raise ValueError(
-                f"Expected one {folder} response for Band {band}, "
-                f"SubChannel{resolution}, channel {subchannel}; found {len(matches)}."
-            )
-        stream = archive.extractfile(matches[0])
-        if stream is None:
-            raise ValueError("Unable to read the selected response curve.")
-        text = io.TextIOWrapper(stream, encoding="utf-8-sig", newline="")
-        reader = csv.DictReader(text)
-        if not reader.fieldnames:
-            raise ValueError("Response CSV has no header.")
-        normalized = {name.strip().lower().replace(" ", "").replace("_", ""): name for name in reader.fieldnames}
-        wave_key = next((normalized[k] for k in ("wavelengthum", "wavelength") if k in normalized), None)
-        response_key = next((normalized[k] for k in ("normtransmission", "transmission", "response") if k in normalized), None)
-        if not wave_key or not response_key:
-            raise ValueError(f"Unexpected response CSV columns: {reader.fieldnames}")
-        rows = list(reader)
-        wave = [float(row[wave_key]) for row in rows]
-        response = [float(row[response_key]) for row in rows]
-        response_path = matches[0].name
+        for member in archive.getmembers():
+            if not member.isfile() or directory not in ("/" + member.name):
+                continue
+            match = pattern.search(PurePosixPath(member.name).name)
+            if not match:
+                continue
+            subchannel = int(match.group(1))
+            if subchannel not in range(1, resolution + 1):
+                continue
+            stream = archive.extractfile(member)
+            if stream is None:
+                raise ValueError(f"Unable to read response curve {member.name}.")
+            text = io.TextIOWrapper(stream, encoding="utf-8-sig", newline="")
+            reader = csv.DictReader(text)
+            if not reader.fieldnames:
+                raise ValueError(f"Response CSV {member.name} has no header.")
+            normalized = {name.strip().lower().replace(" ", "").replace("_", ""): name for name in reader.fieldnames}
+            wave_key = next((normalized[k] for k in ("wavelengthum", "wavelength") if k in normalized), None)
+            response_key = next((normalized[k] for k in ("normtransmission", "transmission", "response") if k in normalized), None)
+            if not wave_key or not response_key:
+                raise ValueError(f"Unexpected response CSV columns in {member.name}: {reader.fieldnames}")
+            rows = list(reader)
+            wave = [float(row[wave_key]) for row in rows]
+            response = [float(row[response_key]) for row in rows]
+            wave, response = _strict_curve(wave, response, "SPHEREx response curve")
+            if np.any(response < 0) or not np.any(response > 0):
+                raise ValueError(f"Response transmission must be non-negative and non-zero: {member.name}")
+            if subchannel in curves:
+                raise ValueError(f"Duplicate Band {band} SubChannel {subchannel} response files.")
+            curves[subchannel] = (wave, response, member.name)
+    return curves
 
-    wave, response = _strict_curve(wave, response, "SPHEREx response curve")
-    if np.any(response < 0) or not np.any(response > 0):
-        raise ValueError("Response transmission must be non-negative and not identically zero.")
-    return wave, response, response_path
+
+def load_response_curve(tar_path: Path, *, band: int, subchannel: int,
+                        resolution: int = 68, response_kind: str = "Cent"):
+    """Read one IRSA MiddlePixel/MeanAllPixel fiducial CSV from the published tar."""
+    if subchannel not in range(1, resolution + 1):
+        raise ValueError("subchannel must fit the selected resolution.")
+    curves = load_response_curves(
+        tar_path, band=band, resolution=resolution, response_kind=response_kind
+    )
+    if subchannel not in curves:
+        raise ValueError(
+            f"Expected one {response_kind} response for Band {band}, "
+            f"SubChannel{resolution}, channel {subchannel}; found 0."
+        )
+    return curves[subchannel]
 
 
 def integrate_bandpass_fnu(spectrum_wavelength_um, spectrum_fnu_jy,
