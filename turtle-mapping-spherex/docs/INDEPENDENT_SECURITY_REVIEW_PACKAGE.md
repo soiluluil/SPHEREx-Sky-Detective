@@ -66,7 +66,7 @@ Track each finding as OPEN, ACCEPTED_RISK, FIX_IN_PROGRESS, FIXED_PENDING_RETEST
 
 - Strict IRSA cutout URL authority/path validation (HTTPS, exact hostname, standard port, no URL credentials, no encoded traversal or unsafe path segments).
 - FITS upload preflight checks the HDU count, declared image axes/pixel counts and estimated expanded data bytes before loading image arrays; raster uploads are bounded by declared dimensions and pixel count before verification. Regression tests cover oversized FITS/raster headers and ensure large binary-table rows are not mistaken for image axes. This does not replace parser fuzzing.
-- MFA enrollment verification is throttled after eight failed codes per identity/client in a 15-minute window. There is no recovery-code bypass; review lockout behaviour and account recovery policy explicitly.
+- MFA enrollment and recovery-code regeneration are throttled after eight failed attempts per identity/client in 15 minutes. Ten random recovery codes are stored only as SHA-256 hashes, each is single-use, and the UI displays plaintext once. Regeneration requires the current TOTP code; no MFA bypass exists.
 - ZIP upload inspection rejects symlinks, encrypted entries, unsafe paths, oversized entries and extreme compression ratios; archives are never extracted.
 - ClamAV clean/infected/unavailable behavior is covered, including fail-closed scanner outage when antivirus is required.
 - Production Compose now places Caddy on an isolated edge network and configures Uvicorn to trust only Caddy's static IP; a negative test proves an untrusted container cannot spoof forwarded HTTPS. The deployed host/network and real TLS path still require staging verification.
