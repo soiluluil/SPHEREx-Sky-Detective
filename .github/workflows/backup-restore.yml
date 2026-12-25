@@ -3,14 +3,8 @@ name: Backup and restore verification
 on:
   push:
     branches: [main]
-    paths:
-      - "turtle-mapping-spherex/scripts/backup.py"
-      - ".github/workflows/backup-restore.yml"
   pull_request:
     branches: [main]
-    paths:
-      - "turtle-mapping-spherex/scripts/backup.py"
-      - ".github/workflows/backup-restore.yml"
   workflow_dispatch:
 
 permissions:
