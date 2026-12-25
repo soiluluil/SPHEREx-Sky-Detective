@@ -12,23 +12,24 @@ This matrix tracks application-level verification separately from scientific val
 | API health and security headers | FastAPI route tests | Covered |
 | Search coordinate and wavelength validation | FastAPI tests; browser error-state tests | Covered |
 | Detector allow-list | FastAPI route tests | Covered |
+| ePSF photometry algorithm control | Synthetic FITS fixture with normalized ePSF and a known 25 µJy injected source; WCS pixel solid angles and variance-weighted fit | Automated synthetic flux-recovery test passed in CI run [51772374327](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51772374327); comparison with calibrated reference catalogues / IRSA Spectrophotometry remains pending |
 | Search → inventory → selected cutout → preview | Playwright browser flow with controlled API fixtures | Covered |
 | Source detection → Gaia overlay → one-to-one cross-match | Playwright browser flow with controlled API fixtures | Covered |
 | NASA tutorial shortcut retrieval failure | Playwright browser test | Covered |
 | NASA tutorial shortcut partial retrieval | Playwright browser test | Covered |
-| Empty search results and disabled cutout action | Playwright browser test | Added in this QA branch; CI result pending |
-| Archive HTTP failure and search-control recovery | Playwright browser test | Added in this QA branch; CI result pending |
-| Invalid wavelength range error preservation | Playwright browser test | Added in this QA branch; CI result pending |
-| Authentication, MFA, admin permissions and session expiry | Backend security implementation plus QA tests for anonymous/permission denial, expired session and cross-origin login rejection | Partial; MFA enrollment/verification and full admin-role matrix still require coverage |
-| FITS upload, quarantine, malware scanner and publish lifecycle | QA test uploads a valid FITS fixture, stubs scanner verdict, verifies pending-review isolation, then explicitly publishes and checks public index | Partial; real ClamAV clean/EICAR and object-storage lifecycle remain environment integration checks |
+| Empty search results and disabled cutout action | Playwright browser test | Merged test suite; latest main CI run passed (see README run 51769193039) |
+| Archive HTTP failure and search-control recovery | Playwright browser test | Merged test suite; latest main CI run passed (see README run 51769193039) |
+| Invalid wavelength range error preservation | Playwright browser test | Merged test suite; latest main CI run passed (see README run 51769193039) |
+| Authentication, MFA, admin permissions and session expiry | Backend tests cover mandatory MFA enrollment and TOTP verification, admin-vs-superadmin separation, distinct publish permission, logout revocation, inactive-account invalidation, expired sessions and cross-origin login rejection | Automated protected-route permission matrix, mandatory MFA enrollment/TOTP, admin-vs-superadmin, logout and inactive-account tests passed in CI run [51772656399](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51772656399); live OIDC provider, production proxy/cookie configuration and independent security review remain open |
+| FITS upload, quarantine, malware scanner and publish lifecycle | Upload lifecycle regression test plus a CI job that starts a real ClamAV daemon and submits a clean fixture and harmless EICAR test signature through the application's INSTREAM scanner client | Real ClamAV integration PASS in CI run [51771936302](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51771936302): clean fixture accepted and EICAR test signature rejected through the application's INSTREAM scanner client. Object-storage lifecycle still needs a full app-level integration test |
 | Redis worker execution and recovery | Compose health/config checks and isolated backup checks | Not yet accepted end-to-end |
-| Gaia DR3, AllWISE, SIMBAD and name resolver live connectivity | Scheduled/manual read-only live smoke workflow writes per-provider availability report | Workflow added; first run evidence pending; endpoint availability is not science validation |
-| Desktop/mobile visual and accessibility review | No browser-device evidence attached | Not yet verified |
-| Local Windows Docker Desktop deployment | Not accessible from GitHub Actions | Requires user machine or a provisioned test host |
+| Gaia DR3, AllWISE, SIMBAD and name resolver live connectivity | Scheduled/manual read-only live smoke workflow writes per-provider availability report | Latest main upstream smoke workflow completed successfully (run 51769193041); inspect its artifact/report for per-provider detail; availability is not science validation |
+| Desktop/mobile visual evidence | Playwright showcase test captures desktop and mobile screenshots and records a browser walkthrough; CI uploads files as an artifact | PASS in CI run [51771936302](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51771936302): desktop/mobile screenshots and recorded walkthrough uploaded as the `ui-showcase-evidence-51771936302` artifact. The evidence uses mocked fixture data, not live archive data, and is not an accessibility sign-off |
+| Local Windows Docker Desktop deployment | Not accessible from GitHub Actions | Requires user machine or a provisioned test host |\n| Public demo deployment | Owner decision: keep the project on GitHub and do not deploy publicly at this stage | Deferred by request; not a blocker for repository-only scope |
 
 ## Existing baseline evidence
 
-The main-branch CI run 51762121435 passed backend tests, Bandit, dependency audit, Compose validation, isolated backup restore, and browser E2E. This is repository-level evidence, not a live deployment sign-off.
+The latest main-branch CI run [51769193039](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193039) passed on commit `7ad326a86c1a524a674279ce5c44beed87d430ae`. The latest upstream smoke run [51769193041](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193041) and live SPHEREx retrieval/preview run [51769193021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193021) also completed successfully. These are repository-level/runner-level evidence, not a local Windows Docker Desktop or public production deployment sign-off.
 
 The live SPHEREx tutorial run 51752102249 retrieved one official DR1 D2 product and verified its FITS metadata, WCS center offset and PNG preview. It does not validate all application integrations or user journeys.
 
@@ -43,4 +44,4 @@ The live SPHEREx tutorial run 51752102249 retrieved one official DR1 D2 product 
 
 ## Current disposition
 
-Phase 2 is **in progress**. The repository has a useful automated baseline. PR #11 adds live upstream smoke checks and focused admin authorization/session/upload lifecycle regression tests; merge and CI evidence are pending. The remaining live-environment, role-matrix, upload-lifecycle, upstream-service and responsive/accessibility evidence must be collected before claiming complete application QA.
+Phase 2 is **in progress**. The repository has a useful automated baseline and the QA test additions are merged. The latest main CI run is green. Phase 2 remains in progress because six-detector real FITS coverage, quantitative photometry/PSF comparison, external scientific sign-off, external penetration testing, production OIDC/proxy authentication review, object-storage lifecycle testing and accessibility review still require evidence. Real ClamAV clean/EICAR scanning and fixture-based desktop/mobile screenshot plus walkthrough capture passed in CI run [51771936302](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51771936302). The remaining live-environment, role-matrix, upload-lifecycle, upstream-service and responsive/accessibility evidence must be collected before claiming complete application QA.

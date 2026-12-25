@@ -5,7 +5,7 @@ import numpy as np
 from astropy.io import fits
 from astropy.wcs import WCS
 
-from app.advanced_science import difference, stack, spectrum, detect_sources, tracklets, _compatibility
+from app.advanced_science import (difference, stack, spectrum, detect_sources, tracklets, _compatibility, _native_epsf, _fit_epsf_flux, _pixel_solid_angles_sr)
 
 
 def fixture_fits(offset=0.0, wavelength_map=True, wavelength_shift=0.0, epsf=False):
@@ -125,6 +125,33 @@ class ScienceProductTests(unittest.TestCase):
         expected=0.001*3600*np.cos(np.deg2rad(20.0))
         self.assertAlmostEqual(result["candidates"][0]["motion_arcsec_per_day"],expected,places=3)
         self.assertLess(result["candidates"][0]["linear_fit_residual_arcsec_rms"],1e-6)
+
+
+    def test_epsf_weighted_photometry_recovers_injected_flux_and_uncertainty(self):
+        with fits.open(io.BytesIO(fixture_fits(epsf=True))) as hdus:
+            header = hdus[0].header
+            wcs = WCS(header).celestial
+            psf = _native_epsf(hdus, header, 16.0, 16.0)
+            self.assertIsNotNone(psf)
+            self.assertAlmostEqual(float(psf.sum()), 1.0, places=6)
+
+            yy, xx = np.mgrid[11:22, 11:22]
+            solid_angle = _pixel_solid_angles_sr(wcs, xx.astype(float), yy.astype(float))
+            expected_flux_ujy = 25.0
+            image = np.full((32, 32), 100.0, dtype=float)
+            image[11:22, 11:22] += expected_flux_ujy * 1e-12 * psf / solid_angle
+            variance = np.full(image.shape, 1e-4, dtype=float)
+            valid = np.ones(image.shape, dtype=bool)
+            background_mask = np.ones(image.shape, dtype=bool)
+
+            measured = _fit_epsf_flux(
+                image, valid, variance, wcs, 16.0, 16.0, psf, background_mask
+            )
+            self.assertIsNotNone(measured)
+            flux_ujy, uncertainty_ujy, _, used_pixels = measured
+            self.assertAlmostEqual(flux_ujy, expected_flux_ujy, delta=1e-5)
+            self.assertGreater(uncertainty_ujy, 0)
+            self.assertEqual(used_pixels, psf.size)
 
 
 if __name__=="__main__":unittest.main()

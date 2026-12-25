@@ -9,15 +9,19 @@ The current application is an independent research and exploration tool. Candida
 ### Required evidence
 - [ ] Capture current application screenshots at desktop and mobile widths.
 - [ ] Add a short screen-recorded walkthrough showing a real search, an observation cutout, and one analysis workflow.
-- [ ] Add a concise architecture diagram and a data-flow diagram.
+- [x] Link the existing architecture diagram; refresh its accuracy when application architecture changes.
+- [ ] Capture a current data-flow visual from the running application and verify it against code.
 - [ ] Add a demo URL only after a public deployment has been tested.
 - [ ] Keep screenshots and demo data free of credentials, private uploads, and personal information.
 
 ### README acceptance criteria
 - [x] Explain the project purpose, quick start, main features, architecture, scientific limits, data sources, tests, and license.
 - [ ] Add a visual overview using genuine screenshots from the running application.
-- [ ] Link to the validation protocol and a public demo when available.
+- [x] Link to the scientific validation protocol and report template.
+- [ ] Link a public demo only after deployment gates pass.
 - [ ] State which external services require network access.
+
+See [Scientific Validation Report Template](SCIENTIFIC_VALIDATION_REPORT_TEMPLATE.md) for the product-by-product evidence record and sign-off fields.
 
 ## 2. Scientific validation
 
@@ -41,6 +45,8 @@ The current application is an independent research and exploration tool. Candida
 - [ ] Keep candidate language throughout; do not call a candidate a discovery or claim orbit determination.
 - [ ] Link the report and any permitted fixtures from the README.
 
+See [Independent Security Review Package](INDEPENDENT_SECURITY_REVIEW_PACKAGE.md) for the third-party assessment scope, staging safeguards, report requirements and finding lifecycle.
+
 ## 3. Public product readiness
 
 ### Deployment and operations
@@ -59,6 +65,8 @@ The current application is an independent research and exploration tool. Candida
 - [ ] Accessibility, responsive layout, and major user journeys are checked on desktop and mobile.
 - [ ] A feedback/issue reporting path is visible.
 
+See [Public Showcase Guide](PUBLIC_SHOWCASE_GUIDE.md) for the recording outline, screenshot checklist and publication requirements.
+
 ## 4. Release and maintenance
 
 - [ ] Keep CI green for backend tests, Bandit, and browser end-to-end tests.
@@ -67,12 +75,12 @@ The current application is an independent research and exploration tool. Candida
 - [ ] Maintain release notes with changes, known issues, data/API compatibility, and migration notes.
 - [ ] Re-check IRSA collection names and data-product conventions against the current official archive guide before each scientific release.
 
-## Current verified baseline
+## Current verified baseline (2026-12-25)
 
-- GitHub Actions CI and GHCR container publishing completed successfully for commit `c1512df` on 2026-12-19.
-- The repository contains backend tests, browser end-to-end tests, Bandit/dependency auditing, automated backup/restore verification, Docker deployment configuration, and GHCR publishing.
-- A live GitHub Actions run successfully retrieved the official DR1 tutorial observation `2025W19_1B_0166_1` (D2), inspected its FITS metadata, and rendered a 59 × 59 PNG preview on 2026-12-25; see [workflow run 51750244156](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156) and its evidence artifact.
-- This single-sample retrieval/preview check does not constitute calibration validation, a production deployment test, or an independent security audit.
+- Latest reviewed main commit: `7ad326a86c1a524a674279ce5c44beed87d430ae`.
+- Main-branch CI [51769193039](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193039), live SPHEREx retrieval/preview [51769193021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193021), backup/restore [51769193009](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193009), CodeQL [51769193020](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193020), secret scan [51769193088](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193088), upstream smoke [51769193041](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193041), and container publishing [51769193026](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193026) completed successfully.
+- Live SPHEREx evidence is one official DR1 D2 tutorial product retrieved through the AWS mirror and rendered as a 59 × 59 preview. It does not constitute calibration validation or six-detector coverage.
+- Independent penetration testing, full staging integration tests, current desktop/mobile capture, walkthrough recording, and public deployment remain pending.
 
 ## Official SPHEREx data references
 
