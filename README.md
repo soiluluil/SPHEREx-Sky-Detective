@@ -99,10 +99,10 @@ The four screenshots below provide a compact overview of the main SPHEREx Sky De
 
 ## Latest Scientific Evidence
 
-The [2026-12-25 live DR1 campaign report](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) records 12 official IRSA DR1 cutouts (two each for D1–D6), six-detector FITS structural checks, 12 exact embedded-ePSF versus official calibration comparisons, 11 positive ePSF source fits, and eight 2MASS/AllWISE catalogue SED consistency diagnostics.
+The [2026-12-25 live DR1 campaign report](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) records 18 official IRSA DR1 cutouts (three each for D1–D6), six-detector FITS structural checks, 18 exact embedded-ePSF versus official calibration comparisons, 17 positive ePSF source fits, and 13 2MASS/AllWISE catalogue SED consistency diagnostics.
 
-- [Live campaign workflow #51774803274](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51774803274)
-- [Raw FITS and machine-readable report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51774803274/artifacts/17844771458)
+- [Live campaign workflow #51775481340](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340)
+- [Raw FITS and machine-readable report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17843379769)
 
 These results are scoped to one target and DR1. Catalogue interpolation is not bandpass-integrated calibration; one D6 fit was degenerate; D1/D6 were outside the reference catalogue wavelength overlap. Independent scientific review and empirical stellar PSF residual analysis remain pending. Do not interpret the campaign as scientific certification.
 
