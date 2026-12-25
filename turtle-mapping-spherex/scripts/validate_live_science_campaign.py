@@ -370,6 +370,15 @@ def _epsf_residual_metrics(data, valid, variance, wcs, x, y, psf):
     good_radius = radius_image[good]
     core = residual[good_radius < 2.5]
     wings = residual[good_radius >= 2.5]
+    if variance is not None:
+        # Mirrors the radius and normalized-residual form of the official
+        # SPHEREx fit-quality diagnostic, but uses this script's single-source
+        # ePSF + planar-background model rather than the production Tractor fit.
+        aperture = good_radius < 2.5
+        if np.any(aperture):
+            result["fit_quality_2p5px_mean_abs_normalized_residual"] = float(
+                np.mean(np.abs(standardized[aperture]))
+            )
     result["core_to_wing_residual_rms_ratio"] = (
         float(np.sqrt(np.mean(core ** 2)) / np.sqrt(np.mean(wings ** 2)))
         if core.size and wings.size and np.mean(wings ** 2) > 0 else None
