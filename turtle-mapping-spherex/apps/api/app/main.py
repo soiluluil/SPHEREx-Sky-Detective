@@ -35,7 +35,11 @@ REQUESTS: OrderedDict[str, dict[str, Any]] = OrderedDict()
 REQUEST_LIMIT = 64
 
 app = FastAPI(title="Turtle Mapping · SPHEREx Sky Detective API", version="0.1.0")
-app.add_middleware(SessionMiddleware, secret_key=os.getenv("SESSION_SIGNING_KEY", "development-only-session-signing-key-change-me"), same_site="lax", https_only=os.getenv("SESSION_COOKIE_SECURE", "false").lower() in {"1", "true", "yes"})
+# Never fall back to a publicly known signing secret. A process-local random key
+# keeps local development usable while invalidating sessions on restart when no
+# persistent SESSION_SIGNING_KEY has been configured.
+SESSION_SIGNING_KEY = os.getenv("SESSION_SIGNING_KEY") or os.urandom(32)
+app.add_middleware(SessionMiddleware, secret_key=SESSION_SIGNING_KEY, same_site="lax", https_only=os.getenv("SESSION_COOKIE_SECURE", "false").lower() in {"1", "true", "yes"})
 app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 app.include_router(admin_router)
 
