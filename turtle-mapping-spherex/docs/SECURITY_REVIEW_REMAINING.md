@@ -62,7 +62,7 @@
 | Uploads | Malformed/polyglot FITS and image fuzzing, decompression/resource-exhaustion testing beyond the new declared-size guard, scanner timeout behaviour, and independent parser review. Automated ZIP traversal checks and ClamAV clean/infected/unavailable fail-closed tests already exist. |
 | SSRF | Test redirects, DNS rebinding, IPv4/IPv6 literals, alternate encodings, proxy environment variables and all outbound URL-taking code paths. |
 | Rate limiting | Verify production Redis configuration sets fail-closed, trusted proxy/client IP handling, per-account quotas, and multi-worker consistency. |
-| Dependencies/containers | Resolve the temporary Pillow advisory exception when upstream fix exists; scan built images by digest, pin base images, produce SBOM and scan OS packages. |
+| Dependencies/containers | Pillow is pinned to >=13.1.0, patched for GHSA-rr9w-vmjp-9cg9; CI runs the full pip-audit without suppressions. Continue scanning built images by digest, pin base images, produce SBOM and review OS packages. |
 | Operations | Verify secrets/log redaction, bucket policies, network isolation, alerting and incident response against the deployed environment. |
 | Independent review | External tester must record exact commit, scope, tools, findings, severity, reproduction evidence, remediation and retest. |
 
