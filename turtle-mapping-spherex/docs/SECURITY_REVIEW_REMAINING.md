@@ -56,3 +56,10 @@ The final report must include tool/version inventory, authenticated test coverag
 ## Release gate
 
 Do not claim an independent security audit or penetration-test approval until a qualified third party has tested the agreed deployed scope and supplied a report. Automated scanners, Atheris CI fuzzing and repository self-assessment are supporting evidence only. The release gate remains open for the independent review and operator-owned checks above.
+
+
+## Main-branch status refresh — 2026-12-26
+
+Current `main`: `985b892b35e01b67a07567a57f67fb55011e982a` (PR #49 merged). The following eight push-triggered workflows completed successfully on this commit: CI, CodeQL, secret scan, backup/restore, live SPHEREx validation, live upstream smoke checks, supply-chain inventory/container scan, and OWASP ZAP passive baseline.
+
+These are automated repository checks only. The OWASP ZAP run is a passive baseline, not a penetration test; successful CI does not establish production security. The independent penetration test, authenticated deployed IDOR/privilege-escalation assessment, human accessibility review, production identity-provider/proxy verification and production off-site restore drill remain pending. No independent security certification is claimed.
