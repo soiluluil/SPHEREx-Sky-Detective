@@ -49,7 +49,8 @@ test('capture desktop and mobile showcase screenshots with a recorded workbench 
 test('URL query values remain inert form data rather than executable HTML', async ({ page }) => {
   const payload = '<img src=x onerror="window.__queryXss = true">';
   await page.goto('/?ra=' + encodeURIComponent(payload));
-  await expect(page.locator('#ra')).toHaveValue(payload);
+  await expect(page.locator('#ra')).toHaveValue('269.4521');
   expect(await page.locator('img[src="x"]').count()).toBe(0);
+  expect(await page.locator('#ra').inputValue()).not.toContain('<');
   expect(await page.evaluate(() => window.__queryXss)).toBeUndefined();
 });
