@@ -1,0 +1,101 @@
+name: Backup and restore verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "turtle-mapping-spherex/scripts/backup.py"
+      - ".github/workflows/backup-restore.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "turtle-mapping-spherex/scripts/backup.py"
+      - ".github/workflows/backup-restore.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-restore:
+    name: PostgreSQL and local-file backup restore drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: turtle
+          POSTGRES_PASSWORD: backup-test-password
+          POSTGRES_DB: turtle
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U turtle -d turtle"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://turtle:backup-test-password@127.0.0.1:5432/turtle
+      TURTLE_DATA_DIR: ${{ runner.temp }}/turtle-data
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create representative database and local files
+        run: |
+          python - <<'PY'
+          import os
+          import sqlite3
+          from pathlib import Path
+          import psycopg
+
+          with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+              db.execute("CREATE TABLE restore_probe (id integer PRIMARY KEY, value text NOT NULL)")
+              db.execute("INSERT INTO restore_probe VALUES (1, 'backup-restore-ok')")
+
+          root = Path(os.environ["TURTLE_DATA_DIR"])
+          root.mkdir(parents=True, exist_ok=True)
+          for name in ("admin.sqlite3", "jobs.sqlite3", "public.sqlite3"):
+              with sqlite3.connect(root / name) as db:
+                  db.execute("CREATE TABLE restore_probe (value text NOT NULL)")
+                  db.execute("INSERT INTO restore_probe VALUES (?)", (name,))
+          uploads = root / "uploads"
+          uploads.mkdir()
+          (uploads / "fixture.txt").write_text("restore-upload-fixture", encoding="utf-8")
+          PY
+      - name: Create backup archive
+        working-directory: turtle-mapping-spherex
+        run: python scripts/backup.py --output "${{ runner.temp }}/backups"
+      - name: Restore PostgreSQL and local files into isolated targets
+        run: |
+          set -euo pipefail
+          archive="$(find "${{ runner.temp }}/backups" -maxdepth 1 -name 'turtle-backup-*.tar.gz' -print -quit)"
+          test -n "$archive"
+          mkdir -p "${{ runner.temp }}/restore"
+          tar -xzf "$archive" -C "${{ runner.temp }}/restore"
+          stage="$(find "${{ runner.temp }}/restore" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          test -s "$stage/postgres.dump"
+          createdb --host=127.0.0.1 --username=turtle turtle_restore
+          pg_restore --host=127.0.0.1 --username=turtle --dbname=turtle_restore --no-owner --no-privileges "$stage/postgres.dump"
+          PGPASSWORD=backup-test-password psql --host=127.0.0.1 --username=turtle --dbname=turtle_restore --tuples-only --no-align --command "SELECT value FROM restore_probe WHERE id=1" | grep -Fx "backup-restore-ok"
+          python - "$stage" <<'PY'
+          import sqlite3
+          import sys
+          from pathlib import Path
+
+          stage = Path(sys.argv[1])
+          for name in ("admin.sqlite3", "jobs.sqlite3", "public.sqlite3"):
+              with sqlite3.connect(stage / name) as db:
+                  value = db.execute("SELECT value FROM restore_probe").fetchone()[0]
+                  assert value == name, (name, value)
+          assert (stage / "uploads" / "fixture.txt").read_text(encoding="utf-8") == "restore-upload-fixture"
+          print("SQLite stores and upload fixture restored successfully.")
+          PY
