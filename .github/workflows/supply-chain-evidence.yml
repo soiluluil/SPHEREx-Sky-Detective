@@ -40,7 +40,7 @@ jobs:
         working-directory: turtle-mapping-spherex
         run: docker build --tag turtle-api-supply-chain:ci ./apps/api
       - name: Generate container image SBOM
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: turtle-api-supply-chain:ci
@@ -48,7 +48,7 @@ jobs:
           output: turtle-mapping-spherex/artifacts/supply-chain/container-image.cdx.json
           exit-code: '0'
       - name: Scan container image for HIGH and CRITICAL vulnerabilities
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: turtle-api-supply-chain:ci
