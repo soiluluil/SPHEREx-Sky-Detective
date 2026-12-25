@@ -183,14 +183,18 @@ Browser tests use mocked external responses. Live astronomy services and product
 
 The repository includes automated backend/browser checks and a GHCR container publishing workflow. A passing CI run verifies the configured checks; it does not replace validation against representative live SPHEREx products or an independent production security review.
 
-The next milestones are a visual project showcase, reproducible scientific validation across representative SPHEREx releases/detectors, and a monitored public beta with tested backups and operational controls.
+The next milestones are reproducible scientific validation across representative SPHEREx releases/detectors, a monitored public beta, and independent operational/security review. These are evidence-gated milestones, not claims of completed validation.
 
-See the [Validation, Showcase and Public-Release Plan](turtle-mapping-spherex/docs/VALIDATION_AND_RELEASE_PLAN.md) for acceptance criteria and the official archive references. The [Release Readiness and Validation Record](turtle-mapping-spherex/docs/RELEASE_READINESS_AND_VALIDATION.md) separates automated checks from live FITS, scientific, deployment and independent security evidence. Try the documented [NASA SPHEREx DR1 sample](turtle-mapping-spherex/docs/NASA_SPHEREX_SAMPLE.md) with `/?sample=spherex-dr1-d2` after starting the API.
+For a live retrieval-and-preview check, start the API and run `python scripts/validate_live_sample.py --base-url http://127.0.0.1:8000` from `turtle-mapping-spherex/`. The command writes a timestamped JSON evidence report under `artifacts/`. A passing report verifies archive retrieval and preview rendering only; it does not certify calibration or scientific discoveries.
+
+See the [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_PROTOCOL.md), [Operations Runbook](turtle-mapping-spherex/docs/OPERATIONS_RUNBOOK.md), [Validation, Showcase and Public-Release Plan](turtle-mapping-spherex/docs/VALIDATION_AND_RELEASE_PLAN.md), and [Release Readiness and Validation Record](turtle-mapping-spherex/docs/RELEASE_READINESS_AND_VALIDATION.md). The documented [NASA SPHEREx DR1 sample](turtle-mapping-spherex/docs/NASA_SPHEREX_SAMPLE.md) remains an official tutorial product; live execution is required to create deployment-specific evidence.
 
 ## Documentation
 
 - [Architecture](turtle-mapping-spherex/docs/ARCHITECTURE.md)
 - [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md)
+- [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_PROTOCOL.md)
+- [Operations Runbook](turtle-mapping-spherex/docs/OPERATIONS_RUNBOOK.md)
 - [Security Architecture](turtle-mapping-spherex/docs/SECURITY_ARCHITECTURE.md)
 - [Implementation Roadmap](turtle-mapping-spherex/docs/IMPLEMENTATION_ROADMAP.md)
 - [Open-source Dependencies](turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md)

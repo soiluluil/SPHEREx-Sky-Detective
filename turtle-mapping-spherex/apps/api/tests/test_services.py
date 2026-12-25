@@ -57,6 +57,7 @@ class FitsPreviewTests(unittest.TestCase):
         fits.HDUList([primary, image, flags, variance]).writeto(buffer)
         frame = inspect_and_preview(buffer.getvalue(), {"observation_id": "fixture-id", "source_url": "fixture"})
         self.assertTrue(frame["preview_url"].endswith(".png"))
+        self.assertEqual(frame["fits_size_bytes"], len(buffer.getvalue()))
         self.assertTrue(frame["flags_available"])
         self.assertTrue(frame["variance_available"])
         self.assertEqual(frame["image_unit"], "MJy/sr")
