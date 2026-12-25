@@ -51,7 +51,7 @@ The EPSF table embedded in each of the 18 science cutouts was compared numerical
 
 - Official calibration products downloaded for D1–D6.
 - ePSF zone selected by the nearest detector-coordinate grid centre.
-- Shape matched in all 12 comparisons.
+- Shape matched in all 18 comparisons.
 - Maximum absolute pixel difference: **0.0** for all 18.
 - RMS pixel difference: **0.0** for all 18.
 - Normalized model sums: approximately 1.0.
