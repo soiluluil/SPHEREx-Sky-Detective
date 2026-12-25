@@ -75,8 +75,13 @@ def load_response_curves(tar_path: Path, *, band: int,
             wave = [float(row[wave_key]) for row in rows]
             response = [float(row[response_key]) for row in rows]
             wave, response = _strict_curve(wave, response, "SPHEREx response curve")
-            if np.any(response < 0) or not np.any(response > 0):
-                raise ValueError(f"Response transmission must be non-negative and non-zero: {member.name}")
+            if np.any(response < 0):
+                raise ValueError(f"Response transmission must be non-negative: {member.name}")
+            # Some distributed channel files are placeholders with zero
+            # transmission. They are not usable passbands; skip them while
+            # retaining the remaining valid channels for nearest-center match.
+            if not np.any(response > 0):
+                continue
             if subchannel in curves:
                 raise ValueError(f"Duplicate Band {band} SubChannel {subchannel} response files.")
             curves[subchannel] = (wave, response, member.name)
