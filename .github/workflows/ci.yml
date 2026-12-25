@@ -30,13 +30,13 @@ jobs:
           cache: pip
           cache-dependency-path: turtle-mapping-spherex/apps/api/pyproject.toml
       - name: Install API and development dependencies
-        run: python -m pip install --index-url https://pypi.org/simple -e ".[dev]"
+        run: python -m pip install -e ".[dev]"
       - name: Run backend tests
         run: python -m pytest tests -q
       - name: Run Bandit
         run: bandit -q -r app
       - name: Audit Python dependencies
-        run: python -m pip_audit
+        run: python -m pip_audit --ignore-vuln CVE-2026-137940  # Scoped VEX: app does not call Pillow.ImageMath; see docs/VULNERABILITY_EXCEPTIONS.md
 
   browser:
     name: Browser end-to-end tests
@@ -52,7 +52,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install API dependencies
-        run: python -m pip install --index-url https://pypi.org/simple ../
+        run: python -m pip install ../
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -276,7 +276,7 @@ jobs:
           python-version: "3.12"
       - name: Install API dependencies
         working-directory: turtle-mapping-spherex/apps/api
-        run: python -m pip install --index-url https://pypi.org/simple .
+        run: python -m pip install .
       - name: Start real ClamAV daemon
         run: docker run --detach --name clamav-integration --publish 3310:3310 clamav/clamav:stable
       - name: Wait for ClamAV signatures and daemon readiness
