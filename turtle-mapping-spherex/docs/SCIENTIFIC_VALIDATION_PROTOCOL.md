@@ -46,16 +46,21 @@ python scripts/convert_calspec_to_fnu.py \
 
 The converter reads the FITS table's declared units, converts F_lambda to Jy with Astropy's spectral-density equivalency, records source/output SHA-256 and header provenance, and refuses to extrapolate when the spectrum does not cover the requested interval. A successful conversion only prepares an SED; it does not prove the chosen standard matches the SPHEREx observation, is non-variable for the epoch, or has adequate quality across every channel. Inspect the CALSPEC FITS header/pedigree and the official SPHEREx calibrator mapping first. Do not splice observed and model segments without documenting their boundary and provenance.
 
-## Primary reference-star campaign: GD153
+## Primary reference-star campaign: the three HST/CALSPEC white dwarfs
 
-The current SPHEREx Explanatory Supplement (SSDC-DP-017 v2.1, Table 26) identifies GD153 as one of the three primary HST calibrators. STScI lists the current CALSPEC model file as `gd153_mod_012.fits`; its model SED is distinct from the observed `gd153_stiswfcnic_004.fits` spectrum. The model is the starting point for the SPHEREx 0.75–5.0 μm comparison, subject to checking the FITS header pedigree and coverage.
+The SPHEREx Explanatory Supplement SSDC-DP-017 v2.1 identifies G191B2B, GD153 and GD71 as primary HST calibrators. STScI identifies these three white dwarfs as the fundamental primary standards of the HST/CALSPEC flux scale and publishes updated NLTE model SEDs for them. The current CALSPEC directory lists the `*_mod_012.fits` model files. These are model SEDs, not the observed `*_stiswfcnic_004.fits` spectra; inspect each FITS header/pedigree and retain the model checksum.
 
-- STScI gives the GD153 reference position at epoch J2000 as RA 194.259675°, Dec +22.031286°. Its listed proper motion is approximately μᵅcosδ = −38.410 mas/yr and μδ = −202.953 mas/yr. The live campaign propagates this position to epoch 2026.0 (RA 194.2593757424°, Dec +22.0298202283°) before querying the archive and fitting the source; do not use the unpropagated J2000 coordinates for a current-epoch fit.
-- CALSPEC file: [gd153_mod_012.fits in the current STScI CALSPEC directory](https://archive.stsci.edu/hlsps/reference-atlases/cdbs/current_calspec/gd153_mod_012.fits).
-- The live campaign workflow [GD153 CALSPEC reference-star validation](../../.github/workflows/science-reference-star-validation.yml) downloads the official model and IRSA spectral-response tar, queries real DR1 observations at the GD153 coordinates, and records per-detector fit residuals and bandpass-integrated comparisons.
-- The workflow verifies the campaign target name and coordinates before accepting the reference SED. A failed/no-data campaign remains failed/incomplete; it must not silently fall back to the earlier 2MASS target.
+The live workflow [CALSPEC primary WD reference-star validation](../../.github/workflows/science-reference-star-validation.yml) runs three independent campaigns:
 
-Run the conversion locally after downloading the official model:
+| Standard | CALSPEC model | STScI J2000 RA, Dec | Proper motion (RA*cosDec, Dec) mas/yr | Propagated 2026.0 RA, Dec |
+|---|---|---|---|---|
+| GD153 | `gd153_mod_012.fits` | 194.259675°, +22.031286° | −38.40, −202.99 | 194.2593758203°, +22.0298200721° |
+| G191B2B | `g191b2b_mod_012.fits` | 76.377575°, +52.831089° | +12.70, −93.42 | 76.3777268161°, +52.8304141890° |
+| GD71 | `gd71_mod_012.fits` | 88.115083°, +15.887008° | +76.73, −172.96 | 88.1156595021°, +15.8857591778° |
+
+The campaign propagates the STScI J2000 coordinates to epoch 2026.0 before querying the archive and fitting the source. Do not use unpropagated J2000 coordinates for current-epoch measurements. The workflow downloads the official CALSPEC model and IRSA fiducial response delivery, retrieves real DR1 observations, and records detector-by-detector ePSF residuals and bandpass-integrated flux residuals. It fails rather than silently substituting another target if the requested standard is not found at the expected coordinates.
+
+The conversion can also be run locally:
 
 ```bash
 curl -fL https://archive.stsci.edu/hlsps/reference-atlases/cdbs/current_calspec/gd153_mod_012.fits \
@@ -66,7 +71,7 @@ python scripts/convert_calspec_to_fnu.py \
   --min-um 0.75 --max-um 5.0
 ```
 
-This selects a real SPHEREx primary calibrator and prepares the reference SED; it does not itself prove that DR1 observations are available in all detectors or that the measured fluxes pass calibration acceptance. The model's pedigree, spectral coverage and applicable channel mapping must be retained with the campaign artifact.
+The converter uses the FITS table's declared units, converts F_lambda to Jy with Astropy's spectral-density equivalency, records source/output SHA-256 and FITS provenance, and refuses to extrapolate when the spectrum does not cover the requested interval. A successful conversion only prepares a reference SED; it does not prove that DR1 has suitable observations in all detectors or that measured fluxes pass calibration acceptance.
 
 ## Bandpass-integrated photometry diagnostic
 
