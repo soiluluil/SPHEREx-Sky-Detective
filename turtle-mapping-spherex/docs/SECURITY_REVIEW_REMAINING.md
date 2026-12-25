@@ -1,115 +1,58 @@
 # Security review: remediation status and external-review gates
 
-**Assessment type:** code-assisted repository review, not an independent penetration test.
+**Assessment type:** repository-level self-assessment with automated evidence. This is not an independent penetration test or production security certification.
 
-## Controls already present in the repository
+## Implemented controls
 
-- Random per-process fallback for session signing when no configured secret is supplied; production must still provide a stable secret.
-- HTTP-only/SameSite session cookies and security response headers.
-- Argon2id password hashing and TOTP support for administrator accounts; MFA enrollment-code verification is throttled at eight failed attempts per identity/client in a 15-minute window and covered by a regression test. Ten hashed, single-use TOTP recovery codes are generated at enrollment; users can rotate them only with a current authenticator code.
-- Rate limiting on selected public preview endpoints, with Redis fail-closed support when explicitly enabled.
-- Fixed IRSA host/path validation for archive cutout URLs and redirects disabled in the archive client.
-- Upload type/size validation, private storage/quarantine controls, and malware scanning in the production Compose path.
-- FITS upload preflight now checks HDU count, declared image dimensions/pixel counts and estimated expanded data size before accessing image arrays; raster uploads are also bounded by declared dimensions and pixel count before verification. Regression tests cover oversized FITS and raster headers. These are defensive limits, not parser fuzzing or an independent security assessment.
-- Bandit, pip-audit (without advisory suppressions; Pillow is pinned to the patched >=13.1.0 release), and CodeQL Python/JavaScript workflows.
-- Security threat model and regression tests for Redis rate-limit outage behavior.
+- Argon2id password hashing, TOTP MFA, throttled MFA verification and ten random hashed single-use recovery codes. Recovery codes are shown once, can be consumed once, and can be rotated only with a current TOTP.
+- HTTP-only/SameSite session cookies, security response headers and regression coverage for the trusted reverse-proxy cookie path and forwarded-header spoof rejection.
+- OIDC validation for verified email, issuer, subject and configured AMR/ACR MFA claims; superadmin issuer/subject binding is regression-tested.
+- Role-boundary negative tests across protected admin, dataset, invitation, user-management and audit routes.
+- Redis fail-closed rate-limit behaviour when explicitly enabled; production Redis and multi-worker configuration still require operator verification.
+- Exact HTTPS IRSA host/path validation, rejection of credentials and encoded traversal, and redirects disabled in the archive client.
+- Upload type/size checks, FITS HDU/axis/pixel/expanded-size preflight, raster dimension limits, ZIP traversal/symlink/encryption/size/ratio rejection, and quarantine/private-storage controls.
+- Malware scanning in production Compose; clean/EICAR integration and scanner-unavailable fail-closed tests.
+- Bandit, CodeQL, secret scanning, pip-audit, CycloneDX SBOM generation, Trivy container inventory and passive OWASP ZAP workflow.
 
+These controls reduce known risks but do not replace fuzzing, deployment review or independent testing.
 
-## New automated evidence and remediation (2026-12-25)
+## Latest automated evidence
 
-- Fixed a container-startup defect in local .env discovery: the loader no longer indexes a fixed number of parent directories and now safely searches existing ancestors. Regression tests cover the shallow container path, project .env discovery and deployment-environment precedence.
-- Hardened OIDC MFA claim handling: configured AMR values must match exactly; ACR matching uses exact URI components rather than unsafe substring matching (so `notmfa` cannot satisfy `mfa`). The callback now requires verified email, subject and issuer claims, and existing superadmin issuer/subject binding is regression-tested.
-- Added proxy-path regression coverage using Uvicorn's ProxyHeadersMiddleware: an HTTPS `X-Forwarded-Proto` from the trusted proxy results in a Secure, HttpOnly, SameSite=Strict session cookie.
-- Expanded negative authorization tests across protected admin, dataset, invitation, user-management and audit routes.
-- Added an OWASP ZAP baseline passive DAST workflow against an ephemeral local API container. This is a non-destructive passive scan, not a penetration test. Baseline run [#51775585212](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775585212) completed with 63 PASS, five warning categories and zero FAIL; [JSON/HTML report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775585212/artifacts/17844841553). The report identified missing form-action fallback and inline-style CSP, missing COEP/COOP/CORP, cacheable dynamic responses, a query-driven input-attribute reflection (informational) and a harmless source comment. Subsequent commits add explicit form-action, move inline style allowance to style-src-attr, add no-store on HTML/JSON/SSO responses, add COOP/CORP and add a Playwright input-injection regression test. A fresh ZAP run is required to verify those remediations.
-- The production Docker image now starts in the ephemeral scan environment after the .env path fix; this exposed and corrected a real container-path bug.
+Verified against PR #49 head `ad955c262155d7a04d371c4296e8451495229c0e` on 25 December 2026:
 
+- CI [#51817782369](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782369): backend 111 passed; Bandit passed; dependency audit passed with the single scoped Pillow VEX; browser E2E 14 passed; Compose validation and ClamAV clean/EICAR integration passed.
+- CodeQL [#51817782368](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782368): passed.
+- Secret scan [#51817782160](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782160): passed.
+- Backup/restore [#51817782172](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782172): passed for isolated PostgreSQL, local-file and S3-compatible object restore mechanics.
+- Supply-chain inventory [#51817782311](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782311): SBOM generation and Trivy HIGH/CRITICAL scan workflow passed; this is inventory/report evidence, not a universal zero-vulnerability claim.
+- OWASP ZAP passive baseline [#51817782245](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782245): 66 PASS, 0 FAIL, 2 WARN. The warnings concern user-controllable HTML form attributes and non-storable content. They require human context/policy triage; they are not reported here as confirmed exploitable vulnerabilities.
+- Live SPHEREx/IRSA sample [#51817782385](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782385): passed for the fixed public sample only.
 
-- Hardened IRSA cutout URL handling: only HTTPS on the exact IRSA hostname and default/443 port is accepted; URL credentials, encoded traversal, dot segments, empty path segments and backslashes are rejected. The cloud-mirror mapper remains separately allow-listed.
-- Production proxy trust was narrowed from Uvicorn's wildcard `--forwarded-allow-ips '*'` to an isolated Compose edge network: Caddy has the fixed address `172.30.255.3`, the API trusts only that address, and Caddy is not attached to the database/worker network. A regression test proves a different container IP cannot spoof `X-Forwarded-Proto: https` to obtain a Secure session cookie. Compose validation is required on the final PR head.
-- Hardened uploaded ZIP inspection: symlinks, encrypted entries, unsafe paths, oversized entries and extreme compression ratios are rejected. ZIP contents are still never extracted.
-- Added regression coverage for ZIP traversal/symlink rejection, ClamAV clean/infected responses, scanner-unavailable fail-closed behavior, and the IRSA cutout URL authority/path boundary.
-- Added deep-link input validation before URL query values are copied into numeric/date/select controls, with a browser regression test for HTML-like query payloads.
-- Added `Cross-Origin-Embedder-Policy: credentialless` and a corresponding response-header test.
-- Added CycloneDX Python/container SBOM generation, Trivy HIGH/CRITICAL image inventory, and weekly Dependabot checks for Python, Docker and GitHub Actions. These produce reviewer evidence; scan findings still need human triage.
-- Added concurrency cancellation to branch CI/security workflows so superseded runs do not keep occupying the queue.
+## Pillow advisory — temporary VEX, not a fixed dependency
 
+The current published Pillow release as of 25 December 2026 is 13.0.0. Advisory CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 affects a specific `PIL.ImageMath` integer division/modulo operation. Pillow 13.1.0 is the upstream patched release but is not yet published on PyPI; upstream has scheduled it for 2 January 2027. The application source currently has no `PIL.ImageMath` usage.
 
-### Latest automated evidence on PR head `bed7992`
+CI suppresses only this advisory under [VULNERABILITY_EXCEPTIONS.md](VULNERABILITY_EXCEPTIONS.md). This is a temporary code-path-specific risk acceptance, not a claim that Pillow 13.0.0 is generally patched. Recheck after 2 January 2027, upgrade to 13.1.0 when published, remove the suppression and rerun dependency audit, tests and container scan.
 
-- [CI #51781080831](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080831): Compose validation, backend tests/security scan, real ClamAV clean/EICAR integration, browser E2E and backup/restore all passed.
-- [CodeQL #51781080953](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080953) and [secret scan #51781080856](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080856): passed.
-- [OWASP ZAP passive DAST #51781080814](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814): 66 PASS, two WARN categories, zero FAIL. The remaining warnings are user-controllable HTML element attribute (potential XSS) on three observations and non-storable content on ten observations. The deep-link Playwright regression passed, but the attribute warning still needs manual context review; non-storable responses are expected for sensitive dynamic endpoints and should be confirmed against the policy. [Report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814/artifacts/17846813351).
-- [Supply-chain inventory #51781080834](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080834): CycloneDX Python/container SBOMs and Trivy HIGH/CRITICAL image report were generated successfully. The workflow is inventory/report generation (exit-code 0), not a zero-vulnerability certification; reviewers must inspect the report artifact. [SBOM and scan artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080834/artifacts/17847420235).
+## Remaining independent security work
 
+| Area | Evidence still required | Owner |
+|---|---|---|
+| Auth/session | Live OIDC tenant and claims mapping; production secret provisioning/rotation; cookie and proxy configuration; CSRF posture | Repository owner / operator |
+| Authorization | Authenticated IDOR and privilege-escalation assessment across object, job and admin routes | Qualified external tester |
+| Upload/parser | Sustained malformed/polyglot FITS and image fuzzing, resource-exhaustion tests and parser review | Security tester |
+| SSRF/network | DNS rebinding, IPv4/IPv6 literals, alternate encodings, redirect/proxy behaviour and outbound allow-list review | Security tester |
+| Rate limiting | Production Redis fail-closed mode, trusted client IP and multi-worker consistency | Repository owner / operator |
+| Container/storage | Review image digest, SBOM/Trivy artifacts, base-image pinning, bucket policies, ACLs and network isolation | Operator / reviewer |
+| Operations | Monitoring, alerting, log redaction, incident response and encrypted off-site restore drill | Repository owner / operator |
+| Accessibility | Human screen-reader, keyboard, contrast and physical-device assessment | Human reviewer |
 
-- Latest [OWASP ZAP passive baseline #51781080814](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814) completed successfully: **66 PASS, zero FAIL, two informational warning categories**. [JSON/HTML evidence artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814/artifacts/17846813351). The remaining hot spots are (1) query values reflected into form-control state (RA/Dec/radius are range-validated, dates are format-validated, selects are allow-listed and a Playwright HTML-like payload test passes) and (2) cache behavior: dynamic HTML/SSO is intentionally `no-store`, while static assets remain cacheable. These require reviewer triage but are not reported as confirmed exploitable findings by this passive scan.
-- Latest backend suite on PR head `bed7992`: **96 passed**, Bandit completed, and pip-audit reported no known vulnerabilities (one documented/ignored advisory). Latest browser E2E, real ClamAV clean/EICAR, production Compose validation, backup/restore, CodeQL and secret scan all passed.
-- Latest supply-chain run [#51781080834](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080834) generated Python/container CycloneDX SBOMs and a Trivy HIGH/CRITICAL report. No HIGH/CRITICAL image vulnerabilities were present in the earlier inspected report; the latest artifact is available for independent triage.
+## External review execution requirements
 
-## Still not independently verified
+Before an external assessment, provision an isolated staging deployment and use [INDEPENDENT_SECURITY_REVIEW_PACKAGE.md](INDEPENDENT_SECURITY_REVIEW_PACKAGE.md). Provide written authorization, exact commit and image digest, scope, test window, reviewer-safe accounts and emergency contact. Never share production secrets.
 
-- A live identity-provider tenant, actual OIDC discovery metadata/client credentials, production DNS/TLS, Caddy proxy headers and the deployed cookie/session configuration are not available in this repository-only environment. The tests exercise the code path with a controlled fake provider and the actual Uvicorn proxy-header middleware, not the owner's live IdP.
-- OWASP ZAP baseline is passive DAST only. It does not exercise authenticated business-logic attacks, IDOR, SSRF/DNS rebinding, upload parser fuzzing, privilege escalation or destructive workflows.
-- A qualified external tester must still perform the authorized penetration test and issue a signed report/retest. No independent security audit or penetration-test approval is claimed.
-
-## Remaining work before calling this a complete security review
-
-| Area | Remaining evidence |
-|---|---|
-| Authentication/session | Verify production secret provisioning/rotation, logout invalidation, CSRF posture, cookie flags behind the actual proxy, TOTP recovery and abuse paths. |
-| Authorization | Negative tests for every admin route and role boundary; prove no IDOR or privilege escalation across all object/job/admin endpoints. |
-| Uploads | Malformed/polyglot FITS and image fuzzing, decompression/resource-exhaustion testing beyond the new declared-size guard, scanner timeout behaviour, and independent parser review. Automated ZIP traversal checks and ClamAV clean/infected/unavailable fail-closed tests already exist. |
-| SSRF | Test redirects, DNS rebinding, IPv4/IPv6 literals, alternate encodings, proxy environment variables and all outbound URL-taking code paths. |
-| Rate limiting | Verify production Redis configuration sets fail-closed, trusted proxy/client IP handling, per-account quotas, and multi-worker consistency. |
-| Dependencies/containers | Pillow 13.0.x is the latest published release as of 25 December 2026. The app does not call ImageMath; CI suppresses only CVE-2026-137940 under the scoped VEX in VULNERABILITY_EXCEPTIONS.md. Recheck after 2 January 2027 and remove the exception once 13.1.0 is published. Continue scanning built images by digest, pin base images, produce SBOM and review OS packages. |
-| Operations | Verify secrets/log redaction, bucket policies, network isolation, alerting and incident response against the deployed environment. |
-| Independent review | External tester must record exact commit, scope, tools, findings, severity, reproduction evidence, remediation and retest. |
+The final report must include tool/version inventory, authenticated test coverage, findings with severity and reproducible evidence, exclusions, remediation commits and retest results. Do not run destructive or high-volume tests against NASA/IRSA or other third-party services; use mocks/fixtures unless the service owner explicitly authorizes testing.
 
 ## Release gate
 
-Do not state that the application passed a penetration test or independent security audit until a qualified third party has tested the deployed environment and supplied a report. Automated scanners and this self-assessment are supporting evidence only.
-
-
-## External review execution package
-
-The controls listed above are implementation claims and repository evidence, not a third-party verdict. Before requesting an assessment, prepare an isolated staging deployment and a reviewer-safe evidence bundle using [Independent Security Review Package](INDEPENDENT_SECURITY_REVIEW_PACKAGE.md).
-
-Minimum review deliverables:
-
-- Written authorization, scope, test window, staging URLs and emergency contact.
-- Exact Git commit, container image digest, deployment configuration class and test account roles (never share production secrets).
-- Test plan and tool/version inventory, including manual authorization and business-logic testing.
-- Findings with severity, affected component, reproducible steps, impact, evidence and recommended remediation.
-- Retest results tied to remediation commits and a final signed report.
-- Explicit exclusions and residual risks.
-
-Do not run destructive, high-volume or intrusive tests against public NASA/IRSA services or any third-party endpoint. Test application-controlled staging surfaces and use mocks/fixtures for upstream services unless the service owner has explicitly authorized testing.
-
-### Evidence register
-
-| Review item | Status | Evidence / owner |
-|---|---|---|
-| Repository self-assessment and threat model | Available; not independent | This document and SECURITY_THREAT_MODEL.md |
-| Automated CodeQL / secret scan / dependency audit | Main-branch CI runs passed; not a penetration test | Link exact run IDs from README |
-| Production authentication and session configuration | Pending deployment evidence | Operator to attach sanitized configuration evidence |
-| Admin role/IDOR negative test matrix | Pending full test evidence | Independent reviewer |
-| FITS parser/upload fuzzing and scanner fail-closed behavior | Pending staging evidence | Independent reviewer |
-| SSRF, proxy and DNS-rebinding assessment | Pending staging evidence | Independent reviewer |
-| Container/SBOM/image-digest review | Pending | Reviewer and release engineer |
-| Independent penetration test and retest | Not performed | Qualified third party |
-
-The release gate remains closed until a qualified independent reviewer has tested the agreed deployed scope and issued a report. Do not describe the product as independently audited or penetration-tested before then.
-
-
-## Post-merge verification update — 2026-12-25
-
-PR #18 was merged into `main` at `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3`. The previous PR-head references above (including `bed7992`) are historical evidence and must not be read as the current main commit.
-
-Current post-merge runs:
-- CI [#51782153403](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403): passed, including backend tests, Bandit, dependency audit, Compose validation, real ClamAV clean/EICAR, browser E2E and backup/restore.
-- Backup/restore [#51782153313](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), live SPHEREx sample validation [#51782153406](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), secret scan [#51782153451](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), and upstream smoke checks [#51782153290](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290): passed.
-- CodeQL [#51782153373](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), SBOM/Trivy [#51782153310](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and container publishing [#51782153328](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328): still running when this update was written.
-- Passive ZAP on the final PR head [#51781788867](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781788867): completed successfully. It remains passive DAST only and does not replace authenticated penetration testing.
-
-External penetration testing, live production IdP/proxy verification, and human review of scientific residual flags remain external gates; no independent audit or scientific certification is claimed.
+Do not claim an independent security audit or penetration-test approval until a qualified third party has tested the agreed deployed scope and supplied a report. Automated scanners and repository self-assessment are supporting evidence only. The release gate remains open for the independent review and operator-owned checks above.
