@@ -457,7 +457,9 @@ async def export_csv(name:str):
 
 
 @app.get("/api/v1/previews/{name}", include_in_schema=False)
-async def preview(name: str):
+async def preview(name: str, request:Request):
+    # Cache misses can trigger full FITS decoding and image rendering.
+    rate_limit(request, "image-preview", 30)
     file = CACHE_DIR / name
     variant=re.fullmatch(r"([0-9a-f]{64})-(asinh|linear|zscale)-(\d{3})-(\d{3})\.png",name)
     derived=re.fullmatch(r"[0-9a-f]{24}\.png",name)
