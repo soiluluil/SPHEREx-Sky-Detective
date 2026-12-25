@@ -419,6 +419,81 @@ def test_fits_upload_rejects_excessive_axis_count(tmp_path):
     assert "axis inspection limit" in error.value.detail
 
 
+def test_mfa_recovery_codes_are_hashed_single_use_and_login_fallback(monkeypatch, tmp_path):
+    client, _ = seed_session(
+        monkeypatch, tmp_path, role="mfa_enroll",
+        permissions=["dashboard:view"], require_mfa=True,
+    )
+    setup = client.post("/api/v1/admin/mfa/setup", json={})
+    assert setup.status_code == 200
+    enabled = client.post(
+        "/api/v1/admin/mfa/enable",
+        json={"code": pyotp.TOTP(setup.json()["secret"]).now()},
+    )
+    assert enabled.status_code == 200
+    codes = enabled.json()["recovery_codes"]
+    assert len(codes) == 10
+    assert enabled.json()["recovery_codes_remaining"] == 10
+
+    with admin._connect() as db:
+        rows = db.execute(
+            "SELECT code_hash FROM mfa_recovery_codes WHERE identity=?",
+            (admin._mfa_identity("admin", "qa@example.test"),),
+        ).fetchall()
+        assert len(rows) == 10
+        assert all(code.replace("-", "") not in row["code_hash"] for code, row in zip(codes, rows))
+
+    with admin._connect() as db:
+        db.execute(
+            "UPDATE admins SET password_hash=? WHERE email=?",
+            (admin._hash_password("Strong-Test-Password-2026!"), "qa@example.test"),
+        )
+    client.post("/api/v1/admin/logout", json={})
+    login = client.post(
+        "/api/v1/admin/login",
+        json={"email": "qa@example.test", "password": "Strong-Test-Password-2026!", "totp": codes[0]},
+    )
+    assert login.status_code == 200, login.text
+    client.post("/api/v1/admin/logout", json={})
+    replay = client.post(
+        "/api/v1/admin/login",
+        json={"email": "qa@example.test", "password": "Strong-Test-Password-2026!", "totp": codes[0]},
+    )
+    assert replay.status_code == 401
+
+
+def test_mfa_recovery_codes_can_be_regenerated_only_with_current_totp(monkeypatch, tmp_path):
+    client, _ = seed_session(
+        monkeypatch, tmp_path, role="mfa_enroll",
+        permissions=["dashboard:view"], require_mfa=True,
+    )
+    setup = client.post("/api/v1/admin/mfa/setup", json={})
+    secret = setup.json()["secret"]
+    enabled = client.post(
+        "/api/v1/admin/mfa/enable",
+        json={"code": pyotp.TOTP(secret).now()},
+    )
+    old_codes = enabled.json()["recovery_codes"]
+
+    denied = client.post("/api/v1/admin/mfa/recovery-codes/regenerate", json={"code": "000000"})
+    assert denied.status_code == 422
+
+    regenerated = client.post(
+        "/api/v1/admin/mfa/recovery-codes/regenerate",
+        json={"code": pyotp.TOTP(secret).now()},
+    )
+    assert regenerated.status_code == 200, regenerated.text
+    new_codes = regenerated.json()["recovery_codes"]
+    assert len(new_codes) == 10
+    assert set(old_codes).isdisjoint(new_codes)
+    assert not admin._consume_mfa_recovery_code(
+        admin._mfa_identity("admin", "qa@example.test"), old_codes[0]
+    )
+    assert admin._consume_mfa_recovery_code(
+        admin._mfa_identity("admin", "qa@example.test"), new_codes[0]
+    )
+
+
 def test_mfa_enrollment_verification_is_rate_limited(monkeypatch, tmp_path):
     client, _ = seed_session(
         monkeypatch, tmp_path, role="mfa_enroll",
