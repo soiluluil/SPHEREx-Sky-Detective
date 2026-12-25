@@ -18,10 +18,10 @@ from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.time import Time
 
-SIMBAD_TAP = "https://simbad.cds.unistra.fr/simbad/sim-tap/sync"
+SIMBAD_TAP = "https://simbad.idia.ac.za/simbad/sim-tap/sync"
 GAIA_TAP = "https://gea.esac.esa.int/tap-server/tap/sync"
 IRSA_TAP = "https://irsa.ipac.caltech.edu/TAP/sync"
-SESAME = "https://cds.unistra.fr/cgi-bin/nph-sesame/-oxp/S/"
+SESAME = "https://vizier.idia.ac.za/viz-bin/nph-sesame/-oxp/S"
 _CACHE: OrderedDict[str, tuple[float, float, Any]] = OrderedDict()
 _CACHE_LIMIT = 256
 
@@ -66,7 +66,7 @@ async def resolve_object(name: str) -> dict[str, Any]:
     if cached is not None:
         return cached
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=5), follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=5), follow_redirects=True, max_redirects=3) as client:
             response = await client.get(os.getenv("CDS_SESAME_URL", SESAME).rstrip("/") + "/" + quote(name, safe=""), headers={"Accept": "application/xml"})
             response.raise_for_status()
     except httpx.HTTPError:
