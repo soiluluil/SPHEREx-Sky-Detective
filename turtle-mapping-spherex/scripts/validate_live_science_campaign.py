@@ -285,6 +285,56 @@ async def _download_cutout(url: str, ra: float, dec: float, radius: float) -> by
     ) from last_error
 
 
+def _epsf_residual_metrics(data, valid, variance, wcs, x, y, psf):
+    """Measure real-image residuals around the fitted ePSF source; not a population PSF verdict."""
+    if psf is None:
+        return None
+    radius = psf.shape[0] // 2
+    x0, y0 = int(np.floor(x)) - radius, int(np.floor(y)) - radius
+    x1, y1 = x0 + psf.shape[1], y0 + psf.shape[0]
+    cx0, cx1 = max(0, x0), min(data.shape[1], x1)
+    cy0, cy1 = max(0, y0), min(data.shape[0], y1)
+    if cx0 >= cx1 or cy0 >= cy1:
+        return None
+    model = psf[cy0-y0:cy1-y0, cx0-x0:cx1-x0]
+    yy, xx = np.mgrid[cy0:cy1, cx0:cx1]
+    good = valid[cy0:cy1, cx0:cx1] & np.isfinite(model)
+    weights = np.ones(model.shape, dtype=float)
+    if variance is not None:
+        var = variance[cy0:cy1, cx0:cx1]
+        good &= np.isfinite(var) & (var > 0)
+        weights = np.divide(1.0, var, out=np.zeros_like(var, dtype=float), where=good)
+    if good.sum() < 12:
+        return None
+    solid_angle = advanced_science._pixel_solid_angles_sr(
+        wcs, xx[good].astype(float), yy[good].astype(float)
+    )
+    psf_intensity = np.divide(
+        model[good], solid_angle, out=np.zeros_like(solid_angle), where=solid_angle > 0
+    )
+    design = np.column_stack((psf_intensity, np.ones(good.sum()), xx[good]-x, yy[good]-y))
+    values = data[cy0:cy1, cx0:cx1][good]
+    weighted = design * np.sqrt(weights[good])[:, None]
+    coefficients, _, _, _ = np.linalg.lstsq(
+        weighted, values * np.sqrt(weights[good]), rcond=None
+    )
+    residual = values - design @ coefficients
+    dof = max(1, int(good.sum()) - design.shape[1])
+    result = {
+        "pixels_used": int(good.sum()),
+        "residual_rms_native_units": float(np.sqrt(np.mean(residual ** 2))),
+        "residual_mad_sigma_native_units": float(
+            1.4826 * np.median(np.abs(residual - np.median(residual)))
+        ),
+        "degrees_of_freedom": dof,
+    }
+    if variance is not None:
+        result["reduced_chi_square"] = float(
+            np.sum(residual ** 2 * weights[good]) / dof
+        )
+    return result
+
+
 def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibration_payload: bytes | None,
                     ra: float, dec: float, out_path: Path):
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -345,6 +395,9 @@ def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibrat
                     sample["source_fit_status"] = "MEASURED"
                 else:
                     sample["source_fit_status"] = "FIT_DEGENERATE"
+                sample["empirical_psf_residuals"] = _epsf_residual_metrics(
+                    data, valid, variance, wcs, float(x), float(y), psf
+                )
             else:
                 sample["source_fit_status"] = "FIT_FAILED"
         else:
@@ -553,6 +606,29 @@ def main() -> int:
             "measured_fits": sum(measured_by_detector.values()),
             "degenerate_or_failed_fits": sum(1 for item in samples if item.get("source_fit_status") != "MEASURED"),
             "measured_by_detector": measured_by_detector,
+        }
+        residual_summary_by_detector = {}
+        for detector in (f"D{i}" for i in range(1, 7)):
+            residuals = [
+                item["empirical_psf_residuals"] for item in samples
+                if item.get("detector") == detector and item.get("empirical_psf_residuals")
+            ]
+            chi_values = [
+                item["reduced_chi_square"] for item in residuals
+                if item.get("reduced_chi_square") is not None
+                and np.isfinite(item["reduced_chi_square"])
+            ]
+            residual_summary_by_detector[detector] = {
+                "fit_count": len(residuals),
+                "median_residual_rms_native_units": (
+                    float(np.median([item["residual_rms_native_units"] for item in residuals]))
+                    if residuals else None
+                ),
+                "median_reduced_chi_square": float(np.median(chi_values)) if chi_values else None,
+            }
+        report["empirical_psf_residual_summary"] = {
+            "per_detector": residual_summary_by_detector,
+            "interpretation": "Residuals are measured around this campaign's target fits only. They are not an isolated-star population or an independent PSF calibration verdict.",
         }
         off_source_records = [
             control for sample in samples for control in sample.get("off_source_controls", [])
