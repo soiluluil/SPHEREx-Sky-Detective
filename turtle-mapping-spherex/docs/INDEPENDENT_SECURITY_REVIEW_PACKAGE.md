@@ -77,19 +77,23 @@ Track each finding as OPEN, ACCEPTED_RISK, FIX_IN_PROGRESS, FIXED_PENDING_RETEST
 
 ## 7. Current evidence status
 
+Verified on PR #49 head `ad955c262155d7a04d371c4296e8451495229c0e` on 25 December 2026:
+
 | Evidence | Status |
 |---|---|
-| Repository threat model and self-assessment | Present; author-produced |
-| Main-branch CI and CodeQL | Passing for commit `7ad326a86c1a524a674279ce5c44beed87d430ae` |
-| Main-branch secret scan | Passing for the same commit |
-| Full deployed authentication/authorization review | Pending |
-| FITS fuzzing and real malware scanner fail-closed test | Pending |
-| SSRF/DNS/proxy assessment | Pending |
-| Container SBOM and image-digest review | Pending |
+| Backend tests/security lint | 111 tests passed; Bandit passed; pip-audit passed with one scoped Pillow VEX exception in CI run [51817782369](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782369) |
+| Browser E2E | 14 Playwright tests passed in [CI run 51817782369](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782369) |
+| CodeQL / secret scan | Passed: [51817782368](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782368), [51817782160](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782160) |
+| OWASP ZAP passive baseline | 66 PASS, 0 FAIL, 2 WARN: [run 51817782245](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782245); warnings require human triage; not a penetration test |
+| SBOM / Trivy inventory | Workflow passed: [run 51817782311](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782311); generated artifacts still require reviewer inspection |
+| Backup/restore mechanics | Passed in isolated environment: [run 51817782172](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782172); not production disaster-recovery evidence |
+| Live SPHEREx sample | Fixed public IRSA sample passed: [run 51817782385](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782385); not broad science validation |
+| Live production authentication/authorization review | Pending operator staging deployment |
+| Parser fuzzing and authenticated business-logic/IDOR review | Pending authorized independent tester |
+| Human accessibility review | Pending screen-reader, contrast, keyboard and device testing |
 | Independent penetration test and retest report | NOT PERFORMED |
 
 Do not describe the project as independently audited, penetration-tested, or security-certified until a qualified external reviewer completes the agreed scope and supplies a report.
-
 
 ### Dependency exception to review
 
