@@ -33,7 +33,7 @@ The following tests/workflows were added on the current hardening branch. Their 
 | Authenticated object permission | A logged-in view-only administrator cannot edit or publish a known dataset ID | Regression in `test_admin_security_matrix.py`; not a full independent IDOR assessment |
 | Upload parser fuzzing | Atheris target covers FITS, raster and ZIP upload validators; 90-second PR fuzz and 15-minute weekly run; corpus/crash artifacts retained | New `upload-parser-fuzz.yml`; first scheduled/PR run and artifact review required |
 | Accessibility automation | Axe-core WCAG 2.1 A/AA scan added to the public workbench Playwright suite | Browser CI must pass with zero automated violations; human screen-reader/contrast/device review remains separate |
-| Deployment preflight | Operator-triggered workflow checks DNS, HTTPS/TLS validation, health JSON, security headers and OIDC discovery endpoints/issuer | Unit tests plus a successful run against the owner's real staging URL and IdP are required |
+| Deployment preflight and monitor | Operator-triggered preflight plus 15-minute scheduled GitHub Actions monitor check DNS, HTTPS/TLS validation, health JSON, security headers and OIDC discovery | Unit tests pass; owner must set `PUBLIC_BASE_URL` and `OIDC_DISCOVERY_URL` (optional `OIDC_EXPECTED_ISSUER`) and retain successful live runs |
 
 ## Application and science coverage
 
@@ -44,7 +44,6 @@ The following tests/workflows were added on the current hardening branch. Their 
 | SPHEREx DR1 FITS structure | 18 official cutouts, three per detector; IMAGE, BUNIT, WCS, FLAGS, VARIANCE and wavelength metadata checked | Scoped six-detector structural campaign passed; not broad release certification |
 | Official ePSF calibration comparison | 18 embedded ePSF tables compared with separately published DR1 calibration zones | 18/18 exact numerical matches in the recorded campaign; empirical isolated-star residual distributions remain open |
 | Catalogue SED comparison | 13 2MASS/AllWISE comparisons over overlapping wavelengths | Diagnostic interpolation only; not bandpass-integrated absolute calibration |
-| CALSPEC and bandpass comparison | New FITS-to-F_nu converter plus existing IRSA response integrator | Tools/tests added; no campaign-matched standard-star result or independent calibration sign-off yet |
 | D1–D4 target-fit residuals | Radial profiles, quadrant medians, core-to-wing ratios and normalized fit diagnostics | Triage flags remain; independent astronomy review required |
 | OIDC/MFA/proxy security | Issuer/subject/verified-email and AMR/ACR checks, proxy cookie tests, role-boundary tests, recovery-code lifecycle | Automated regression coverage; live identity-provider tenant and production proxy remain unverified |
 | FITS/raster/ZIP uploads | Declared size limits, traversal/symlink/encryption checks, ClamAV fail-closed behaviour | Regression coverage; new sustained Atheris workflow awaits first run and triage |
