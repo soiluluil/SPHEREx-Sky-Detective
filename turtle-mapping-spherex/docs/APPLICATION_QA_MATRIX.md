@@ -28,7 +28,7 @@ The following tests/workflows were added on the current hardening branch. Their 
 
 | Area | New implementation | Acceptance evidence |
 |---|---|---|
-| CALSPEC reference SED preparation | `scripts/convert_calspec_to_fnu.py` converts FITS table F_lambda to F_nu Jy, preserves checksums/provenance and refuses incomplete 0.75–5.0 μm coverage | `test_calspec_converter.py`; requires CI pass and a real, campaign-matched standard star before science use |
+| CALSPEC reference SED and live standard campaign | `gd153_mod_012.fits` (primary SPHEREx HST calibrator) is converted to F_nu Jy; a live GD153 DR1 campaign selects the closest official 68-subchannel Cent response and records bandpass residuals | Converter/unit tests and `science-reference-star-validation.yml`; first real-data run and independent science review required |
 | Pillow ImageMath reachability | Source guard rejects ImageMath/_imagingmath/lambda_eval use under the API application | `test_pillow_imagemath_guard.py` |
 | Authenticated object permission | A logged-in view-only administrator cannot edit or publish a known dataset ID | Regression in `test_admin_security_matrix.py`; not a full independent IDOR assessment |
 | Upload parser fuzzing | Atheris target covers FITS, raster and ZIP upload validators; 90-second PR fuzz and 15-minute weekly run; corpus/crash artifacts retained | New `upload-parser-fuzz.yml`; first scheduled/PR run and artifact review required |
@@ -54,7 +54,7 @@ The following tests/workflows were added on the current hardening branch. Their 
 ## Remaining acceptance gates
 
 ### Scientific review
-- Confirm the exact CALSPEC standard-star identity, spectral version/pedigree and SPHEREx campaign match.
+- Confirm the actual GD153 DR1 observation coverage, CALSPEC model pedigree/header and the per-detector campaign artifact; do not infer coverage from the workflow definition alone.
 - Complete response-integrated photometry for the actual standard observations using verified detector/sub-channel maps and pipeline-calibrated reference products.
 - Investigate D1–D4 residuals across multiple isolated, non-variable standards, detector zones and sky fields.
 - Complete empirical isolated-star PSF residual distributions and variance/covariance validation.
