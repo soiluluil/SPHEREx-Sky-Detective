@@ -187,3 +187,56 @@ jobs:
           age --decrypt --identity "${RUNNER_TEMP}/age-identity.txt" --output "${RUNNER_TEMP}/encrypted-restore.tar.gz" "$encrypted"
           tar -tzf "${RUNNER_TEMP}/encrypted-restore.tar.gz" | grep -E '/uploads/fixture.txt$'
           echo "age-encrypted backup decrypted successfully with the ephemeral recovery identity."
+
+      - name: Verify encrypted off-site uploader and remote read-back
+        working-directory: turtle-mapping-spherex
+        env:
+          BACKUP_S3_ENDPOINT_URL: http://127.0.0.1:9000
+          BACKUP_S3_BUCKET: turtle-offsite-backups
+          BACKUP_S3_ACCESS_KEY: backup-rustfs-user
+          BACKUP_S3_SECRET_KEY: backup-rustfs-password-123
+          BACKUP_S3_REGION: us-east-1
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import boto3
+          from botocore.config import Config
+          s3 = boto3.client(
+              "s3",
+              endpoint_url=os.environ["BACKUP_S3_ENDPOINT_URL"],
+              aws_access_key_id=os.environ["BACKUP_S3_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["BACKUP_S3_SECRET_KEY"],
+              region_name=os.environ["BACKUP_S3_REGION"],
+              config=Config(s3={"addressing_style": "path"}),
+          )
+          s3.create_bucket(Bucket=os.environ["BACKUP_S3_BUCKET"])
+          PY
+          age-keygen -o "${RUNNER_TEMP}/offsite-age-identity.txt"
+          export BACKUP_AGE_RECIPIENT="$(age-keygen -y "${RUNNER_TEMP}/offsite-age-identity.txt")"
+          python scripts/offsite_backup.py --output "${RUNNER_TEMP}/offsite-backups"
+          python - <<'PY'
+          import os
+          import hashlib
+          import boto3
+          from pathlib import Path
+          from botocore.config import Config
+          s3 = boto3.client(
+              "s3",
+              endpoint_url=os.environ["BACKUP_S3_ENDPOINT_URL"],
+              aws_access_key_id=os.environ["BACKUP_S3_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["BACKUP_S3_SECRET_KEY"],
+              region_name=os.environ["BACKUP_S3_REGION"],
+              config=Config(s3={"addressing_style": "path"}),
+          )
+          objects = s3.list_objects_v2(Bucket=os.environ["BACKUP_S3_BUCKET"], Prefix="turtle-mapping/")
+          keys = [item["Key"] for item in objects.get("Contents", [])]
+          assert len(keys) == 1, keys
+          remote_archive = Path(os.environ["RUNNER_TEMP"]) / "offsite-remote.age"
+          s3.download_file(os.environ["BACKUP_S3_BUCKET"], keys[0], str(remote_archive))
+          digest = hashlib.sha256(remote_archive.read_bytes()).hexdigest()
+          print(f"Remote encrypted archive retrieved for independent decrypt check: {keys[0]} SHA-256={digest}")
+          PY
+          age --decrypt --identity "${RUNNER_TEMP}/offsite-age-identity.txt" --output "${RUNNER_TEMP}/offsite-restore.tar.gz" "${RUNNER_TEMP}/offsite-remote.age"
+          tar -tzf "${RUNNER_TEMP}/offsite-restore.tar.gz" | grep -E '/uploads/fixture.txt$'
+          echo "Encrypted S3-compatible off-site upload, remote byte read-back, and decryption passed."

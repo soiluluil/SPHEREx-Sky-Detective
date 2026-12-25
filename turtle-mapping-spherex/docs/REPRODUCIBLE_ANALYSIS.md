@@ -4,7 +4,7 @@
 Every derived result should be traceable to exact source products, parameters, software revision, and output bytes. A provenance manifest improves reproducibility and reviewability; it does not guarantee bitwise-identical results across operating systems or validate the science.
 
 ## Create a run manifest
-After an analysis has produced its input and output files, create a JSON file containing the exact parameters used, then run:
+Completed background science jobs now receive an automatic provenance manifest alongside their result. The manifest endpoint is `/api/v1/manifests/{name}`. For a manual/offline analysis that is not run through a background job, create a JSON file containing the exact parameters used, then run:
 
     cd turtle-mapping-spherex
     python scripts/create_analysis_manifest.py --parameters artifacts/analysis-parameters.json --input data/source-a.fits --input data/source-b.fits --output-file artifacts/difference.fits --output-file artifacts/difference-preview.png --observation-id OBSERVATION_ID_A --observation-id OBSERVATION_ID_B --output artifacts/analysis-run-manifest.json
@@ -24,4 +24,4 @@ Include operation name and version, input observation IDs and archive release, d
 - [ ] Candidate detections, catalogue associations, and tracklets are not described as confirmed discoveries.
 
 ## Limitations
-The helper records provenance for files supplied to it; it is not yet automatically invoked by every interactive UI job. A future integration should create the same manifest when each background job completes and store it beside the derived artifact. Until then, use the CLI for analysis runs intended for publication, review, or portfolio demonstration.
+Automatic manifests are attached to completed background science jobs. The CLI helper remains available for offline/manual analyses and should be used for any workflow that bypasses the job system. A manifest records provenance; it does not validate scientific correctness.
