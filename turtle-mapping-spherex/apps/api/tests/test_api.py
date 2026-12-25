@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app import main
@@ -166,3 +167,13 @@ def test_irsa_cutout_url_rejects_credentials_nonstandard_ports_and_encoded_trave
     with pytest.raises(ValueError):
         cutout_url(source, 180.0, 20.0, 0.05)
 
+
+
+def test_production_compose_trusts_only_isolated_caddy_proxy_ip():
+    compose_path = Path(__file__).resolve().parents[3] / "docker-compose.production.yml"
+    content = compose_path.read_text(encoding="utf-8")
+    assert '"--forwarded-allow-ips", "172.30.255.3"' in content
+    assert 'ipv4_address: 172.30.255.3' in content
+    assert 'subnet: 172.30.255.0/28' in content
+    assert '"--forwarded-allow-ips", "*"' not in content
+    assert "edge:" in content
