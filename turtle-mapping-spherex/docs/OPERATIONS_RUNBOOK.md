@@ -80,6 +80,28 @@ Retain structured logs with a documented retention period. Avoid logging secrets
 
 The repository includes `scripts/backup.py`, which backs up PostgreSQL, local SQLite stores, local uploads, and every object in a configured S3-compatible bucket. It writes a SHA-256 manifest for each payload file and a separate SHA-256 checksum for the archive. The [Backup and restore verification workflow](../../.github/workflows/backup-restore.yml) creates temporary PostgreSQL and RustFS S3-compatible services plus SQLite/upload fixtures, runs the backup, verifies archive and payload hashes, restores PostgreSQL into an isolated database, restores local files, and writes the object-store fixture back to RustFS for verification. This is an automated recovery-mechanics test, not a production backup, off-host retention, encryption, or disaster-recovery drill. The first successful CI restore drill completed on 2026-12-25 in [workflow run 51750301029](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750301029): archive checksum passed, six payload files matched the manifest, PostgreSQL data restored, SQLite/upload fixtures restored, and an S3-compatible object was restored to RustFS and read back. The operator must still configure encrypted off-host retention and complete a production-environment restore drill.
 
+### Optional client-side encryption with age
+
+Install the age CLI on the trusted backup operator host and use a recipient public key. Keep the matching identity/private key in a separate secret manager or offline recovery location; never store it beside the backup or in the repository.
+
+```bash
+cd turtle-mapping-spherex
+python scripts/backup.py --output /secure/staging/backups --age-recipient age1YOUR_PUBLIC_RECIPIENT
+```
+
+When encryption succeeds, the script writes a .tar.gz.age archive and checksum, then deletes the plaintext archive. If age is unavailable or encryption fails, the script exits with an error and preserves the plaintext archive for controlled recovery; protect and remove that plaintext file manually after resolving the failure.
+
+Verify the encrypted archive checksum before decryption. Restore only into an isolated directory:
+
+```bash
+sha256sum --check turtle-backup-YYYYMMDDTHHMMSSZ.tar.gz.age.sha256
+age --decrypt --identity /secure/recovery/age-identity.txt --output /secure/staging/restore.tar.gz turtle-backup-YYYYMMDDTHHMMSSZ.tar.gz.age
+mkdir -p /secure/staging/restore
+tar -xzf /secure/staging/restore.tar.gz -C /secure/staging/restore
+```
+
+The recipient key is not a password: loss of the corresponding private identity makes the archive unrecoverable. Test key recovery before relying on encrypted backups. This option encrypts the archive at rest; it does not configure off-host storage, immutable retention, key escrow, or production disaster recovery.
+
 For each release:
 - Record backup timestamp, application commit, database version, and storage snapshot identifiers.
 - Encrypt backups before transfer and restrict access to the recovery role.
