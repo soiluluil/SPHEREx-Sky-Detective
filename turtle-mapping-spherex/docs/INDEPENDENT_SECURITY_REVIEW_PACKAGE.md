@@ -61,11 +61,12 @@ Every finding should include unique ID, title, severity, affected component/endp
 | Evidence | Status |
 |---|---|
 | Repository threat model and self-assessment | Present; author-produced |
-| Prior automated CI baseline | Passed on code head `ad955c262155d7a04d371c4296e8451495229c0e`; new latest-head checks still required |
-| New CALSPEC converter and Pillow guard tests | Added; awaiting first latest-head CI result |
-| New authenticated dataset permission regression | Added; awaiting first latest-head CI result |
-| New axe WCAG audit | Added; awaiting first latest-head browser CI result |
-| Atheris parser fuzz workflow | Added; first run/corpus review pending |
+| Latest backend/browser/Compose/ClamAV/backup CI | Passed: 136 backend tests, 15 browser tests including axe, Compose, ClamAV clean/EICAR and isolated backup/restore |
+| CodeQL and secret scan | Passed on latest branch head |
+| Upload parser fuzzing | Passed 298,683 Atheris executions in 91 seconds; corpus/crash artifact retained for reviewer triage |
+| OWASP ZAP passive baseline | 66 PASS, 0 FAIL, 2 WARN; manual triage required for query-driven form-control reflection and intentional no-store responses |
+| SBOM and container vulnerability inventory | Generated; review artifacts before release |
+| Live CALSPEC bandpass campaigns | 47/47 comparisons across GD153, GD71 and G191B2B; zero failed comparisons; diagnostic results only |
 | Live production DNS/TLS and OIDC preflight | Workflow available; requires owner-provided staging URL and discovery endpoint |
 | Full deployed authentication/authorization review | Pending |
 | Independent penetration test and retest report | NOT PERFORMED |
