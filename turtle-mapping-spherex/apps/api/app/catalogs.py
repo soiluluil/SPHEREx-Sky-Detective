@@ -65,14 +65,27 @@ async def resolve_object(name: str) -> dict[str, Any]:
     cached = _cache_get(key)
     if cached is not None:
         return cached
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=5), follow_redirects=True, max_redirects=3) as client:
-            response = await client.get(os.getenv("CDS_SESAME_URL", SESAME).rstrip("/") + "/" + quote(name, safe=""), headers={"Accept": "application/xml"})
-            response.raise_for_status()
-    except httpx.HTTPError:
+    configured = os.getenv("CDS_SESAME_URL", SESAME).rstrip("/")
+    mirrors = list(dict.fromkeys([
+        configured,
+        "https://vizier.cfa.harvard.edu/viz-bin/nph-sesame/-oxp/S",
+        "https://cds.unistra.fr/cgi-bin/nph-sesame/-oxp/S",
+    ]))
+    response = None
+    last_error = None
+    for mirror in mirrors:
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(8, connect=3), follow_redirects=True, max_redirects=3) as client:
+                candidate = await client.get(mirror + "/" + quote(name, safe=""), headers={"Accept": "application/xml"})
+                candidate.raise_for_status()
+                response = candidate
+                break
+        except httpx.HTTPError as exc:
+            last_error = exc
+    if response is None:
         stale=_cache_get_stale(key)
-        if stale is not None:return {**stale,"stale":True,"note":"CDS is unavailable; returning the previously resolved coordinates."}
-        raise
+        if stale is not None:return {**stale,"stale":True,"note":"CDS Sesame mirrors are unavailable; returning the previously resolved coordinates."}
+        raise last_error or RuntimeError("CDS Sesame mirrors are unavailable.")
     root = ET.fromstring(response.content)
     ra = root.findtext(".//jradeg")
     dec = root.findtext(".//jdedeg")
@@ -88,19 +101,19 @@ def _parse_csv(text: str) -> list[dict[str, Any]]:
     return [dict(row) for row in csv.DictReader(io.StringIO(text))]
 
 
-async def _tap(client: httpx.AsyncClient, url: str, query: str) -> list[dict[str, Any]]:
+async def _tap(client: httpx.AsyncClient, url: str, query: str, attempts: int = 3) -> list[dict[str, Any]]:
     last_error = None
-    for attempt in range(3):
+    for attempt in range(attempts):
         try:
             response = await client.get(url, params={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query})
-            if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
+            if response.status_code in {429, 500, 502, 503, 504} and attempt < attempts - 1:
                 await asyncio.sleep(.25 * (2 ** attempt))
                 continue
             response.raise_for_status()
             return _parse_csv(response.text)
         except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPStatusError) as exc:
             last_error = exc
-            if attempt == 2 or (isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code not in {429, 500, 502, 503, 504}):
+            if attempt == attempts - 1 or (isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code not in {429, 500, 502, 503, 504}):
                 raise
             await asyncio.sleep(.25 * (2 ** attempt))
     raise last_error or RuntimeError("Catalog query failed.")
@@ -195,8 +208,27 @@ async def query_catalog(name: str, ra: float, dec: float, radius: float, epoch: 
     if cached is not None:
         return cached
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(30, connect=8), follow_redirects=False) as client:
-            rows = await _tap(client, url, query)
+        if name == "simbad":
+            mirrors = list(dict.fromkeys([
+                url,
+                SIMBAD_TAP,
+                "https://simbad.cfa.harvard.edu/simbad/sim-tap/sync",
+                "https://simbad.cds.unistra.fr/simbad/sim-tap/sync",
+            ]))
+            last_error = None
+            rows = None
+            for mirror in mirrors:
+                try:
+                    async with httpx.AsyncClient(timeout=httpx.Timeout(10, connect=3), follow_redirects=True, max_redirects=3) as client:
+                        rows = await _tap(client, mirror, query, attempts=1)
+                    break
+                except httpx.HTTPError as exc:
+                    last_error = exc
+            if rows is None:
+                raise last_error or RuntimeError("SIMBAD TAP mirrors are unavailable.")
+        else:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(30, connect=8), follow_redirects=False) as client:
+                rows = await _tap(client, url, query)
     except httpx.HTTPError:
         stale=_cache_get_stale(cache_key)
         if stale is not None:
