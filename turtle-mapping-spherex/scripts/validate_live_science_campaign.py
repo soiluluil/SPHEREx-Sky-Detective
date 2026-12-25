@@ -258,13 +258,31 @@ def _select_rows(frames: list[dict[str, Any]], max_per_detector: int):
 
 
 async def _download_cutout(url: str, ra: float, dec: float, radius: float) -> bytes:
-    async with httpx.AsyncClient(timeout=httpx.Timeout(120, connect=15), follow_redirects=False) as client:
-        response = await client.get(cutout_url(url, ra, dec, radius))
-        response.raise_for_status()
-        payload = response.content
-    if len(payload) > 30 * 1024 * 1024 or not payload.startswith((b"SIMPLE", b"XTENSION")):
-        raise ValueError("IRSA cutout response is not a bounded FITS file.")
-    return payload
+    request_url = cutout_url(url, ra, dec, radius)
+    last_error: Exception | None = None
+    for attempt in range(3):
+        try:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(180, connect=20),
+                follow_redirects=False,
+                headers={"User-Agent": "TurtleMapping-SPHEREx-science-validation/1.0"},
+            ) as client:
+                response = await client.get(request_url)
+                if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
+                    await asyncio.sleep(0.5 * (2 ** attempt))
+                    continue
+                response.raise_for_status()
+                payload = response.content
+            if len(payload) > 30 * 1024 * 1024 or not payload.startswith((b"SIMPLE", b"XTENSION")):
+                raise ValueError("IRSA cutout response is not a bounded FITS file.")
+            return payload
+        except httpx.HTTPError as exc:
+            last_error = exc
+            if attempt < 2:
+                await asyncio.sleep(0.5 * (2 ** attempt))
+    raise RuntimeError(
+        f"IRSA cutout download failed after three bounded attempts: {type(last_error).__name__}"
+    ) from last_error
 
 
 def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibration_payload: bytes | None,
@@ -489,7 +507,7 @@ def main() -> int:
             "measurement_count": len(comparisons),
             "per_detector_summary": residual_summary,
             "comparisons": comparisons,
-            "interpretation": "2MASS/AllWISE effective-wavelength interpolation is only a broad-band SED consistency diagnostic. D1 lies below the shortest reference band and D6 samples beyond WISE W2 here; do not extrapolate. Review bandpass response, variability, crowding, background and catalogue uncertainties before setting scientific acceptance.",
+            "interpretation": "2MASS/AllWISE effective-wavelength interpolation is only a broad-band SED consistency diagnostic. D1 lies below the shortest reference band; one D6 point falls within W2 and longer D6 points are not extrapolated. Review bandpass response, variability, crowding, background and catalogue uncertainties before setting scientific acceptance.",
         }
         psf_comparisons = [
             item.get("psf_reference_comparison", {})
