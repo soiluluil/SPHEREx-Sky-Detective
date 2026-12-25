@@ -45,7 +45,7 @@ def load_response_curves(tar_path: Path, *, band: int,
     folder = "MiddlePixel" if response_kind == "Cent" else "MeanAllPixel"
     directory = f"/{folder}/SubChannel{resolution}/Band{band}/"
     pattern = re.compile(
-        rf"FiducialSpec.*Band\s*{band}.*SubCh0*(\d+)\b.*{response_kind}\.csv$",
+        rf"FiducialSpec.*Band\s*{band}.*SubCh0*(\d+)(?=\D|$).*{response_kind}\.csv$",
         re.IGNORECASE,
     )
     curves = {}
