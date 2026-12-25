@@ -42,7 +42,7 @@ Run from turtle-mapping-spherex/apps/api:
     bandit -q -r app
     python -m pip_audit
 
-Pillow is constrained to >=13.1.0, the patched version for GHSA-rr9w-vmjp-9cg9. The full dependency audit runs without advisory suppressions.
+Pillow 13.1.0 is not yet published as of 25 December 2026; the application does not call the vulnerable ImageMath API. See the scoped VEX and 2 January 2027 recheck requirement in docs/VULNERABILITY_EXCEPTIONS.md. CI suppresses only CVE-2026-137940 under the scoped VEX in docs/VULNERABILITY_EXCEPTIONS.md; all other pip-audit findings remain blocking.
 
 ## Release gate
 - [ ] All automated checks pass on the exact release commit.
