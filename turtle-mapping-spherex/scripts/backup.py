@@ -22,9 +22,35 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _encrypt_with_age(archive: Path, recipient: str) -> Path:
+    """Encrypt an archive with age; remove plaintext only after verified output exists."""
+    if not recipient.strip():
+        raise ValueError("An age recipient is required for encrypted backups.")
+    executable = shutil.which("age")
+    if not executable:
+        raise RuntimeError("The age CLI is required for --age-recipient. Install age and retry.")
+    encrypted = archive.with_name(archive.name + ".age")
+    try:
+        subprocess.run(
+            [executable, "--encrypt", "--recipient", recipient, "--output", str(encrypted), str(archive)],
+            check=True,
+        )
+        if not encrypted.is_file() or encrypted.stat().st_size == 0:
+            raise RuntimeError("age did not produce a non-empty encrypted archive.")
+        archive.unlink()
+        return encrypted
+    except Exception:
+        encrypted.unlink(missing_ok=True)
+        raise
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--age-recipient",
+        help="Encrypt the completed archive to this age public recipient; plaintext archive is deleted after successful encryption.",
+    )
     args = parser.parse_args()
 
     root = Path(os.getenv("TURTLE_DATA_DIR", Path(__file__).resolve().parents[1] / "apps" / "api" / "data"))
@@ -32,7 +58,7 @@ def main() -> None:
     target.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     stage = target / f"turtle-backup-{stamp}"
-    stage.mkdir()
+    stage.mkdir(mode=0o700)
 
     try:
         url = os.getenv("DATABASE_URL", "")
@@ -117,10 +143,13 @@ def main() -> None:
         archive = target / f"turtle-backup-{stamp}.tar.gz"
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(stage, arcname=stage.name)
+        if args.age_recipient:
+            archive = _encrypt_with_age(archive, args.age_recipient)
         checksum = _sha256(archive)
         checksum_file = archive.with_suffix(archive.suffix + ".sha256")
         checksum_file.write_text(f"{checksum}  {archive.name}\n", encoding="ascii")
         print(f"Backup written: {archive}")
+        print(f"Encrypted: {'yes (age)' if archive.suffix == '.age' else 'no'}")
         print(f"SHA-256: {checksum}")
         print(f"Checksum written: {checksum_file}")
     finally:

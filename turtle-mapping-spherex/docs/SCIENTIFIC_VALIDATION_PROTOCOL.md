@@ -22,6 +22,17 @@ The automated live check records:
 
 A successful run verifies retrieval and preview generation only. It is not a calibration or scientific validation result.
 
+## 2A. Local FITS structural batch screening
+
+For a set of locally downloaded official FITS products, run:
+
+```bash
+cd turtle-mapping-spherex
+python scripts/validate_science_products.py path/to/product-1.fits path/to/product-2.fits --output artifacts/science-product-validation.json
+```
+
+The batch report records each input SHA-256 and byte count, HDU names, image shape/dtype, finite-pixel fraction, BUNIT convertibility to MJy/sr, celestial WCS center and pixel round-trip error, FLAGS value frequencies (without guessing bit meanings), variance positivity statistics, and wavelength-extension presence. It is a structural screening tool only. A PASS does not certify absolute astrometry, instrument calibration, flag semantics, PSF fidelity, photometry, or scientific conclusions. Keep source URLs, archive release, detector, observation IDs, and retrieval time with each input.
+
 ## 2. Representative product matrix
 
 Validate multiple official products across each supported detector and intended archive release. For each product record:
@@ -50,6 +61,17 @@ Do not infer calibration, flag meanings, or variance semantics from extension na
 - Test detection with injected positive sources, blank/negative controls, and masked/edge regions.
 - Test tracklet generation with synthetic moving-source injections and known-body controls.
 - Record false positives, missed detections, parameters, and limitations.
+
+## 3A. Automated synthetic ground-truth controls
+
+The backend suite now includes deterministic synthetic controls in test_advanced_science.py:
+
+- Null difference: identical synthetic inputs must produce a residual image whose maximum absolute finite value is below 1e-5.
+- Injected point source: source detection must recover the known WCS sky position within 1 arcsec and meet the configured SNR threshold.
+- Linear tracklet: a three-epoch injected source must recover the expected tangent-plane motion rate to 0.001 arcsec/day precision and have a negligible linear-fit residual.
+- Existing controls also reject incompatible detectors, missing wavelength maps, repeated/single-band spectra, and insufficient tracklet epochs.
+
+These tests verify algorithm behaviour against controlled synthetic fixtures. They do not replace tests against official SPHEREx products, calibration standards, real PSF/flag conventions, or independent scientific review.
 
 ## 4. Release evidence
 
