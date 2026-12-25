@@ -431,3 +431,20 @@ def test_fits_upload_rejects_excessive_axis_count(tmp_path):
 
     assert error.value.status_code == 422
     assert "axis inspection limit" in error.value.detail
+
+
+def test_mfa_enrollment_verification_is_rate_limited(monkeypatch, tmp_path):
+    client, _ = seed_session(
+        monkeypatch, tmp_path, role="mfa_enroll",
+        permissions=["dashboard:view"], require_mfa=True,
+    )
+    setup = client.post("/api/v1/admin/mfa/setup", json={})
+    assert setup.status_code == 200
+
+    for _ in range(8):
+        response = client.post("/api/v1/admin/mfa/enable", json={"code": "000000"})
+        assert response.status_code == 422
+
+    locked = client.post("/api/v1/admin/mfa/enable", json={"code": "000000"})
+    assert locked.status_code == 429
+    assert "15 minutes" in locked.json()["detail"]
