@@ -515,3 +515,44 @@ def test_mfa_enrollment_verification_is_rate_limited(monkeypatch, tmp_path):
     locked = client.post("/api/v1/admin/mfa/enable", json={"code": "000000"})
     assert locked.status_code == 429
     assert "15 minutes" in locked.json()["detail"]
+
+
+def test_authenticated_viewer_cannot_mutate_known_dataset_id(monkeypatch, tmp_path):
+    client, _ = seed_session(
+        monkeypatch, tmp_path,
+        permissions=["dashboard:view", "datasets:view"],
+        require_mfa=False,
+    )
+    dataset_id = "known-private-dataset-id"
+    now = admin._now()
+    with admin._connect() as db:
+        db.execute(
+            "INSERT INTO datasets VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                dataset_id, "private.fits", "uploads/private.fits",
+                "application/fits", 128, "a" * 64, "pending_review",
+                json.dumps({"title": "private fixture"}),
+                json.dumps({"format": "FITS"}), "owner@example.test", now, now,
+            ),
+        )
+
+    listed = client.get("/api/v1/admin/datasets")
+    assert listed.status_code == 200
+    assert any(item["id"] == dataset_id for item in listed.json()["datasets"])
+
+    # Knowing a valid object ID must not grant edit or publish permissions.
+    edit = client.patch(
+        f"/api/v1/admin/datasets/{dataset_id}",
+        json={"metadata": {"title": "unauthorised change"}},
+    )
+    publish = client.patch(
+        f"/api/v1/admin/datasets/{dataset_id}",
+        json={"status": "published"},
+    )
+    assert edit.status_code == 403
+    assert publish.status_code == 403
+
+    with admin._connect() as db:
+        row = db.execute("SELECT status,metadata FROM datasets WHERE id=?", (dataset_id,)).fetchone()
+    assert row["status"] == "pending_review"
+    assert json.loads(row["metadata"])["title"] == "private fixture"
