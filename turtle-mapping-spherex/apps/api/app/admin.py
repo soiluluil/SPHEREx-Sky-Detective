@@ -70,6 +70,7 @@ UPLOAD_DIR = DATA_DIR / "uploads"
 DB_PATH = DATA_DIR / "admin.sqlite3"
 MAX_UPLOAD = 100 * 1024 * 1024
 MAX_FITS_HDUS = 64
+MAX_FITS_AXES = 8
 MAX_FITS_IMAGE_SIDE = 8192
 MAX_FITS_IMAGE_PIXELS = 64_000_000
 MAX_FITS_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
@@ -336,6 +337,8 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
                     header = hdu.header
                     compressed_image = bool(header.get("ZIMAGE", False))
                     naxis = int(header.get("ZNAXIS" if compressed_image else "NAXIS", 0) or 0)
+                    if naxis < 0 or naxis > MAX_FITS_AXES:
+                        raise ValueError(f"FITS exceeds the {MAX_FITS_AXES}-axis inspection limit")
                     dimensions = [
                         int(header.get(f"{'Z' if compressed_image else ''}NAXIS{i}", 0) or 0)
                         for i in range(1, naxis + 1)
