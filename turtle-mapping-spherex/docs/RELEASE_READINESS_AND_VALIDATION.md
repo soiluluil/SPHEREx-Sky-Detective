@@ -23,15 +23,20 @@ The workbench includes a fixed, allow-listed tutorial observation shortcut:
 
 ### Live validation status
 
-**Not yet verified against the live IRSA service in this repository's release evidence.** The following evidence is still required before describing the sample as successfully rendered:
+**Live retrieval and preview verified for one official DR1 tutorial product.**
 
-1. Run `/?sample=spherex-dr1-d2` against a deployed or locally running API with outbound HTTPS access to IRSA.
-2. Record the UTC test time, HTTP response status, content type, downloaded byte count, and SHA-256 checksum of the FITS response. Do not publish credentials or private request headers.
-3. Confirm the response is a valid FITS file and record HDU names, image dimensions, WCS availability, BUNIT, wavelength-map/extension availability, FLAGS and VARIANCE availability.
-4. Confirm the generated PNG preview is produced from those downloaded FITS bytes and can be opened in the browser.
-5. Save a genuine screenshot of the rendered frame and retain the observation ID and archive attribution alongside it.
+- Workflow run: [#51750244156 — Live SPHEREx sample validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156)
+- Evidence artifact: [JSON report and API log](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156/artifacts/17834274877)
+- Tested commit: `d787b42d6e8227361c87b84608c67d15bec6912b`
+- Retrieval UTC: `2026-12-25T07:50:03Z`
+- Observation: `2025W19_1B_0166_1`, detector `D2`, collection `spherex_dr1`
+- Search and FITS retrieval: HTTP 200; FITS SHA-256: `c67bef722ca4761a3b32467605b564f514d31659c617f5c849420702e7e6c52c`; bytes: `4,000,320`
+- HDUs: PRIMARY, IMAGE, FLAGS, VARIANCE, ZODI, EPSF, WCS-WAVE
+- Science image: `59 × 59`, BUNIT `MJy / sr`, celestial WCS present; FLAGS, VARIANCE, and WCS-WAVE present
+- Preview: HTTP 200, PNG, `59 × 59`, 6,783 bytes
+- Overall live retrieval/preview result: **PASS**
 
-A successful search response alone does not satisfy this validation. A mocked Playwright response does not satisfy it either.
+This evidence is from a GitHub-hosted runner, not the user's public deployment. It validates only this one retrieval and preview path; `scientific_validation` remains `NOT_PERFORMED`. The representative product matrix, calibration/photometry/PSF checks, and independent scientific review remain required.
 
 ## Scientific validation report
 
