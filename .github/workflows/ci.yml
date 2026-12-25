@@ -32,7 +32,7 @@ jobs:
       - name: Run Bandit
         run: bandit -q -r app
       - name: Audit Python dependencies
-        run: python -m pip_audit
+        run: python -m pip_audit --ignore-vuln CVE-2026-137940  # No fixed PyPI release yet; app does not use Pillow.ImageMath
 
   browser:
     name: Browser end-to-end tests
