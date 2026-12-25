@@ -215,3 +215,16 @@ See the [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_
 ## License
 
 This project is licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file. Third-party dependencies and data services remain subject to their respective terms; see the [open-source and data-source register](turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md) and [NOTICE](NOTICE).
+
+
+## Scientific validation and reproducibility
+
+- [Scientific validation protocol](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_PROTOCOL.md) — separates live archive retrieval from scientific calibration evidence.
+- [Batch FITS structural validator](turtle-mapping-spherex/scripts/validate_science_products.py) — screens local products for integrity, image planes, units, celestial WCS, flags, variance, and wavelength-extension metadata. It does not certify scientific calibration.
+- [Reproducible analysis manifest](turtle-mapping-spherex/docs/REPRODUCIBLE_ANALYSIS.md) — records exact input/output checksums, parameters, observation IDs, software versions, and Git commit.
+
+## Security and recovery evidence
+
+- [Security threat model and self-assessment](turtle-mapping-spherex/docs/SECURITY_THREAT_MODEL.md) — repository-level threat register and release gates; not an independent penetration test.
+- [Operations runbook](turtle-mapping-spherex/docs/OPERATIONS_RUNBOOK.md) — includes optional age-encrypted backup archives and isolated restore guidance.
+- Backup encryption is opt-in with an operator-controlled age recipient. Keep the private identity separate from backup storage and test recovery before relying on it.
