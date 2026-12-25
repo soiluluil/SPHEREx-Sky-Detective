@@ -13,7 +13,7 @@ dependencies = [
   "httpx>=0.27,<1",
   "astropy>=6.1,<8",
   "numpy>=1.26,<3",
-  "Pillow>=10,<13",
+  "Pillow>=13.0.0,<14",
   "scipy>=1.13,<2",
   "reportlab>=4.2,<5",
   "pyotp>=2.9,<3",
@@ -28,7 +28,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<9", "pip-audit>=2.7,<3", "bandit>=1.7,<2"]
+dev = ["pytest>=9.0.3,<10", "pip-audit>=2.7,<3", "bandit>=1.7,<2"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
