@@ -112,18 +112,18 @@ async def search_irsa(ra: float, dec: float, radius: float, start: date | None, 
     params = {"POS": f"circle {ra:.8f} {dec:.8f} {radius:.8f}", "RESPONSEFORMAT": "CSV", "MAXREC": 200}
     rows: list[dict[str, Any]] = []
     warnings: list[str] = []
-    async with httpx.AsyncClient(timeout=httpx.Timeout(35, connect=10), follow_redirects=False) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(60, connect=15), follow_redirects=False) as client:
         for collection in COLLECTIONS:
             try:
                 response = None
-                for attempt in range(3):
+                for attempt in range(5):
                     try:
                         response = await client.get(os.getenv("IRSA_SIA_ENDPOINT", SIA_ENDPOINT), params={**params, "COLLECTION": collection})
-                        if response.status_code not in {429, 500, 502, 503, 504} or attempt == 2:
+                        if response.status_code not in {429, 500, 502, 503, 504} or attempt == 4:
                             break
                     except httpx.HTTPError:
-                        if attempt == 2: raise
-                    await asyncio.sleep(.25 * (2 ** attempt))
+                        if attempt == 4: raise
+                    await asyncio.sleep(min(0.5 * (2 ** attempt), 8.0))
                 response.raise_for_status()
                 for raw in _parse_response(response.content, response.headers.get("content-type", "")):
                     item = _normalize(raw, collection)
