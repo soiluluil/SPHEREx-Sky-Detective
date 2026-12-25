@@ -39,18 +39,30 @@ Do not reuse example values or passwords between services.
 
 ## 3. Automated live archive verification
 
-The repository now includes [Live SPHEREx sample validation](../../.github/workflows/live-spherex-validation.yml). It runs after relevant changes reach `main`, on a monthly schedule, or when manually dispatched. The workflow starts the API on an isolated runner, retrieves the fixed public IRSA tutorial FITS product, validates the returned FITS metadata and PNG preview, and uploads a timestamped JSON report plus API log as a 90-day Actions artifact.
+The repository includes [Live SPHEREx sample validation](../../.github/workflows/live-spherex-validation.yml). It runs after relevant changes reach `main`, on a monthly schedule, or when manually dispatched. The workflow starts the API on an isolated runner, retrieves the fixed public IRSA tutorial FITS product, validates the returned FITS metadata and PNG preview, and uploads a timestamped JSON report plus API log as a 90-day Actions artifact.
 
 This proves only that the fixed public sample could be retrieved and rendered from the GitHub-hosted runner at that run time. It does not prove the user's deployed host, full product matrix, scientific calibration, or public uptime.
 
-## 4. Post-deployment smoke checks
+## 4. Live deployment preflight
+
+The operator-triggered [Live deployment preflight workflow](../../.github/workflows/deployment-preflight.yml) accepts the actual public HTTPS origin, OIDC discovery URL and (optionally) the exact issuer. It checks:
+
+- DNS resolution for the deployment hostname.
+- HTTPS certificate/hostname validation by the standard TLS client.
+- `/api/v1/health` returns HTTP 200 JSON.
+- HSTS, CSP, nosniff, COOP, COEP, CORP and no-store response headers are present.
+- OIDC discovery returns issuer, authorization, token and JWKS endpoints over HTTPS; an operator-supplied expected issuer must match exactly.
+
+Run it only after the owner has deployed a staging environment and configured its real IdP. The workflow does **not** authenticate a user, test the client secret, validate MFA AMR/ACR claims, verify post-login cookie flags, or prove authorization. Those require a staging account and a human-operated login/role test. No production URL or credential is assumed by this repository.
+
+## 5. Post-deployment smoke checks
 
 After deployment:
 
 1. Open the HTTPS site and confirm the certificate is valid.
-2. Check the health endpoint and confirm database, Redis, storage, and scanner checks are healthy.
-3. Sign in through the configured OIDC provider and verify MFA enforcement.
-4. Verify a non-admin cannot access administrative APIs.
+2. Run the Live deployment preflight workflow and retain its JSON log.
+3. Sign in through the configured OIDC provider with a disposable staging administrator and verify MFA enforcement.
+4. Verify a non-admin cannot access administrative APIs and a view-only admin cannot edit/publish a known dataset ID.
 5. Run the documented SPHEREx sample workflow and save its JSON report:
    ```bash
    cd turtle-mapping-spherex
@@ -60,9 +72,9 @@ After deployment:
 7. Verify upload quarantine, malware scanning, approval, and private-file access boundaries using a non-sensitive test fixture.
 8. Verify logs do not contain credentials, session cookies, or private FITS contents.
 
-Keep the report with the deployment commit, UTC test time, environment name, and operator. A PASS means archive retrieval and preview rendering succeeded; it does not mean the science is calibrated or independently validated.
+Keep the report with the deployment commit, UTC test time, environment name, and operator. A PASS means the tested checks succeeded; it does not mean the science is calibrated or independently validated.
 
-## 5. Monitoring and alerting
+## 6. Monitoring and alerting
 
 Configure an external uptime monitor for the HTTPS health endpoint and synthetic checks for search and cutout workflows. Alert on:
 
@@ -74,48 +86,34 @@ Configure an external uptime monitor for the HTTPS health endpoint and synthetic
 - TLS certificate expiry.
 - Repeated authentication failures and unexpected administrator changes.
 
-Retain structured logs with a documented retention period. Avoid logging secrets, cookies, access tokens, private uploads, or sensitive user data.
+Retain structured logs with a documented retention period. Avoid logging secrets, cookies, access tokens, private uploads, or sensitive user data. The repository cannot create an account with a third-party monitoring provider or configure DNS for an owner-controlled domain.
 
-## 6. Backup and restore drill
+## 7. Backup and restore drill
 
-The repository includes `scripts/backup.py`, which backs up PostgreSQL, local SQLite stores, local uploads, and every object in a configured S3-compatible bucket. It writes a SHA-256 manifest for each payload file and a separate SHA-256 checksum for the archive. The [Backup and restore verification workflow](../../.github/workflows/backup-restore.yml) creates temporary PostgreSQL and RustFS S3-compatible services plus SQLite/upload fixtures, runs the backup, verifies archive and payload hashes, restores PostgreSQL into an isolated database, restores local files, and writes the object-store fixture back to RustFS for verification. This is an automated recovery-mechanics test, not a production backup, off-host retention, encryption, or disaster-recovery drill. The first successful CI restore drill completed on 2026-12-25 in [workflow run 51750301029](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750301029): archive checksum passed, six payload files matched the manifest, PostgreSQL data restored, SQLite/upload fixtures restored, and an S3-compatible object was restored to RustFS and read back. The operator must still configure encrypted off-host retention and complete a production-environment restore drill.
+The repository includes `scripts/backup.py`, which backs up PostgreSQL, local SQLite stores, local uploads, and every object in a configured S3-compatible bucket. It writes a SHA-256 manifest for each payload file and a separate SHA-256 checksum for the archive.
 
-### Optional client-side encryption with age
+The [Backup and restore verification workflow](../../.github/workflows/backup-restore.yml) exercises:
+- Plain archive checksum and payload manifest verification.
+- PostgreSQL restore into an isolated database, plus SQLite/upload and S3-compatible object restore.
+- `age` encryption/decryption round-trip using an ephemeral test identity, confirming the plaintext archive is removed after successful encryption.
+- The off-site uploader against a separate isolated RustFS bucket, followed by remote object read-back and decryption.
 
-Install the age CLI on the trusted backup operator host and use a recipient public key. Keep the matching identity/private key in a separate secret manager or offline recovery location; never store it beside the backup or in the repository.
+This proves encryption and upload mechanics against disposable CI infrastructure. It does **not** configure your actual off-site bucket, immutable retention, separate key custody, monitoring, or a production disaster-recovery target. The operator must store the age identity outside the backup system, configure a real off-site destination, and complete a production restore drill before launch.
+
+For a real encrypted backup:
 
 ```bash
 cd turtle-mapping-spherex
 python scripts/backup.py --output /secure/staging/backups --age-recipient age1YOUR_PUBLIC_RECIPIENT
 ```
 
-When encryption succeeds, the script writes a .tar.gz.age archive and checksum, then deletes the plaintext archive. If age is unavailable or encryption fails, the script exits with an error and preserves the plaintext archive for controlled recovery; protect and remove that plaintext file manually after resolving the failure.
+Keep the matching identity/private key in a separate secret manager or offline recovery location; never store it beside the backup or in the repository. Verify the checksum before decryption and restore only into an isolated directory. Loss of the private identity makes the archive unrecoverable.
 
-Verify the encrypted archive checksum before decryption. Restore only into an isolated directory:
-
-```bash
-sha256sum --check turtle-backup-YYYYMMDDTHHMMSSZ.tar.gz.age.sha256
-age --decrypt --identity /secure/recovery/age-identity.txt --output /secure/staging/restore.tar.gz turtle-backup-YYYYMMDDTHHMMSSZ.tar.gz.age
-mkdir -p /secure/staging/restore
-tar -xzf /secure/staging/restore.tar.gz -C /secure/staging/restore
-```
-
-The recipient key is not a password: loss of the corresponding private identity makes the archive unrecoverable. Test key recovery before relying on encrypted backups. This option encrypts the archive at rest; it does not configure off-host storage, immutable retention, key escrow, or production disaster recovery.
-
-For each release:
-- Record backup timestamp, application commit, database version, and storage snapshot identifiers.
-- Encrypt backups before transfer and restrict access to the recovery role.
-- Restore into an isolated environment using the documented recovery procedure.
-- Verify database integrity, object availability, administrator access, and a representative FITS preview.
-- Record restore duration, errors, and the recovery point achieved.
-
-Do not test restore by overwriting the live production database.
-
-## 7. Incident and rollback readiness
+## 8. Incident and rollback readiness
 
 Before public launch, document an incident contact, escalation path, service status page, secret-rotation procedure, and rollback owner. Preserve the previous known-good container digest and database migration compatibility notes. Test rollback in staging before relying on it in production.
 
-## 8. Evidence register
+## 9. Evidence register
 
 Keep these artifacts for each public release:
 
@@ -125,28 +123,14 @@ Keep these artifacts for each public release:
 | Smoke tests | Health, authentication, authorization, sample workflow |
 | Scientific sample | JSON report, FITS checksum, preview checksum |
 | Monitoring | Uptime check URL and alert test result |
-| Backup | Encrypted backup identifier and off-host location |
+| Backup | Encrypted backup identifier, remote object key, retention policy and key custodian |
 | Restore | CI restore-drill run plus production restore UTC, restored commit/schema, measured duration |
 | Security | Independent reviewer, scope, findings, remediation status |
 
 ## Dependency advisory exception
 
-The CI dependency audit currently ignores only `CVE-2026-137940` for Pillow. At the time of this change, the available PyPI release is Pillow 13.0.0 and the advisory affects releases before 13.1.0; no fixed PyPI release is available to install in this environment. The reported crash requires calling Pillow's `ImageMath` integer division/modulo operators on a crafted mode-I image. The repository does not call `PIL.ImageMath`; keep that API out of the application and re-enable the full audit as soon as a fixed Pillow release is published. This is a documented, temporary risk acceptance—not a claim that the advisory is fixed.
+The dependency audit currently ignores only `CVE-2026-137940` for Pillow. The upstream fix is merged in commit `f1d7ae1`, but the official GitHub advisory still lists no patched release and Pillow 13.1.0 remains unreleased. The application does not call `PIL.ImageMath`; a source regression guard enforces that boundary. This is a temporary code-path risk acceptance, not a claim that the dependency is fixed. Re-evaluate only when a published release is confirmed patched by the advisory, then upgrade, remove the suppression and rerun the full audit. See [Vulnerability Exceptions and VEX Decisions](VULNERABILITY_EXCEPTIONS.md).
 
 ## Current limitation
 
-No public deployment, operator-owned infrastructure, monitoring account, off-host backup target, or independent security assessor is provisioned by this repository. These are environment- and owner-dependent tasks; do not mark them complete based only on CI.
-
-
-## MFA recovery-code handling
-
-- MFA enrollment returns ten random recovery codes once. The application stores only SHA-256 hashes; each code is single-use and is deleted atomically when accepted at sign-in.
-- The Control Center displays the codes once after enrollment and offers a copy action. Save them in a trusted password manager or other encrypted secret store; do not commit, email, screenshot, or place them in ordinary notes.
-- A signed-in user can replace the set only by supplying a current six-digit TOTP code. Replacing codes invalidates every code from the previous set.
-- If all recovery codes are lost and the authenticator is unavailable, use the organisation's verified administrator recovery procedure. Do not bypass MFA or manually insert a session.
-- Recovery-code regeneration and MFA enrollment verification are throttled to eight failed attempts per identity/client in 15 minutes. Investigate repeated lockouts before resetting credentials.
-
-
-## Pillow advisory exception review
-
-The current published Pillow release on 25 December 2026 is 13.0.0. CVE-2026-137940 affects a specific ImageMath integer division/modulo operation; the API currently has no ImageMath source usage. CI ignores only this advisory under the scoped VEX. Recheck after 2 January 2027, upgrade to the patched 13.1.0 release when published, remove the ignore flag, and confirm the dependency audit and container SBOM are clean. Full rationale: [Vulnerability Exceptions and VEX Decisions](VULNERABILITY_EXCEPTIONS.md).
+No public deployment, operator-owned infrastructure, monitoring account, real off-site backup target, or independent security assessor is provisioned by this repository. These remain owner- and environment-dependent tasks; do not mark them complete based only on CI.
