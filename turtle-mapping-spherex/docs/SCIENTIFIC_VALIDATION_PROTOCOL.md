@@ -37,3 +37,41 @@ A live DR1 tutorial product was retrieved and rendered in workflow run [51752102
 ## Scientific acceptance boundary
 
 Structural screening, synthetic tests and one live D2 preview do not validate multi-detector instrument calibration, photometric accuracy, PSF fidelity, flag semantics or scientific discoveries. Those require a representative official product set, instrument documentation/reference products, quantitative acceptance thresholds, and independent review by a qualified scientific reviewer. Record that review separately; do not silently mark scientific validation complete.
+
+
+## Validation execution plan and evidence controls
+
+The single D2 live sample is a connectivity/structure baseline, not a representative science validation set. Before scientific release, create a versioned validation campaign with a named owner, reviewer, target release(s), detector coverage, and a frozen acceptance specification.
+
+### Coverage matrix
+
+Use one row for each intended release × detector × product class. Do not infer detector coverage from the number of files alone.
+
+| Coverage dimension | Minimum recorded evidence | Acceptance rule |
+|---|---|---|
+| Release and detector | Official collection, release, detector ID, observation/product ID | Every supported detector and claimed release has at least one suitable real product |
+| Product class | Product type, source URL, retrieval UTC, archive response | Product class is supported by the application and official archive documentation |
+| Integrity and structure | SHA-256, bytes, HDUs, dimensions, dtype, BUNIT | FITS opens cleanly; required extensions and units are present and interpreted correctly |
+| WCS / astrometry | Header, round-trip residuals, independent reference coordinates, residual distribution | Predeclared tolerance is met; report median, scatter and outliers, not only a single centre offset |
+| Spectral metadata | Wavelength-map extension, units, coverage, official reference | Units and wavelength interpretation agree with release documentation |
+| Quality flags | Official bit definitions, masks, per-bit counts | No bit meaning is guessed from observed values or extension names |
+| Noise model | Variance convention, finite/positive-pixel statistics, propagation experiment | Propagation agrees with a documented reference calculation within predeclared tolerance |
+| Photometry / PSF | Aperture and/or PSF flux, uncertainty, reference values, residuals | Quantitative comparison and uncertainty budget are recorded; visual similarity is insufficient |
+| Image operations | Registration, background, stacking, subtraction and PSF-matching controls | Positive and negative controls pass; incompatible inputs are rejected explicitly |
+| Reproducibility | Git SHA, software/dependency versions, parameters, input/output checksums | Another operator can reproduce the same run from recorded inputs and instructions |
+
+### Required controls
+
+- Include positive, blank-sky/negative, masked-edge and deliberately malformed/incompatible controls.
+- Keep synthetic injected-source tests separate from measurements on official observations.
+- Record failed products and exclusions with reasons; never silently drop inconvenient observations.
+- Predeclare numerical tolerances using instrument/archive documentation or a qualified reviewer. Do not invent thresholds after seeing results.
+- Preserve original FITS products unchanged; derive cutouts and analysis products as separate, checksummed outputs.
+- Record uncertainty, selection effects, background treatment, masks and display stretch separately from quantitative measurements.
+- A successful validator exit code is structural evidence only unless the report explicitly includes the independent quantitative comparisons above.
+
+### Sign-off and status vocabulary
+
+Use only these states: `NOT_STARTED`, `IN_PROGRESS`, `PASS`, `FAIL`, `BLOCKED`, and `NOT_APPLICABLE`. A detector/release cell is `PASS` only when its required evidence and reviewer sign-off are attached. Overall scientific validation remains `IN_PROGRESS` until every claimed coverage cell is reviewed. Use `NOT_PERFORMED` for calibration claims that have not been tested; do not convert missing evidence into a pass.
+
+See [Scientific Validation Report Template](SCIENTIFIC_VALIDATION_REPORT_TEMPLATE.md) for a reusable campaign record.
