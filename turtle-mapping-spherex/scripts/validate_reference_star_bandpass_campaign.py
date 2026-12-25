@@ -47,6 +47,42 @@ def _select_response(curves: dict, band: int, target_center_um: float):
     return best
 
 
+def _select_response_across_bands(curves_by_band: dict[int, dict], target_center_um: float):
+    """Choose the nearest official channel across all six wavelength bands.
+
+    Detector IDs are not a safe proxy for the SPHEREx wavelength band. The
+    measured CWAVE and the official response curves determine the band.
+    """
+    candidates = []
+    spacings = {}
+    for band, curves in curves_by_band.items():
+        centers = []
+        for subchannel, (wave, response, member) in curves.items():
+            denominator = float(np.trapezoid(response, wave))
+            if denominator <= 0:
+                continue
+            center = float(np.trapezoid(wave * response, wave) / denominator)
+            centers.append((center, subchannel, wave, response, member))
+        if not centers:
+            continue
+        ordered = np.sort(np.asarray([item[0] for item in centers], dtype=float))
+        spacing = float(np.median(np.diff(ordered))) if ordered.size > 1 else 0.0
+        spacings[band] = spacing
+        for center, subchannel, wave, response, member in centers:
+            candidates.append((abs(center - target_center_um), band, subchannel, wave, response, member, center))
+    if not candidates:
+        raise ValueError("No official 68-subchannel middle-pixel responses found across Bands 1-6.")
+    candidates.sort(key=lambda item: item[0])
+    best = candidates[0]
+    spacing = spacings[best[1]]
+    if spacing > 0 and best[0] > spacing * 0.75:
+        raise ValueError(
+            f"Measured CWAVE {target_center_um:.6f} um is not close to any Band 1-6 "
+            "fiducial channel center; check detector/channel mapping and wavelength metadata."
+        )
+    return best[1:]
+
+
 def build_report(campaign: dict, reference_csv: Path, response_tar: Path, *,
                  expected_target: str, expected_ra: float, expected_dec: float,
                  max_separation_arcsec: float = 2.0) -> dict:
@@ -67,7 +103,10 @@ def build_report(campaign: dict, reference_csv: Path, response_tar: Path, *,
 
     sed_wave, sed_flux = load_reference_spectrum(reference_csv)
     cache = {}
-    curves_by_band = {}
+    curves_by_band = {
+        band: load_response_curves(response_tar, band=band, resolution=68, response_kind="Cent")
+        for band in range(1, 7)
+    }
     comparisons = []
     failures = []
     for sample in campaign.get("products", []):
@@ -87,15 +126,10 @@ def build_report(campaign: dict, reference_csv: Path, response_tar: Path, *,
             measured_jy = float(measured_ujy) * 1e-6
             if not np.isfinite(center) or center <= 0 or not np.isfinite(measured_jy) or measured_jy <= 0:
                 raise ValueError("Measured wavelength/flux is not finite and positive.")
-            band = int(detector[1])
-            key = (band, round(center, 5))
-            if band not in curves_by_band:
-                curves_by_band[band] = load_response_curves(
-                    response_tar, band=band, resolution=68, response_kind="Cent"
-                )
+            key = round(center, 5)
             if key not in cache:
-                cache[key] = _select_response(curves_by_band[band], band, center)
-            _, subchannel, response_wave, response, response_file, native_center = cache[key]
+                cache[key] = _select_response_across_bands(curves_by_band, center)
+            band, subchannel, response_wave, response, response_file, native_center = cache[key]
             integrated = integrate_bandpass_fnu(
                 sed_wave, sed_flux, response_wave, response,
                 target_center_um=center,
