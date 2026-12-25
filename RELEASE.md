@@ -4,7 +4,7 @@ This document defines the project-owner release procedure for SPHEREx Sky Detect
 
 ## Versioning
 
-- Use semantic version tags: `vMAJOR.MINOR.PATCH` (for example, `v1.0.1`).
+- Use semantic version tags: `vMAJOR.MINOR.PATCH` (for example, `v1.1.0`).
 - Keep release notes in [CHANGELOG.md](CHANGELOG.md) and summarize user-visible changes, fixes, known limitations and migration notes.
 - Do not overwrite or move an already published version tag. Publish a new patch/minor/major version instead.
 - Keep the repository version, README setup instructions, release notes and container metadata consistent.
@@ -15,7 +15,7 @@ This document defines the project-owner release procedure for SPHEREx Sky Detect
 - [ ] Review all merged pull requests and confirm no unintended files, secrets, local data or generated artifacts are included.
 - [ ] Confirm required CI checks pass on the exact release commit: backend tests/security scan, browser E2E, Compose validation, ClamAV integration, backup/restore, CodeQL, secret scan and supply-chain inventory.
 - [ ] Review dependency-audit and Trivy/SBOM reports; document accepted advisories rather than silently ignoring them.
-- [ ] Run the documented installation path and a production-style container startup smoke test.
+- [ ] Run the documented installation path and a production-style container startup smoke test in an isolated local/CI environment. This is not a public deployment.
 - [ ] Review the scientific validation status and include its current limitations in the release notes. Software CI is not scientific certification.
 - [ ] Review the security posture. Do not claim independent penetration testing or certification unless a dated independent report exists.
 - [ ] Verify README links, screenshot assets, licence, NOTICE, dependency register and release documentation.
@@ -40,13 +40,21 @@ This document defines the project-owner release procedure for SPHEREx Sky Detect
 
 ## Container publication
 
-The current `.github/workflows/publish-container.yml` runs on version tags matching `v*` and publishes `ghcr.io/soiluluil/spherex-sky-detective:latest`. It does not currently create a matching semver container tag. After a release, verify the package page, digest, architecture and pullability before documenting the image as available. Do not infer a versioned image tag from the Git tag.
+The `.github/workflows/publish-container.yml` workflow runs only for tags matching `vMAJOR.MINOR.PATCH`. It validates the tag before building and publishes the following GHCR tags from the same image digest:
+
+- `ghcr.io/soiluluil/spherex-sky-detective:MAJOR.MINOR.PATCH`
+- `ghcr.io/soiluluil/spherex-sky-detective:MAJOR.MINOR`
+- `ghcr.io/soiluluil/spherex-sky-detective:MAJOR`
+- `ghcr.io/soiluluil/spherex-sky-detective:latest`
+
+The workflow builds and publishes an image only; it does not deploy the application or create a public demo. After a future intentional release, verify the package page, all expected tags, shared digest, architecture and pullability before documenting the image as available. A Git tag alone is not proof that publication succeeded.
 
 ## Post-release verification
 
 - [ ] Open the GitHub Release page and verify tag, commit, notes and assets.
-- [ ] Pull and start the published container using the documented configuration.
-- [ ] Run health, authentication, archive sample and upload/scanner smoke checks in the intended deployment environment.
+- [ ] Verify the semver, minor, major and latest package tags all resolve to the expected image digest.
+- [ ] Pull and start the published container in an isolated test environment using the documented configuration.
+- [ ] Run health, authentication, archive sample and upload/scanner smoke checks in that test environment.
 - [ ] Verify backup creation and perform a restore drill according to the operations runbook.
 - [ ] Record the workflow run URLs, image digest, test time and known issues.
 - [ ] If a release regression is found, publish a new corrected version; do not rewrite a public release tag.
@@ -54,7 +62,9 @@ The current `.github/workflows/publish-container.yml` runs on version tags match
 ## Current release baseline
 
 - Published GitHub release: `v1.0.0` (2026-12-19).
-- Changelog coverage: initial `1.0.0` entry added in this documentation update.
-- Public demo: not yet deployed; intentionally deferred.
+- Changelog coverage: initial `1.0.0` entry.
+- Public demo: not deployed; intentionally deferred.
+- Production deployment: intentionally out of scope for the current repository-only project.
 - Scientific validation: the live DR1 campaign is `PASS_WITH_REVIEW_FLAGS`; independent scientific validation remains outstanding.
 - Independent penetration test: not performed.
+- Container publication: the workflow is configured for future semantic-version tags; do not claim a new image exists until its workflow and digest have been verified.
