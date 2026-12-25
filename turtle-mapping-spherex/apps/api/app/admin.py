@@ -620,15 +620,40 @@ async def mfa_setup(request:Request):
 @router.post("/mfa/enable")
 async def mfa_enable(request:Request):
     _same_origin(request)
-    actor=_require(request); payload=await request.json(); code=str(payload.get("code",""))
+    actor=_require(request)
+    payload=await request.json()
+    code=str(payload.get("code",""))
+    remote=request.client.host if request.client else "unknown"
+    attempt_key=f"mfa-enroll|{actor['email'].lower()}|{remote}"
+    now=datetime.now(timezone.utc)
+    with _connect() as db:
+        attempt=db.execute("SELECT * FROM auth_attempts WHERE identity=?",(attempt_key,)).fetchone()
+        if attempt and datetime.fromisoformat(attempt["window_started"]) > now-timedelta(minutes=15) and attempt["failures"] >= 8:
+            raise HTTPException(429,"Too many MFA verification attempts. Try again in 15 minutes.")
+        if not attempt or datetime.fromisoformat(attempt["window_started"]) <= now-timedelta(minutes=15):
+            db.execute("INSERT OR REPLACE INTO auth_attempts(identity,failures,window_started) VALUES(?,?,?)",(attempt_key,0,_now()))
+
     if actor["role"]=="superadmin":
         secret=_setting("superadmin_totp_pending")
-        if not _totp_ok(secret,code):raise HTTPException(422,"Authenticator code did not verify.")
-        _setting("superadmin_totp_secret",secret); _setting("superadmin_totp_pending","")
+        valid=_totp_ok(secret,code)
+        if valid:
+            _setting("superadmin_totp_secret",secret)
+            _setting("superadmin_totp_pending","")
     else:
-        with _connect() as db:row=db.execute("SELECT totp_pending FROM admins WHERE email=?",(actor["email"],)).fetchone()
-        if not row or not _totp_ok(row["totp_pending"],code):raise HTTPException(422,"Authenticator code did not verify.")
-        with _connect() as db:db.execute("UPDATE admins SET totp_secret=totp_pending,totp_pending=NULL WHERE email=?",(actor["email"],))
+        with _connect() as db:
+            row=db.execute("SELECT totp_pending FROM admins WHERE email=?",(actor["email"],)).fetchone()
+        valid=bool(row and _totp_ok(row["totp_pending"],code))
+        if valid:
+            with _connect() as db:
+                db.execute("UPDATE admins SET totp_secret=totp_pending,totp_pending=NULL WHERE email=?",(actor["email"],))
+
+    if not valid:
+        with _connect() as db:
+            db.execute("UPDATE auth_attempts SET failures=failures+1 WHERE identity=?",(attempt_key,))
+        _audit(actor["email"],"mfa_enrollment_failed",actor["email"],"failed")
+        raise HTTPException(422,"Authenticator code did not verify.")
+    with _connect() as db:
+        db.execute("DELETE FROM auth_attempts WHERE identity=?",(attempt_key,))
     _audit(actor["email"],"mfa_enabled",actor["email"])
     return {"enabled":True}
 
