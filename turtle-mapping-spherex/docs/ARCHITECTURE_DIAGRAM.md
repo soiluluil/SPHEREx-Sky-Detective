@@ -14,7 +14,7 @@ flowchart TD
     Q --> W[Science Worker]
     W --> FITS[FITS processing<br/>WCS / Difference / Stack / Spectrum / Detection]
     API --> STORE[Private file storage]
-    STORE --> S3[(Optional MinIO / S3)]
+    STORE --> S3[(Optional RustFS / S3)]
     API --> AUTH[Admin auth / TOTP / Optional OIDC]
     API --> SCAN[ClamAV upload scanning]
     API --> REPORT[CSV / FITS / PDF outputs]
