@@ -249,6 +249,7 @@ def test_security_headers_restrict_forms_inline_style_attributes_and_caching():
     assert "style-src 'self' https://fonts.googleapis.com" in csp
     assert "'unsafe-inline'" not in csp.split("style-src ", 1)[1].split(";", 1)[0]
     assert page.headers["cross-origin-opener-policy"] == "same-origin"
+    assert page.headers["cross-origin-embedder-policy"] == "credentialless"
     assert page.headers["cross-origin-resource-policy"] == "same-origin"
     assert page.headers["cache-control"] == "no-store"
 
