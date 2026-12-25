@@ -24,19 +24,12 @@ The universe emits light across many wavelengths, and infrared observations reve
 
 **SPHEREx Sky Detective** brings these activities together in one browser-based investigation environment. The project combines public archive access, scientific image visualisation, catalogue lookups and experimental analysis tools in a single workflow. Its goal is to make public SPHEREx observations easier to explore, inspect and analyse while supporting transparent, reproducible investigation and clearly distinguishing an interesting candidate from a scientifically validated result.
 
-<table>
-  <tr>
-    <td width="76" align="left" valign="middle">
-      <img src="docs/assets/sohil-profile-circle.png" width="64" height="64" alt="Sohil profile photo">
-    </td>
-    <td align="left" valign="middle">
-      <strong>Created &amp; Maintained by Sohil</strong><br>
-      <sub>Founder &amp; Independent Developer · Turtle Mapping / SPHEREx Sky Detective</sub><br>
-      <sub><a href="https://github.com/soiluluil">GitHub</a> · <a href="mailto:33102soil@gmail.com">Email</a> · <a href="https://github.com/soiluluil/SPHEREx-Sky-Detective">Repository</a></sub>
-    </td>
-  </tr>
-</table>
-
+<p align="left">
+  <img src="docs/assets/sohil-profile-circle.png" width="60" height="60" alt="Sohil profile photo" align="left" hspace="12">
+  <strong>Created &amp; Maintained by Sohil</strong><br>
+  <sub>Founder &amp; Independent Developer · Turtle Mapping / SPHEREx Sky Detective</sub><br>
+  <sub><a href="https://github.com/soiluluil">GitHub</a> · <a href="mailto:33102soil@gmail.com">Email</a> · <a href="https://github.com/soiluluil/SPHEREx-Sky-Detective">Repository</a></sub>
+</p>
 
 ## From Concept to Open Source Journey
 
