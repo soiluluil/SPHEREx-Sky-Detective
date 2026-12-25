@@ -6,7 +6,6 @@ import os
 import hashlib
 import importlib.metadata
 import platform
-import subprocess
 import sqlite3
 import uuid
 import csv
@@ -77,10 +76,7 @@ def _analysis_manifest(job_id, kind, frames, params, outputs):
     """Build immutable provenance metadata for a completed interactive job."""
     def digest(data):
         return hashlib.sha256(data).hexdigest()
-    try:
-        commit = os.getenv("GITHUB_SHA") or subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True, cwd=Path(__file__).resolve().parents[3]).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        commit = None
+    commit = os.getenv("GITHUB_SHA") or os.getenv("SOURCE_VERSION") or os.getenv("GIT_COMMIT")
     versions = {}
     for package in ("astropy", "numpy", "scipy", "Pillow"):
         try: versions[package] = importlib.metadata.version(package)
