@@ -8,7 +8,7 @@ from pathlib import Path
 def put_file(local_path: Path, key: str) -> str:
     """Store a file without silently creating buckets or masking permission errors.
 
-    Bucket provisioning belongs to deployment setup (for example, minio-init in
+    Bucket provisioning belongs to deployment setup (for example, object-store-init in
     Compose). Upload failures should surface to the caller instead of being
     converted into an attempted bucket-creation operation.
     """
@@ -40,6 +40,7 @@ def delete_file(reference: str) -> None:
         return
 
     import boto3
+    from botocore.config import Config
 
     _, rest = reference.split("s3://", 1)
     bucket, key = rest.split("/", 1)
@@ -49,6 +50,7 @@ def delete_file(reference: str) -> None:
         aws_access_key_id=os.getenv("S3_ACCESS_KEY"),
         aws_secret_access_key=os.getenv("S3_SECRET_KEY"),
         region_name=os.getenv("S3_REGION", "us-east-1"),
+        config=Config(s3={"addressing_style": "path"}),
     )
     client.delete_object(Bucket=bucket, Key=key)
 
@@ -56,6 +58,7 @@ def delete_file(reference: str) -> None:
 def read_file(reference: str) -> bytes:
     if reference.startswith("s3://"):
         import boto3
+        from botocore.config import Config
 
         _, rest = reference.split("s3://", 1)
         bucket, key = rest.split("/", 1)
@@ -65,6 +68,7 @@ def read_file(reference: str) -> bytes:
             aws_access_key_id=os.getenv("S3_ACCESS_KEY"),
             aws_secret_access_key=os.getenv("S3_SECRET_KEY"),
             region_name=os.getenv("S3_REGION", "us-east-1"),
+            config=Config(s3={"addressing_style": "path"}),
         )
         return client.get_object(Bucket=bucket, Key=key)["Body"].read()
     return Path(reference).read_bytes()
