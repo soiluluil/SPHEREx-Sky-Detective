@@ -121,13 +121,23 @@ def build_report(campaign: dict, reference_csv: Path, response_tar: Path, *,
         if sample.get("source_fit_status") != "MEASURED":
             continue
         detector = str(sample.get("detector", ""))
+        archive_id = sample.get("archive_id")
         if len(detector) != 2 or detector[0] != "D" or detector[1] not in "123456":
+            failures.append({
+                "detector": detector, "archive_id": archive_id,
+                "error": "ValueError: measured source fit has an invalid detector identifier.",
+            })
             continue
         wavelength = (sample.get("wavelength") or {}).get("center_um")
         photometry = sample.get("photometry") or {}
         measured_ujy = photometry.get("flux_ujy")
         uncertainty_ujy = photometry.get("uncertainty_ujy")
         if wavelength is None or measured_ujy is None:
+            missing = "wavelength center" if wavelength is None else "measured flux"
+            failures.append({
+                "detector": detector, "archive_id": archive_id,
+                "error": f"ValueError: measured source fit is missing {missing}.",
+            })
             continue
         try:
             center = float(wavelength)
