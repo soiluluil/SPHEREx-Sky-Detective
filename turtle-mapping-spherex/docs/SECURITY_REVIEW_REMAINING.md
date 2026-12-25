@@ -29,3 +29,34 @@
 ## Release gate
 
 Do not state that the application passed a penetration test or independent security audit until a qualified third party has tested the deployed environment and supplied a report. Automated scanners and this self-assessment are supporting evidence only.
+
+
+## External review execution package
+
+The controls listed above are implementation claims and repository evidence, not a third-party verdict. Before requesting an assessment, prepare an isolated staging deployment and a reviewer-safe evidence bundle using [Independent Security Review Package](INDEPENDENT_SECURITY_REVIEW_PACKAGE.md).
+
+Minimum review deliverables:
+
+- Written authorization, scope, test window, staging URLs and emergency contact.
+- Exact Git commit, container image digest, deployment configuration class and test account roles (never share production secrets).
+- Test plan and tool/version inventory, including manual authorization and business-logic testing.
+- Findings with severity, affected component, reproducible steps, impact, evidence and recommended remediation.
+- Retest results tied to remediation commits and a final signed report.
+- Explicit exclusions and residual risks.
+
+Do not run destructive, high-volume or intrusive tests against public NASA/IRSA services or any third-party endpoint. Test application-controlled staging surfaces and use mocks/fixtures for upstream services unless the service owner has explicitly authorized testing.
+
+### Evidence register
+
+| Review item | Status | Evidence / owner |
+|---|---|---|
+| Repository self-assessment and threat model | Available; not independent | This document and SECURITY_THREAT_MODEL.md |
+| Automated CodeQL / secret scan / dependency audit | Main-branch CI runs passed; not a penetration test | Link exact run IDs from README |
+| Production authentication and session configuration | Pending deployment evidence | Operator to attach sanitized configuration evidence |
+| Admin role/IDOR negative test matrix | Pending full test evidence | Independent reviewer |
+| FITS parser/upload fuzzing and scanner fail-closed behavior | Pending staging evidence | Independent reviewer |
+| SSRF, proxy and DNS-rebinding assessment | Pending staging evidence | Independent reviewer |
+| Container/SBOM/image-digest review | Pending | Reviewer and release engineer |
+| Independent penetration test and retest | Not performed | Qualified third party |
+
+The release gate remains closed until a qualified independent reviewer has tested the agreed deployed scope and issued a report. Do not describe the product as independently audited or penetration-tested before then.
