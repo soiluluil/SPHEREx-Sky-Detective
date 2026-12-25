@@ -25,6 +25,10 @@ jobs:
     name: Retrieve and render the official IRSA tutorial sample
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Exercise the documented cloud mirror in CI so fallback connectivity is verified,
+      # while normal deployments still prefer IRSA IBE and fall back to S3 on errors.
+      SPHEREX_FORCE_CLOUD_MIRROR: "true"
     defaults:
       run:
         working-directory: turtle-mapping-spherex/apps/api
