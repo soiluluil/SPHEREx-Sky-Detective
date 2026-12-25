@@ -1,9 +1,34 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app import main
 
 
 client = TestClient(main.app)
+
+
+def test_spherex_cloud_mirror_maps_official_ibe_path_to_public_s3_key():
+    source = (
+        "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/level2/"
+        "2025W19_1B/l2b-v27-2026-197/2/"
+        "level2_2025W19_1B_0166_1D2_spx_l2b-v27-2026-197.fits"
+    )
+    assert main._spherex_cloud_object_url(source) == (
+        "https://nasa-irsa-spherex.s3.us-east-1.amazonaws.com/dr1/level2/"
+        "2025W19_1B/l2b-v27-2026-197/2/"
+        "level2_2025W19_1B_0166_1D2_spx_l2b-v27-2026-197.fits"
+    )
+
+
+@pytest.mark.parametrize("source", [
+    "http://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/file.fits",
+    "https://example.com/ibe/data/spherex/dr1/file.fits",
+    "https://irsa.ipac.caltech.edu/ibe/data/spherex/../../secrets.txt",
+    "https://irsa.ipac.caltech.edu/ibe/data/spherex/other-release/file.fits",
+])
+def test_spherex_cloud_mirror_rejects_untrusted_or_unsafe_paths(source):
+    with pytest.raises(ValueError):
+        main._spherex_cloud_object_url(source)
 
 
 def test_home_and_admin_pages_include_new_workbench_features():
