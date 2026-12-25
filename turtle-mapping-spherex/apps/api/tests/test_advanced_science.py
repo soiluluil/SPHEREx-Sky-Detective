@@ -93,4 +93,38 @@ class ScienceProductTests(unittest.TestCase):
         self.assertGreater(result["candidates"][0]["motion_arcsec_per_day"],0)
 
 
+    def test_null_difference_control_has_near_zero_residual(self):
+        result=difference(fixture_fits(),fixture_fits(),self.meta_a,self.meta_b)
+        with fits.open(io.BytesIO(result["fits_bytes"])) as output:
+            residual=np.asarray(output[0].data,dtype=float)
+            self.assertLess(float(np.nanmax(np.abs(residual))),1e-5)
+            self.assertEqual(output[0].header["DIFFMETH"],"WCS bilinear; median background")
+
+    def test_injected_source_detection_recovers_known_sky_position(self):
+        from astropy.coordinates import SkyCoord
+        from astropy import units as u
+        payload=fixture_fits()
+        detection=detect_sources(payload,self.meta_a,threshold_sigma=5)
+        self.assertTrue(detection["detections"])
+        expected_wcs=WCS(fits.getheader(io.BytesIO(payload),0))
+        expected_ra,expected_dec=expected_wcs.pixel_to_world_values(16.0,16.0)
+        measured=detection["detections"][0]
+        separation=SkyCoord(expected_ra*u.deg,expected_dec*u.deg).separation(
+            SkyCoord(measured["ra"]*u.deg,measured["dec"]*u.deg)
+        ).arcsec
+        self.assertLessEqual(float(separation),1.0)
+        self.assertGreaterEqual(measured["snr"],5.0)
+
+    def test_linear_tracklet_recovers_injected_motion_rate(self):
+        detections=[]
+        for day,ra in enumerate((180.0,180.001,180.002),1):
+            detections.append({"time":f"2026-01-0{day}T00:00:00Z","detector":"D1","wavelength_min_um":.8,"wavelength_max_um":1.8,
+                "detections":[{"ra":ra,"dec":20.0,"snr":8.0}]})
+        result=tracklets(detections,match_arcsec=10)
+        self.assertEqual(len(result["candidates"]),1)
+        expected=0.001*3600*np.cos(np.deg2rad(20.0))
+        self.assertAlmostEqual(result["candidates"][0]["motion_arcsec_per_day"],expected,places=3)
+        self.assertLess(result["candidates"][0]["linear_fit_residual_arcsec_rms"],1e-6)
+
+
 if __name__=="__main__":unittest.main()
