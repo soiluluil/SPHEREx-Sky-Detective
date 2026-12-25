@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from astropy.io import fits
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from scripts.convert_calspec_to_fnu import convert_calspec
 
 
