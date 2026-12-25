@@ -221,3 +221,32 @@ jobs:
           assert restored == b"minio-backup-restore-ok"
           print("PostgreSQL, SQLite, uploads, and S3-compatible objects restored successfully.")
           PY
+
+  compose-config:
+    name: Validate local, object-storage, and production Compose configurations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate Compose configurations
+        working-directory: turtle-mapping-spherex
+        run: |
+          cat > .env <<'EOF'
+          POSTGRES_PASSWORD=ci-postgres-password
+          REDIS_PASSWORD=ci-redis-password
+          SESSION_SIGNING_KEY=ci-session-signing-key-0123456789abcdef0123456789abcdef
+          PUBLIC_DOMAIN=example.test
+          OIDC_DISCOVERY_URL=https://identity.example.test/.well-known/openid-configuration
+          OIDC_CLIENT_ID=ci-client
+          OIDC_CLIENT_SECRET=ci-client-secret
+          OIDC_REDIRECT_URI=https://example.test/auth/callback
+          OIDC_SUPERADMIN_EMAIL=admin@example.test
+          RUSTFS_ACCESS_KEY=ci-rustfs-user
+          RUSTFS_SECRET_KEY=ci-rustfs-password-123456
+          MINIO_ROOT_USER=ci-rustfs-user
+          MINIO_ROOT_PASSWORD=ci-rustfs-password-123456
+          S3_BUCKET=turtle-private
+          EOF
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.object-storage.yml --profile object-storage config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.object-storage.yml -f docker-compose.production.yml --profile object-storage config --quiet
