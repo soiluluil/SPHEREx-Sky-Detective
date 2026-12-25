@@ -46,6 +46,28 @@ python scripts/convert_calspec_to_fnu.py \
 
 The converter reads the FITS table's declared units, converts F_lambda to Jy with Astropy's spectral-density equivalency, records source/output SHA-256 and header provenance, and refuses to extrapolate when the spectrum does not cover the requested interval. A successful conversion only prepares an SED; it does not prove the chosen standard matches the SPHEREx observation, is non-variable for the epoch, or has adequate quality across every channel. Inspect the CALSPEC FITS header/pedigree and the official SPHEREx calibrator mapping first. Do not splice observed and model segments without documenting their boundary and provenance.
 
+## Primary reference-star campaign: GD153
+
+The current SPHEREx Explanatory Supplement (SSDC-DP-017 v2.1, Table 26) identifies GD153 as one of the three primary HST calibrators. STScI lists the current CALSPEC model file as `gd153_mod_012.fits`; its model SED is distinct from the observed `gd153_stiswfcnic_004.fits` spectrum. The model is the starting point for the SPHEREx 0.75–5.0 μm comparison, subject to checking the FITS header pedigree and coverage.
+
+- GD153 ICRS position from STScI: RA 194.259675°, Dec +22.031286°.
+- CALSPEC file: [gd153_mod_012.fits in the current STScI CALSPEC directory](https://archive.stsci.edu/hlsps/reference-atlases/cdbs/current_calspec/gd153_mod_012.fits).
+- The live campaign workflow [GD153 CALSPEC reference-star validation](../../.github/workflows/science-reference-star-validation.yml) downloads the official model and IRSA spectral-response tar, queries real DR1 observations at the GD153 coordinates, and records per-detector fit residuals and bandpass-integrated comparisons.
+- The workflow verifies the campaign target name and coordinates before accepting the reference SED. A failed/no-data campaign remains failed/incomplete; it must not silently fall back to the earlier 2MASS target.
+
+Run the conversion locally after downloading the official model:
+
+```bash
+curl -fL https://archive.stsci.edu/hlsps/reference-atlases/cdbs/current_calspec/gd153_mod_012.fits \
+  -o artifacts/gd153_mod_012.fits
+python scripts/convert_calspec_to_fnu.py \
+  --input-fits artifacts/gd153_mod_012.fits \
+  --output-csv artifacts/gd153-reference-fnu.csv \
+  --min-um 0.75 --max-um 5.0
+```
+
+This selects a real SPHEREx primary calibrator and prepares the reference SED; it does not itself prove that DR1 observations are available in all detectors or that the measured fluxes pass calibration acceptance. The model's pedigree, spectral coverage and applicable channel mapping must be retained with the campaign artifact.
+
 ## Bandpass-integrated photometry diagnostic
 
 The repository includes `scripts/validate_bandpass_photometry.py`, which integrates a supplied high-resolution reference F_nu spectrum through an official IRSA SPHEREx fiducial transmission curve:
