@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -100,6 +101,7 @@ def main() -> int:
             wavelength_extensions = sorted(WAVELENGTH_EXTENSIONS.intersection(hdu_names))
             fits_check = {
                 "status": "PASS" if frame.get("fits_checksum_sha256") and frame.get("fits_size_bytes") and frame.get("image_shape") and frame.get("has_celestial_wcs") else "FAIL",
+                "retrieval_source": frame.get("retrieval_source"),
                 "sha256": frame.get("fits_checksum_sha256"),
                 "size_bytes": frame.get("fits_size_bytes"),
                 "hdu_names": hdu_names,
@@ -117,6 +119,8 @@ def main() -> int:
                 "science_warning": frame.get("science_warning"),
             }
             report["checks"]["fits_retrieval_and_metadata"] = fits_check
+            if os.getenv("SPHEREX_FORCE_CLOUD_MIRROR", "false").lower() in {"1", "true", "yes"} and fits_check["retrieval_source"] != "aws_s3_mirror":
+                raise RuntimeError("The live workflow was configured to verify the AWS cloud mirror but another retrieval source was used.")
             if fits_check["status"] != "PASS":
                 raise RuntimeError("FITS metadata is missing checksum, byte count, image dimensions, or celestial WCS.")
             offset = fits_check["wcs_center_offset_arcsec"]

@@ -9,6 +9,7 @@ import re
 import asyncio
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
 import httpx
@@ -98,6 +99,43 @@ class CrossmatchRequest(BaseModel):
     tolerance_arcsec: float = Field(default=2.0, gt=0, le=30)
 
 
+def _spherex_cloud_object_url(source_url: str) -> str:
+    """Map an allow-listed IRSA IBE SPHEREx URL to its official public S3 mirror."""
+    parts = urlsplit(source_url)
+    prefix = "/ibe/data/spherex/"
+    if parts.scheme != "https" or parts.hostname != "irsa.ipac.caltech.edu" or not parts.path.startswith(prefix):
+        raise ValueError("Archive URL is outside the allow-listed IRSA SPHEREx data service.")
+    key = parts.path[len(prefix):]
+    segments = key.split("/")
+    if not key or any(segment in {"", ".", ".."} for segment in segments):
+        raise ValueError("Archive URL does not contain a safe SPHEREx object key.")
+    if segments[0] not in {"dr1", "qr3", "qr2"}:
+        raise ValueError("Only documented SPHEREx release paths can use the cloud mirror.")
+    return "https://nasa-irsa-spherex.s3.us-east-1.amazonaws.com/" + quote(key, safe="/")
+
+
+async def _download_spherex_cloud_product(client: httpx.AsyncClient, source_url: str) -> bytes:
+    """Download a bounded full FITS product from IRSA's documented anonymous S3 mirror."""
+    cloud_url = _spherex_cloud_object_url(source_url)
+    max_bytes = 100 * 1024 * 1024
+    async with client.stream("GET", cloud_url, timeout=httpx.Timeout(210, connect=20)) as response:
+        response.raise_for_status()
+        content_length = int(response.headers.get("content-length", "0") or 0)
+        if content_length > max_bytes:
+            raise ValueError("Cloud FITS product exceeds the 100 MiB safety limit.")
+        chunks = []
+        total = 0
+        async for chunk in response.aiter_bytes():
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError("Cloud FITS product exceeded the 100 MiB streaming safety limit.")
+            chunks.append(chunk)
+    payload = b"".join(chunks)
+    if not payload.startswith((b"SIMPLE", b"XTENSION")):
+        raise ValueError("Cloud mirror response was not a FITS product.")
+    return payload
+
+
 async def _selected_sources(payload: CutoutRequest, ids: list[str]):
     inventory = REQUESTS.get(payload.request_id)
     if inventory is None:
@@ -107,35 +145,51 @@ async def _selected_sources(payload: CutoutRequest, ids: list[str]):
     if len(set(ids)) != len(ids): raise HTTPException(422, "Select each observation at most once.")
     if any(key not in inventory for key in ids): raise HTTPException(403, "One or more observations do not belong to this search result.")
     sources=[]
-    # Bound each upstream attempt so all retries finish within the live validator's
-    # end-to-end request budget. A long per-attempt timeout multiplied by retries
-    # previously caused the outer validation request to expire before retries ended.
-    async with httpx.AsyncClient(timeout=httpx.Timeout(90, connect=20), follow_redirects=False, headers={"User-Agent": "TurtleMapping-SPHEREx/0.1"}) as client:
+    # Keep the on-prem retry budget bounded, then fail over to IRSA's documented
+    # anonymous AWS S3 mirror if the IBE cutout service cannot be reached.
+    async with httpx.AsyncClient(timeout=httpx.Timeout(45, connect=10), follow_redirects=False, headers={"User-Agent": "TurtleMapping-SPHEREx/0.1"}) as client:
+        force_cloud = os.getenv("SPHEREX_FORCE_CLOUD_MIRROR", "false").lower() in {"1", "true", "yes"}
         for key in ids:
             item=inventory[key]
             try:
+                retrieval_source="uploaded_dataset"
                 if item.get("upload_id"):
                     record=public_dataset(item["upload_id"])
                     if not record: raise ValueError("This uploaded product is no longer public.")
                     payload_bytes=read_file(record["stored_path"])
                     payload_bytes=make_cutout_fits(payload_bytes,payload.ra,payload.dec,payload.radius)
+                elif force_cloud:
+                    full_product=await _download_spherex_cloud_product(client,item["source_url"])
+                    payload_bytes=await asyncio.to_thread(make_cutout_fits,full_product,payload.ra,payload.dec,payload.radius)
+                    retrieval_source="aws_s3_mirror"
                 else:
-                    response=None
-                    for attempt in range(4):
+                    try:
+                        response=None
+                        for attempt in range(4):
+                            try:
+                                response=await client.get(cutout_url(item["source_url"],payload.ra,payload.dec,payload.radius))
+                                if response.status_code not in {429,500,502,503,504} or attempt==3:break
+                            except httpx.HTTPError:
+                                if attempt==3:raise
+                            await asyncio.sleep(.5*(2**attempt))
+                        response.raise_for_status()
+                        payload_bytes=response.content
+                        retrieval_source="irsa_ibe"
+                    except httpx.HTTPError as irsa_error:
                         try:
-                            response=await client.get(cutout_url(item["source_url"],payload.ra,payload.dec,payload.radius))
-                            if response.status_code not in {429,500,502,503,504} or attempt==3:break
-                        except httpx.HTTPError:
-                            if attempt==3:raise
-                        # Four bounded attempts (90s each) plus backoff stay below
-                        # the validator's 420s outer request timeout.
-                        await asyncio.sleep(.5*(2**attempt))
-                    response.raise_for_status(); payload_bytes=response.content
+                            full_product=await _download_spherex_cloud_product(client,item["source_url"])
+                            payload_bytes=await asyncio.to_thread(make_cutout_fits,full_product,payload.ra,payload.dec,payload.radius)
+                            retrieval_source="aws_s3_mirror"
+                        except Exception as cloud_error:
+                            raise ValueError(
+                                f"IRSA IBE failed ({type(irsa_error).__name__}); "
+                                f"AWS cloud mirror fallback failed ({type(cloud_error).__name__}: {str(cloud_error)[:100]})."
+                            ) from cloud_error
                 if len(payload_bytes)>30*1024*1024 or not payload_bytes.startswith((b"SIMPLE",b"XTENSION")):
                     raise ValueError("Archive response was not a bounded FITS cutout.")
-                sources.append({"bytes":payload_bytes,"metadata":item})
+                sources.append({"bytes":payload_bytes,"metadata":item,"retrieval_source":retrieval_source})
             except (httpx.HTTPError, ValueError) as exc:
-                detail = f"{type(exc).__name__}: {str(exc)[:160]}"
+                detail = f"{type(exc).__name__}: {str(exc)[:200]}"
                 raise HTTPException(502, f"Could not retrieve {item.get('archive_id')}: {detail}") from exc
     if sum(len(source["bytes"]) for source in sources)>64*1024*1024:
         raise HTTPException(413,"Combined FITS input exceeds the 64 MiB processing-job limit; select fewer or smaller cutouts.")
@@ -303,8 +357,8 @@ async def cutouts(payload: CutoutRequest,request:Request):
     for frame_id in payload.frame_ids:
         item=inventory[frame_id]
         try:
-            source=(await _selected_sources(payload,[frame_id]))[0]["bytes"]
-            frame=inspect_and_preview(source,{**item,"requested_ra_deg":payload.ra,"requested_dec_deg":payload.dec})
+            selected=(await _selected_sources(payload,[frame_id]))[0]
+            frame=inspect_and_preview(selected["bytes"],{**item,"requested_ra_deg":payload.ra,"requested_dec_deg":payload.dec,"retrieval_source":selected.get("retrieval_source")})
             if item.get("upload_id"):
                 frame["quality_status"]="administrator-approved upload; archive quality flags are not independently validated"
                 frame["science_warning"]="Uploaded FITS preview; calibration, provenance, and quality are not validated by NASA/IPAC."
