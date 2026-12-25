@@ -21,7 +21,7 @@ SPEC.loader.exec_module(MODULE)
 def test_reference_campaign_matches_gd153_and_integrates_official_curve(tmp_path):
     response_dir = tmp_path / "MiddlePixel" / "SubChannel68" / "Band1"
     response_dir.mkdir(parents=True)
-    response_file = response_dir / "FiducialSpec Band1 SubCh01 68 Cent.csv"
+    response_file = response_dir / "FiducialSpec_Band1_SubCh01_68_Cent.csv"
     response_file.write_text(
         "Wavelength um,NormTransmission\n0.95,0\n1.00,1\n1.05,0\n",
         encoding="utf-8",
