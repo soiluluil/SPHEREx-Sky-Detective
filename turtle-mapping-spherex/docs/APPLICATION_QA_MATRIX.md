@@ -29,7 +29,7 @@ The following tests/workflows were added on the current hardening branch. Their 
 | Area | New implementation | Acceptance evidence |
 |---|---|---|
 | CALSPEC reference SED and live standard campaign | `gd153_mod_012.fits` (primary SPHEREx HST calibrator) is converted to F_nu Jy; a live GD153 DR1 campaign selects the closest official 68-subchannel Cent response and records bandpass residuals | Converter/unit tests and `science-reference-star-validation.yml`; first real-data run and independent science review required |
-| Pillow ImageMath reachability | Source guard rejects ImageMath/_imagingmath/lambda_eval use under the API application | `test_pillow_imagemath_guard.py` |
+| Pillow advisory lifecycle | Source guard rejects ImageMath/_imagingmath/lambda_eval use; daily watcher checks official advisory plus a non-yanked PyPI release before opening an upgrade issue | `test_pillow_imagemath_guard.py`, `test_pillow_advisory_watcher.py`, `pillow-advisory-watch.yml` |
 | Authenticated object permission | A logged-in view-only administrator cannot edit or publish a known dataset ID | Regression in `test_admin_security_matrix.py`; not a full independent IDOR assessment |
 | Upload parser fuzzing | Atheris target covers FITS, raster and ZIP upload validators; 90-second PR fuzz and 15-minute weekly run; corpus/crash artifacts retained | New `upload-parser-fuzz.yml`; first scheduled/PR run and artifact review required |
 | Accessibility automation | Axe-core WCAG 2.1 A/AA scan added to the public workbench Playwright suite | Browser CI must pass with zero automated violations; human screen-reader/contrast/device review remains separate |
