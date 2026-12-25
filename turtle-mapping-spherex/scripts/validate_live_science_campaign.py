@@ -332,6 +332,51 @@ def _epsf_residual_metrics(data, valid, variance, wcs, x, y, psf):
         result["reduced_chi_square"] = float(
             np.sum(residual ** 2 * weights[good]) / dof
         )
+        standardized = residual / np.sqrt(variance[cy0:cy1, cx0:cx1][good])
+        result["standardized_residual_median_abs"] = float(
+            np.median(np.abs(standardized - np.median(standardized)))
+        )
+
+    # Preserve spatial structure instead of reducing the fit to one scalar.
+    residual_image = np.full(model.shape, np.nan, dtype=float)
+    residual_image[good] = residual
+    radius_image = np.hypot(xx - x, yy - y)
+    radial_profile = []
+    for lower, upper in ((0.0, 2.0), (2.0, 4.0), (4.0, 6.0), (6.0, 8.0), (8.0, 10.0)):
+        annulus = good & (radius_image >= lower) & (radius_image < upper)
+        samples = residual_image[annulus]
+        if samples.size:
+            radial_profile.append({
+                "radius_min_pixel": lower,
+                "radius_max_pixel": upper,
+                "pixels": int(samples.size),
+                "median_native_units": float(np.median(samples)),
+                "rms_native_units": float(np.sqrt(np.mean(samples ** 2))),
+            })
+    result["radial_residual_profile"] = radial_profile
+
+    quadrant_medians = {}
+    for label, selection in (
+        ("x_negative_y_negative", (xx < x) & (yy < y)),
+        ("x_negative_y_positive", (xx < x) & (yy >= y)),
+        ("x_positive_y_negative", (xx >= x) & (yy < y)),
+        ("x_positive_y_positive", (xx >= x) & (yy >= y)),
+    ):
+        samples = residual_image[good & selection]
+        if samples.size:
+            quadrant_medians[label] = float(np.median(samples))
+    result["quadrant_residual_medians_native_units"] = quadrant_medians
+
+    core = residual[good & (radius_image < 2.5)]
+    wings = residual[good & (radius_image >= 2.5)]
+    result["core_to_wing_residual_rms_ratio"] = (
+        float(np.sqrt(np.mean(core ** 2)) / np.sqrt(np.mean(wings ** 2)))
+        if core.size and wings.size and np.mean(wings ** 2) > 0 else None
+    )
+    result["interpretation"] = (
+        "Spatial residual diagnostics support triage only; radial/quadrant structure "
+        "does not identify a unique cause or establish PSF calibration."
+    )
     return result
 
 
