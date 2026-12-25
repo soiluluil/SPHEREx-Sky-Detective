@@ -1,0 +1,60 @@
+# Scientific validation protocol
+
+This protocol is the acceptance framework for validating the workbench against official SPHEREx products. A passing software test does not establish scientific correctness.
+
+## 1. Live retrieval and rendering
+
+Start the API with outbound HTTPS access to IRSA, then run:
+
+```bash
+cd turtle-mapping-spherex
+python scripts/validate_live_sample.py --base-url http://127.0.0.1:8000
+```
+
+For a deployed environment, use its HTTPS base URL. The script saves a timestamped JSON report under `artifacts/`. Retain the report with the application commit and UTC execution time.
+
+The automated live check records:
+- The fixed tutorial observation and detector returned by the API.
+- HTTP status and request identifier.
+- FITS SHA-256, byte count, HDU names, image dimensions, BUNIT, WCS availability, and recognized FLAGS/VARIANCE extensions.
+- Whether recognized wavelength-map extension names are present.
+- PNG response status, content type, dimensions, and byte count.
+
+A successful run verifies retrieval and preview generation only. It is not a calibration or scientific validation result.
+
+## 2. Representative product matrix
+
+Validate multiple official products across each supported detector and intended archive release. For each product record:
+
+| Area | Required evidence |
+|---|---|
+| Provenance | Archive collection/release, observation/product ID, detector, source URL, retrieval UTC |
+| Integrity | FITS byte count and SHA-256 |
+| FITS structure | HDU names, dimensions, data types, units |
+| WCS | Header summary, celestial transform success, reference-star residuals |
+| Spectral metadata | CWAVE/CBAND or WCS-WAVE units and wavelength coverage |
+| Quality | FLAGS/DQ bit interpretation checked against official instrument documentation |
+| Noise | VARIANCE convention and propagation check |
+| Photometry | Aperture/PSF flux comparison against suitable reference products |
+| Image operations | Registration residuals, background behaviour, PSF matching, stack/difference controls |
+| Reproducibility | App commit, parameters, environment, input/output checksums |
+
+Do not infer calibration, flag meanings, or variance semantics from extension names alone. Use the official instrument and archive documentation for acceptance tolerances.
+
+## 3. Analysis validation
+
+- Compare cutout sky coordinates and WCS transforms with independently computed reference coordinates.
+- Test registration using stable sources and report residual distributions.
+- Test difference/stack operations with compatible inputs and deliberately incompatible controls.
+- Compare measured fluxes with suitable reference products or independently computed measurements; state units and uncertainty assumptions.
+- Test detection with injected positive sources, blank/negative controls, and masked/edge regions.
+- Test tracklet generation with synthetic moving-source injections and known-body controls.
+- Record false positives, missed detections, parameters, and limitations.
+
+## 4. Release evidence
+
+Publish a validation report with datasets, provenance, checksums, methods, parameters, environment, results, acceptance thresholds, and limitations. Keep candidate language: detections, associations, and tracklets remain candidates unless independently confirmed.
+
+## Current status
+
+The repository documents a fixed NASA/IPAC tutorial sample and includes an automated live-validation command. The live command must be run against an environment with IRSA access to create real retrieval evidence. No calibrated scientific validation claim is made until the representative product matrix and analysis checks above are completed by a qualified reviewer.
