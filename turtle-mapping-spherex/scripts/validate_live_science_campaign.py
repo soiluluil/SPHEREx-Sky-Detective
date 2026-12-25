@@ -328,16 +328,23 @@ def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibrat
         else:
             sample["source_fit_status"] = "EPSF_NOT_AVAILABLE"
 
-        wave, bandwidth, wave_source = advanced_science._wavelength_maps(hdus, data.shape)
-        iy, ix = int(round(y)), int(round(x))
-        if wave is not None and 0 <= iy < wave.shape[0] and 0 <= ix < wave.shape[1]:
+        try:
+            wave, bandwidth, wave_source = advanced_science._wavelength_maps(hdus, data.shape)
+            iy, ix = int(round(y)), int(round(x))
+            if wave is not None and 0 <= iy < wave.shape[0] and 0 <= ix < wave.shape[1]:
+                sample["wavelength"] = {
+                    "center_um": float(wave[iy, ix]),
+                    "width_um": float(bandwidth[iy, ix]) if bandwidth is not None else None,
+                    "source": wave_source,
+                }
+            else:
+                sample["wavelength"] = {"center_um": None, "width_um": None, "source": wave_source}
+        except Exception as exc:
             sample["wavelength"] = {
-                "center_um": float(wave[iy, ix]),
-                "width_um": float(bandwidth[iy, ix]) if bandwidth is not None else None,
-                "source": wave_source,
+                "center_um": None, "width_um": None,
+                "source": "unavailable",
+                "error": f"{type(exc).__name__}: {str(exc)[:200]}",
             }
-        else:
-            sample["wavelength"] = {"center_um": None, "width_um": None, "source": wave_source}
 
         if embedded is not None:
             x_parent = 1 + float(x) - float(image_hdu.header.get("CRPIX1A", 1))
@@ -410,17 +417,28 @@ def main() -> int:
         if missing_cal:
             raise RuntimeError(f"Official DR1 ePSF reference calibration missing for {missing_cal}")
 
-        catalog = asyncio.run(_catalog_reference(args.ra, args.dec))
-        report["catalogue_reference"] = catalog
-        samples = []
+        try:
+            catalog = asyncio.run(_catalog_reference(args.ra, args.dec))
+            report["catalogue_reference"] = catalog
+        except Exception as exc:
+            catalog = {"catalogue_matches": {}, "reference_sed": [], "error": f"{type(exc).__name__}: {str(exc)[:240]}"}
+            report["catalogue_reference"] = catalog
+        samples = report["products"]
         for detector in (f"D{i}" for i in range(1, 7)):
             for index, row in enumerate(selected[detector]):
-                payload = asyncio.run(_download_cutout(row["source_url"], args.ra, args.dec, args.radius))
-                filename = f"{detector}_{index + 1}_{row.get('archive_id', 'observation')}.fits"
-                sample = _analyze_cutout(
-                    payload, row, detector, calibrations[detector][1],
-                    args.ra, args.dec, root / "fits" / filename,
-                )
+                try:
+                    payload = asyncio.run(_download_cutout(row["source_url"], args.ra, args.dec, args.radius))
+                    filename = f"{detector}_{index + 1}_{row.get('archive_id', 'observation')}.fits"
+                    sample = _analyze_cutout(
+                        payload, row, detector, calibrations[detector][1],
+                        args.ra, args.dec, root / "fits" / filename,
+                    )
+                except Exception as exc:
+                    sample = {
+                        "detector": detector, "archive_id": row.get("archive_id"),
+                        "source_fit_status": "DOWNLOAD_OR_ANALYSIS_FAILED",
+                        "error": f"{type(exc).__name__}: {str(exc)[:240]}",
+                    }
                 samples.append(sample)
         report["products"] = samples
         covered = sorted({item["detector"] for item in samples if item.get("structural_status") == "PASS"})
