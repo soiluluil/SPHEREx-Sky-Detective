@@ -26,6 +26,10 @@ on:
   push:
     branches: ["final-science-security-validation"]
 
+concurrency:
+  group: live-science-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
