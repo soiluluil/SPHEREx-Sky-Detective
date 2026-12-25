@@ -177,13 +177,13 @@ Latest automated verification (2026-12-25):
 
 - [CI run 51750650308](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750650308): 36 backend tests passed, 4 browser end-to-end tests passed, Bandit passed, dependency audit passed, Compose configuration checks passed, and the PostgreSQL/SQLite/uploads/RustFS restore drill passed.
 - [Container publish run 51750650279](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750650279): API image built and published to GHCR.
-- [Live IRSA sample run 51750244156](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156): official SPHEREx DR1 D2 FITS retrieval and 59 × 59 PNG preview passed.
+- [Live IRSA sample run 51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249): official SPHEREx DR1 D2 FITS retrieval and 59 × 59 PNG preview passed; WCS center offset from requested sky position was 1.864 arcsec (≤30 arcsec threshold).
 
 Browser tests use mocked external responses. The single live sample is retrieval/preview evidence, not calibration or scientific validation. Production deployment and independent security review require separate evidence.
 
 ## Project Status and Next Milestones
 
-The repository includes automated backend/browser checks, dependency auditing, an isolated PostgreSQL/SQLite/upload/RustFS backup-and-restore workflow, live IRSA SPHEREx sample validation, Compose configuration checks, and GHCR container publishing. A live DR1 tutorial sample and the isolated restore drill both passed on 2026-12-25: [live FITS validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156) and [backup/restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750301029). These do not replace representative scientific validation, production deployment verification, or independent security review.
+The repository includes automated backend/browser checks, dependency auditing, an isolated PostgreSQL/SQLite/upload/RustFS backup-and-restore workflow, live IRSA SPHEREx sample validation, Compose configuration checks, and GHCR container publishing. A live DR1 tutorial sample and the isolated restore drill both passed on 2026-12-25: [live FITS + WCS validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249) and [backup/restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750301029). These do not replace representative scientific validation, production deployment verification, or independent security review.
 
 The next milestones are reproducible scientific validation across representative SPHEREx releases/detectors, a monitored public beta, and independent operational/security review. These are evidence-gated milestones, not claims of completed validation.
 
