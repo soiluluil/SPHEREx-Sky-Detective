@@ -39,7 +39,7 @@ jobs:
             type=sha,prefix=sha-
 
       - name: Build and push image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./turtle-mapping-spherex/apps/api
           file: ./turtle-mapping-spherex/apps/api/Dockerfile
