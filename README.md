@@ -175,7 +175,7 @@ npm ci
 npm test
 ```
 
-Latest automated verification (2026-12-25; latest successful run on the current main baseline):
+Automated verification evidence (2026-12-25; the links below distinguish earlier passing evidence from the newest live-run result):
 
 - [CI run 51761384507](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384507): backend tests, browser end-to-end tests, Bandit, dependency audit, Compose configuration checks, and backup integrity/isolated restore jobs all passed.
 - [Container publish run 51761384483](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384483): API image built and published to GHCR.
@@ -183,12 +183,13 @@ Latest automated verification (2026-12-25; latest successful run on the current 
 - [CodeQL run 51761384420](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384420): Python and JavaScript/TypeScript analyses passed.
 - [Secret scan run 51761384504](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384504): Gitleaks history/change scan passed.
 - [Live IRSA sample run 51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249): official SPHEREx DR1 D2 FITS retrieval and 59 × 59 PNG preview passed; WCS center offset from requested sky position was 1.864 arcsec (≤30 arcsec threshold).
+- [Latest live sample attempt 51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772): sample search succeeded, but the IRSA IBE FITS connection timed out (502); FITS inspection and preview were not completed. The earlier passing run is historical evidence, not proof that the latest attempt passed.
 
 Browser tests use mocked external responses. The single live sample is retrieval/preview evidence, not calibration or scientific validation. Production deployment and independent security review require separate evidence.
 
 ## Project Status and Next Milestones
 
-The repository includes automated backend/browser checks, dependency auditing, an isolated PostgreSQL/SQLite/upload/RustFS backup-and-restore workflow, live IRSA SPHEREx sample validation, Compose configuration checks, and GHCR container publishing. A live DR1 tutorial sample and the isolated restore drill both passed on 2026-12-25: [live FITS + WCS validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249) and [latest backup/restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384435). These do not replace representative scientific validation, production deployment verification, or independent security review.
+The repository includes automated backend/browser checks, dependency auditing, an isolated PostgreSQL/SQLite/upload/RustFS backup-and-restore workflow, live IRSA SPHEREx sample validation, Compose configuration checks, and GHCR container publishing. An earlier DR1 tutorial sample retrieval and the isolated restore drill passed on 2026-12-25: [earlier live FITS + WCS validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249) and [backup/restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384435). The newer [live attempt 51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772) failed at IRSA FITS connection time-out, so current live retrieval is not considered passing until a new run completes successfully. These checks do not replace representative scientific validation, production deployment verification, or independent security review.
 
 The next milestones are reproducible scientific validation across representative SPHEREx releases/detectors, a monitored public beta, and independent operational/security review. These are evidence-gated milestones, not claims of completed validation.
 
