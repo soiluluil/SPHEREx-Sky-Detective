@@ -360,8 +360,8 @@ async function initialize() {
     && Number.isFinite(requestedDec) && requestedDec >= -90 && requestedDec <= 90;
   if (!sampleMode) {
     if (validDeepLinkCoordinates) {
-      $('ra').value = String(requestedRa);
-      $('dec').value = String(requestedDec);
+      $('ra').valueAsNumber = requestedRa;
+      $('dec').valueAsNumber = requestedDec;
     }
     const numericRanges = {
       'wave-min': [0, 100, false],
@@ -371,20 +371,20 @@ async function initialize() {
       if (!params.has(key) || !$(key)) continue;
       const candidate = Number(params.get(key));
       if (Number.isFinite(candidate) && (inclusiveMinimum ? candidate >= minimum : candidate > minimum) && candidate < maximum) {
-        $(key).value = String(candidate);
+        $(key).valueAsNumber = candidate;
       }
     }
     if (params.has('radius') && ['0.02', '0.05', '0.1', '0.2'].includes(params.get('radius'))) {
-      $('radius').value = params.get('radius');
+      $('radius').selectedIndex = Array.from($('radius').options).findIndex(option => option.value === params.get('radius'));
     }
     if (params.has('detector') && /^(D[1-6])?$/.test(params.get('detector'))) {
-      $('detector').value = params.get('detector');
+      $('detector').selectedIndex = Array.from($('detector').options).findIndex(option => option.value === params.get('detector'));
     }
     for (const key of ['start', 'end']) {
       const value = params.get(key) || '';
       if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         const parsed = new Date(value + 'T00:00:00Z');
-        if (!Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value) $(key).value = value;
+        if (!Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value) $(key).valueAsDate = parsed;
       }
     }
   }
