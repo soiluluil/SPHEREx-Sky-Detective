@@ -70,8 +70,9 @@ The current application is an independent research and exploration tool. Candida
 ## Current verified baseline
 
 - GitHub Actions CI and GHCR container publishing completed successfully for commit `c1512df` on 2026-12-19.
-- The repository contains backend tests, browser end-to-end tests, Bandit scanning, Docker deployment configuration, and an automated GHCR publishing workflow.
-- These checks do not constitute live scientific validation, a production deployment test, or an independent security audit.
+- The repository contains backend tests, browser end-to-end tests, Bandit/dependency auditing, automated backup/restore verification, Docker deployment configuration, and GHCR publishing.
+- A live GitHub Actions run successfully retrieved the official DR1 tutorial observation `2025W19_1B_0166_1` (D2), inspected its FITS metadata, and rendered a 59 × 59 PNG preview on 2026-12-25; see [workflow run 51750244156](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156) and its evidence artifact.
+- This single-sample retrieval/preview check does not constitute calibration validation, a production deployment test, or an independent security audit.
 
 ## Official SPHEREx data references
 
