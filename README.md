@@ -23,7 +23,13 @@
 
 The NASA SPHEREx mission surveys the sky in near-infrared wavelengths. Working with its observations requires more than viewing an image: researchers need to inspect multi-extension FITS data, interpret metadata and WCS, compare observations, identify candidate sources and bring external catalogue information into context.
 
-**SPHEREx Sky Detective** brings these tasks into one browser-based investigation environment. Submitted as **Turtle Mapping**, the project combines public archive access, scientific image visualisation, catalogue lookups and experimental analysis workflows. Its purpose is to make the path from an observation to a traceable research lead easier to inspect and reproduce—while keeping scientific limitations explicit.
+**SPHEREx Sky Detective** brings these tasks into one browser-based investigation environment. The project combines public archive access, scientific image visualisation, catalogue lookups and experimental analysis workflows. Its purpose is to make the path from an observation to a traceable research lead easier to inspect and reproduce—while keeping scientific limitations explicit.
+
+## From Concept to Open Source Journey
+
+**Turtle Mapping** began as an independent project inspired by the ambition to develop a contribution for the NASA Space Apps Challenge 2026. The idea was larger than the time available: the project could not be brought to a complete, submission-ready state before the challenge deadline, so it was not submitted. The deadline passed, but the work did not stop. Development continued independently, with the original concept gradually taking shape through implementation, testing, refinement and documentation. Over time, that continued effort grew into **SPHEREx Sky Detective**, which is now released as an open-source project.
+
+This repository reflects that journey honestly. It presents the work that has been built and the checks that have been carried out, while also documenting the areas that still need scientific validation and further improvement. The aim is to share the result openly, make the development process transparent, and give other developers and astronomy enthusiasts a foundation they can inspect, learn from and build upon.
 
 ## Core capabilities
 
