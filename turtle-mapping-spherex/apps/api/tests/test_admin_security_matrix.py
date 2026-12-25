@@ -4,6 +4,7 @@ import json
 
 import pyotp
 from fastapi.testclient import TestClient
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app import main, admin
 
@@ -163,7 +164,8 @@ def seed_oidc_environment(monkeypatch, tmp_path, claims):
     monkeypatch.setenv("OIDC_MFA_AMR", "mfa,otp,hwk,webauthn")
     monkeypatch.setattr(admin, "_oidc_client", lambda: FakeOidcClient(claims))
     admin._initialize()
-    return TestClient(main.app, base_url="https://turtle.example")
+    proxy_app = ProxyHeadersMiddleware(main.app, trusted_hosts="*")
+    return TestClient(proxy_app, base_url="http://turtle.example", client=("127.0.0.1", 12345)
 
 
 def test_oidc_rejects_substring_only_mfa_acr(monkeypatch, tmp_path):
@@ -172,7 +174,7 @@ def test_oidc_rejects_substring_only_mfa_acr(monkeypatch, tmp_path):
         "sub": "root-subject", "iss": "https://issuer.example",
         "amr": ["password"], "acr": "urn:example:notmfa",
     })
-    response = client.get("/api/v1/admin/sso/callback")
+    response = client.get("/api/v1/admin/sso/callback", headers={"x-forwarded-proto": "https"}, follow_redirects=False)
     assert response.status_code == 403
 
 
