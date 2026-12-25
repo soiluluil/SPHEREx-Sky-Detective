@@ -340,7 +340,8 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
                     ]
                     if any(dimension < 0 for dimension in dimensions):
                         raise ValueError("FITS contains a negative declared axis length")
-                    if naxis >= 2 and dimensions:
+                    is_binary_table = str(header.get("XTENSION", "")).strip().upper() == "BINTABLE"
+                    if (not is_binary_table or compressed_image) and naxis >= 2 and dimensions:
                         if max(dimensions) > MAX_FITS_IMAGE_SIDE:
                             raise ValueError(f"FITS image side exceeds the {MAX_FITS_IMAGE_SIDE}-pixel inspection limit")
                         if math.prod(dimensions) > MAX_FITS_IMAGE_PIXELS:
