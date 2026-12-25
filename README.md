@@ -4,6 +4,8 @@
 [![Live SPHEREx validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml)
 [![Backup restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml)
 [![CodeQL](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml)
+[![Live scientific campaign](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-science-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-science-validation.yml)
+[![OWASP ZAP baseline](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/security-dast.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/security-dast.yml)
 [![Secret scan](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml)
 
 
@@ -94,6 +96,15 @@ The four screenshots below provide a compact overview of the main SPHEREx Sky De
 </table>
 
 > These are interface showcase screenshots. Displayed observation metadata and archive status are illustrative and should not be interpreted as verified live FITS results unless independently confirmed against the archive response and FITS headers.
+
+## Latest Scientific Evidence
+
+The [2026-12-25 live DR1 campaign report](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) records 12 official IRSA DR1 cutouts (two each for D1–D6), six-detector FITS structural checks, 12 exact embedded-ePSF versus official calibration comparisons, 11 positive ePSF source fits, and eight 2MASS/AllWISE catalogue SED consistency diagnostics.
+
+- [Live campaign workflow #51774803274](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51774803274)
+- [Raw FITS and machine-readable report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51774803274/artifacts/17844771458)
+
+These results are scoped to one target and DR1. Catalogue interpolation is not bandpass-integrated calibration; one D6 fit was degenerate; D1/D6 were outside the reference catalogue wavelength overlap. Independent scientific review and empirical stellar PSF residual analysis remain pending. Do not interpret the campaign as scientific certification.
 
 ## Architecture
 
