@@ -42,7 +42,7 @@ jobs:
           cache: pip
           cache-dependency-path: turtle-mapping-spherex/apps/api/pyproject.toml
       - name: Install API dependencies
-        run: python -m pip install --index-url https://pypi.org/simple .
+        run: python -m pip install .
       - name: Start API
         run: |
           nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/spherex-api.log 2>&1 &
