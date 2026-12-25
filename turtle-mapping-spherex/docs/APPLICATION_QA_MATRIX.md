@@ -6,21 +6,21 @@ This matrix separates automated repository evidence from scientific acceptance, 
 
 ## Latest complete automated evidence
 
-All listed workflows completed successfully against the current PR branch head `b3756beb875a68812ba95dc3af6ef858a5f0feda` on 25 December 2026.
+All listed workflows completed successfully against the current PR branch head `8ced6eb00984c887aa14efeeb9321106d12ee201` on 25 December 2026.
 
 | Area | Workflow evidence | Result |
 |---|---|---|
-| Backend tests and security lint | [CI #51827580037](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | **136 passed**, 1 warning; Bandit and pip-audit completed |
-| Browser end-to-end and axe | [CI #51827580037](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | **15 passed**, including axe WCAG 2.1 A/AA |
-| Compose validation and ClamAV | [CI #51827580037](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | Local/object-storage/production Compose validation and clean/EICAR upload scan passed |
-| Backup/restore | [#51827580036](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580036) | Isolated PostgreSQL, SQLite, local upload and S3-compatible restore passed |
-| CodeQL | [#51827580086](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580086) | Python and JavaScript/TypeScript passed |
-| Secret scan | [#51827580042](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580042) | Complete Git history scan passed |
-| Live SPHEREx/IRSA sample | [#51827580020](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580020) | Fixed public tutorial sample passed |
-| CALSPEC primary-standard campaigns | [#51827580021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580021) | GD153 17/17, GD71 14/14, G191B2B 16/16 bandpass comparisons; **47 total, zero failed comparisons** |
-| Upload parser fuzzing | [#51827580048](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580048) | **298,683 executions in 91 seconds**; corpus/crash artifact uploaded |
-| OWASP ZAP passive baseline | [#51827580115](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580115) | **66 PASS, 0 FAIL, 2 WARN**; warnings need human triage |
-| SBOM / Trivy | [#51827580027](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580027) | Python and container SBOMs and vulnerability inventory generated; review artifacts before release |
+| Backend tests and security lint | [CI #51828293272](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | **136 passed**, 1 warning; Bandit and pip-audit completed |
+| Browser end-to-end and axe | [CI #51828293272](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | **15 passed**, including axe WCAG 2.1 A/AA |
+| Compose validation and ClamAV | [CI #51828293272](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580037) | Local/object-storage/production Compose validation and clean/EICAR upload scan passed |
+| Backup/restore | [#51828293342](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580036) | Isolated PostgreSQL, SQLite, local upload and S3-compatible restore passed |
+| CodeQL | [#51828293304](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580086) | Python and JavaScript/TypeScript passed |
+| Secret scan | [#51828293278](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580042) | Complete Git history scan passed |
+| Live SPHEREx/IRSA sample | [#51828293294](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580020) | Fixed public tutorial sample passed |
+| CALSPEC primary-standard campaigns | [#51828293289](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580021) | GD153 17/17, GD71 14/14, G191B2B 16/16 bandpass comparisons; **47 total, zero failed comparisons** |
+| Upload parser fuzzing | [#51828293323](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580048) | **213,347 executions in 91 seconds**; corpus/crash artifact uploaded |
+| OWASP ZAP passive baseline | [#51828293275](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580115) | **66 PASS, 0 FAIL, 2 WARN**; warnings need human triage |
+| SBOM / Trivy | [#51828293325](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51827580027) | Python and container SBOMs and vulnerability inventory generated; review artifacts before release |
 
 ## Scientific validation details
 
