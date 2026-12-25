@@ -19,10 +19,10 @@ This matrix tracks application-level verification separately from scientific val
 | Empty search results and disabled cutout action | Playwright browser test | Added in this QA branch; CI result pending |
 | Archive HTTP failure and search-control recovery | Playwright browser test | Added in this QA branch; CI result pending |
 | Invalid wavelength range error preservation | Playwright browser test | Added in this QA branch; CI result pending |
-| Authentication, MFA, admin permissions and session expiry | Backend security implementation and targeted unit tests | Partial; requires full role/session matrix |
-| FITS upload, quarantine, malware scanner and publish lifecycle | Backend implementation | Not yet accepted end-to-end |
+| Authentication, MFA, admin permissions and session expiry | Backend security implementation plus QA tests for anonymous/permission denial, expired session and cross-origin login rejection | Partial; MFA enrollment/verification and full admin-role matrix still require coverage |
+| FITS upload, quarantine, malware scanner and publish lifecycle | QA test uploads a valid FITS fixture, stubs scanner verdict, verifies pending-review isolation, then explicitly publishes and checks public index | Partial; real ClamAV clean/EICAR and object-storage lifecycle remain environment integration checks |
 | Redis worker execution and recovery | Compose health/config checks and isolated backup checks | Not yet accepted end-to-end |
-| Gaia DR3, AllWISE, SIMBAD and name resolver live connectivity | Service adapters with retry/cache logic | Not yet verified against all live upstreams in this QA pass |
+| Gaia DR3, AllWISE, SIMBAD and name resolver live connectivity | Scheduled/manual read-only live smoke workflow writes per-provider availability report | Workflow added; first run evidence pending; endpoint availability is not science validation |
 | Desktop/mobile visual and accessibility review | No browser-device evidence attached | Not yet verified |
 | Local Windows Docker Desktop deployment | Not accessible from GitHub Actions | Requires user machine or a provisioned test host |
 
@@ -43,4 +43,4 @@ The live SPHEREx tutorial run 51752102249 retrieved one official DR1 D2 product 
 
 ## Current disposition
 
-Phase 2 is **in progress**. The repository has a useful automated baseline and this QA branch expands browser coverage for empty results and upstream failure handling. The remaining live-environment, role-matrix, upload-lifecycle, upstream-service and responsive/accessibility evidence must be collected before claiming complete application QA.
+Phase 2 is **in progress**. The repository has a useful automated baseline. PR #11 adds live upstream smoke checks and focused admin authorization/session/upload lifecycle regression tests; merge and CI evidence are pending. The remaining live-environment, role-matrix, upload-lifecycle, upstream-service and responsive/accessibility evidence must be collected before claiming complete application QA.
