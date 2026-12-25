@@ -1,20 +1,2 @@
 version: 2
-updates:
-  - package-ecosystem: "pip"
-    directory: "/turtle-mapping-spherex/apps/api"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "security"]
-  - package-ecosystem: "docker"
-    directory: "/turtle-mapping-spherex/apps/api"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 3
-    labels: ["dependencies", "containers"]
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "ci"]
+updates: []
