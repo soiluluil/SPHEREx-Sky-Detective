@@ -12,6 +12,7 @@ import hmac
 import io
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -68,6 +69,10 @@ DATA_DIR = Path(os.getenv("TURTLE_DATA_DIR", Path(__file__).resolve().parents[1]
 UPLOAD_DIR = DATA_DIR / "uploads"
 DB_PATH = DATA_DIR / "admin.sqlite3"
 MAX_UPLOAD = 100 * 1024 * 1024
+MAX_FITS_HDUS = 64
+MAX_FITS_IMAGE_SIDE = 8192
+MAX_FITS_IMAGE_PIXELS = 64_000_000
+MAX_FITS_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
 SESSION_COOKIE = "turtle_admin_session"
 SESSION_HOURS = 12
 PERMISSIONS = [
@@ -315,10 +320,50 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
     lower = filename.lower()
     if lower.endswith((".fits", ".fit", ".fts", ".fits.gz", ".fit.gz", ".fts.gz")):
         try:
-            with fits.open(path, memmap=False, lazy_load_hdus=False, checksum=True) as hdus:
-                if not hdus: raise ValueError("No FITS HDUs found")
-                image_hdus = [h for h in hdus if getattr(h, "data", None) is not None and getattr(h.data, "ndim", 0) >= 2]
-                if not image_hdus: raise ValueError("No 2D image extension found")
+            with fits.open(path, memmap=False, lazy_load_hdus=True, checksum=True) as hdus:
+                if not hdus:
+                    raise ValueError("No FITS HDUs found")
+                if len(hdus) > MAX_FITS_HDUS:
+                    raise ValueError(f"FITS exceeds the {MAX_FITS_HDUS}-HDU inspection limit")
+
+                # Inspect declared dimensions before touching hdu.data. This
+                # prevents a small compressed upload from expanding into an
+                # unbounded in-memory image during the validation pass.
+                declared_bytes = 0
+                for hdu in hdus:
+                    header = hdu.header
+                    compressed_image = bool(header.get("ZIMAGE", False))
+                    naxis = int(header.get("ZNAXIS" if compressed_image else "NAXIS", 0) or 0)
+                    dimensions = [
+                        int(header.get(f"{'Z' if compressed_image else ''}NAXIS{i}", 0) or 0)
+                        for i in range(1, naxis + 1)
+                    ]
+                    if any(dimension < 0 for dimension in dimensions):
+                        raise ValueError("FITS contains a negative declared axis length")
+                    if naxis >= 2 and dimensions:
+                        if max(dimensions) > MAX_FITS_IMAGE_SIDE:
+                            raise ValueError(f"FITS image side exceeds the {MAX_FITS_IMAGE_SIDE}-pixel inspection limit")
+                        if math.prod(dimensions) > MAX_FITS_IMAGE_PIXELS:
+                            raise ValueError(f"FITS image exceeds the {MAX_FITS_IMAGE_PIXELS}-pixel inspection limit")
+
+                    bitpix = abs(int(header.get("ZBITPIX" if compressed_image else "BITPIX", 0) or 0))
+                    bytes_per_value = bitpix // 8
+                    data_values = math.prod(dimensions) if dimensions else 0
+                    if not compressed_image:
+                        data_values += int(header.get("PCOUNT", 0) or 0)
+                    declared_bytes += data_values * bytes_per_value * max(1, int(header.get("GCOUNT", 1) or 1))
+                    if declared_bytes > MAX_FITS_UNCOMPRESSED_BYTES:
+                        raise ValueError(
+                            f"FITS declared data exceeds the {MAX_FITS_UNCOMPRESSED_BYTES // (1024 * 1024)} MiB expanded-data limit"
+                        )
+
+                image_hdus = [
+                    h for h in hdus
+                    if getattr(h, "data", None) is not None
+                    and getattr(h.data, "ndim", 0) >= 2
+                ]
+                if not image_hdus:
+                    raise ValueError("No 2D image extension found")
                 header = image_hdus[0].header
                 wcs = all(k in header for k in ("CTYPE1", "CTYPE2", "CRVAL1", "CRVAL2"))
                 return {"format": "FITS", "hdus": [str(h.name) for h in hdus[:100]], "image_hdus": len(image_hdus), "celestial_wcs_headers_present": wcs,
