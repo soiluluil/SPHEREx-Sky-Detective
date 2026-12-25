@@ -40,9 +40,9 @@ Run from turtle-mapping-spherex/apps/api:
 
     python -m pytest tests -q
     bandit -q -r app
-    python -m pip_audit
+    python -m pip_audit --ignore-vuln CVE-2026-137940
 
-Pillow 13.1.0 is not yet published as of 25 December 2026; the application does not call the vulnerable ImageMath API. See the scoped VEX and 2 January 2027 recheck requirement in docs/VULNERABILITY_EXCEPTIONS.md. CI suppresses only CVE-2026-137940 under the scoped VEX in docs/VULNERABILITY_EXCEPTIONS.md; all other pip-audit findings remain blocking.
+As of 25 December 2026, Pillow 13.0.0 is the latest published release; 13.1.0 is scheduled for 2 January 2027 and is not yet installable. CI suppresses only CVE-2026-137940 under the scoped VEX in docs/VULNERABILITY_EXCEPTIONS.md; all other pip-audit findings remain blocking. This is a temporary exception, not a claim that the installed Pillow release is generally patched. Recheck after 2 January, upgrade, remove the exception and run the full audit.
 
 ## Release gate
 - [ ] All automated checks pass on the exact release commit.
