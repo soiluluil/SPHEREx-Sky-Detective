@@ -35,7 +35,11 @@ REQUESTS: OrderedDict[str, dict[str, Any]] = OrderedDict()
 REQUEST_LIMIT = 64
 
 app = FastAPI(title="Turtle Mapping · SPHEREx Sky Detective API", version="0.1.0")
-app.add_middleware(SessionMiddleware, secret_key=os.getenv("SESSION_SIGNING_KEY", "development-only-session-signing-key-change-me"), same_site="lax", https_only=os.getenv("SESSION_COOKIE_SECURE", "false").lower() in {"1", "true", "yes"})
+# Never fall back to a publicly known signing secret. A process-local random key
+# keeps local development usable while invalidating sessions on restart when no
+# persistent SESSION_SIGNING_KEY has been configured.
+SESSION_SIGNING_KEY = os.getenv("SESSION_SIGNING_KEY") or os.urandom(32)
+app.add_middleware(SessionMiddleware, secret_key=SESSION_SIGNING_KEY, same_site="lax", https_only=os.getenv("SESSION_COOKIE_SECURE", "false").lower() in {"1", "true", "yes"})
 app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 app.include_router(admin_router)
 
@@ -375,7 +379,10 @@ async def known_body_orbit_check(payload: OrbitValidationRequest, request: Reque
 
 
 @app.get("/api/v1/datasets/{dataset_id}/preview")
-async def uploaded_preview(dataset_id:str):
+async def uploaded_preview(dataset_id:str, request:Request):
+    # Public previews perform FITS parsing and image rendering; throttle this
+    # expensive path even though the underlying dataset is publicly published.
+    rate_limit(request, "public-dataset-preview", 20)
     row=public_dataset(dataset_id)
     if not row: raise HTTPException(404,"Public dataset not found.")
     filename=row["filename"].lower()
@@ -450,7 +457,9 @@ async def export_csv(name:str):
 
 
 @app.get("/api/v1/previews/{name}", include_in_schema=False)
-async def preview(name: str):
+async def preview(name: str, request:Request):
+    # Cache misses can trigger full FITS decoding and image rendering.
+    rate_limit(request, "image-preview", 30)
     file = CACHE_DIR / name
     variant=re.fullmatch(r"([0-9a-f]{64})-(asinh|linear|zscale)-(\d{3})-(\d{3})\.png",name)
     derived=re.fullmatch(r"[0-9a-f]{24}\.png",name)
