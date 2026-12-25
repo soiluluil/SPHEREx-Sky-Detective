@@ -79,7 +79,10 @@ async function initialize() {
   if (state.setup_required) { showOnly('setup'); return; }
   if (!state.authenticated) { showOnly('login-panel'); $('sso-login').hidden = !state.sso_enabled; $('login-form').hidden = state.auth_mode === 'sso'; return; }
   if (state.mfa_enrollment_required || (state.mfa_required && !state.mfa_configured)) { enterMfaEnrollment(); return; }
-  currentUser = state.user; showOnly('app-panel'); await loadOverview();
+  currentUser = state.user; showOnly('app-panel');
+  $('mfa-state').textContent = currentUser?.mfa_configured ? 'Enabled' : 'Not enabled';
+  $('mfa-recovery-manage').hidden = !currentUser?.mfa_configured || Boolean(currentUser?.sso);
+  await loadOverview();
 }
 $('login-form').addEventListener('submit', async (event) => {
   event.preventDefault(); const button = event.currentTarget.querySelector('button'); button.disabled = true;
@@ -124,4 +127,14 @@ $('admins-body').addEventListener('click', async (event) => {
 });
 initialize().catch((error) => { showOnly('login-panel'); notice(error.message,true,'login-notice'); });
 $('mfa-setup').addEventListener('click',async()=>{try{const result=await api('/mfa/setup',{method:'POST'});$('mfa-secret').textContent=`Authenticator secret: ${result.secret}`;$('mfa-uri').textContent=result.provisioning_uri;$('mfa-enrollment').hidden=false;}catch(error){notice(error.message,true);}});
-$('mfa-enable').addEventListener('click',async()=>{try{await api('/mfa/enable',{method:'POST',body:JSON.stringify({code:$('mfa-code').value})});$('mfa-state').textContent='Enabled';$('mfa-enrollment').hidden=true;notice('Authenticator MFA is enabled for this account.');if(!currentUser?.email)location.reload();else currentUser.mfa_configured=true;}catch(error){notice(error.message,true);}});
+function displayMfaRecoveryCodes(result) {
+  const list = $('mfa-recovery-list'); list.replaceChildren();
+  for (const code of result.recovery_codes || []) {
+    const item = document.createElement('li'); item.textContent = code; list.append(item);
+  }
+  $('mfa-recovery-notice').textContent = result.recovery_codes_notice || 'Save these codes securely. Each code works once.';
+  $('mfa-recovery-display').hidden = false;
+}
+$('mfa-enable').addEventListener('click',async()=>{try{const result=await api('/mfa/enable',{method:'POST',body:JSON.stringify({code:$('mfa-code').value})});$('mfa-state').textContent='Enabled';$('mfa-enrollment').hidden=true;displayMfaRecoveryCodes(result);$('mfa-recovery-manage').hidden=false;notice('Authenticator MFA is enabled. Save the recovery codes before leaving this page.');if(!currentUser?.email)location.reload();else currentUser.mfa_configured=true;}catch(error){notice(error.message,true);}});
+$('mfa-recovery-copy').addEventListener('click',async()=>{try{const codes=[...$('mfa-recovery-list').querySelectorAll('li')].map(item=>item.textContent).join('\\n');await navigator.clipboard.writeText(codes);notice('Recovery codes copied. Store them in a secure password manager.');}catch(error){notice('Clipboard access was unavailable. Select and copy the codes manually.',true);}});
+$('mfa-recovery-regenerate').addEventListener('click',async()=>{const button=$('mfa-recovery-regenerate');button.disabled=true;try{const result=await api('/mfa/recovery-codes/regenerate',{method:'POST',body:JSON.stringify({code:$('mfa-recovery-totp').value})});displayMfaRecoveryCodes(result);$('mfa-recovery-totp').value='';notice('Recovery codes replaced. All previous codes are now invalid.');}catch(error){notice(error.message,true);}finally{button.disabled=false;}});
