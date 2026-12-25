@@ -107,7 +107,7 @@ async def _selected_sources(payload: CutoutRequest, ids: list[str]):
     if len(set(ids)) != len(ids): raise HTTPException(422, "Select each observation at most once.")
     if any(key not in inventory for key in ids): raise HTTPException(403, "One or more observations do not belong to this search result.")
     sources=[]
-    async with httpx.AsyncClient(timeout=httpx.Timeout(120, connect=30), follow_redirects=False, headers={"User-Agent": "TurtleMapping-SPHEREx/0.1"}) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(240, connect=30), follow_redirects=False, headers={"User-Agent": "TurtleMapping-SPHEREx/0.1"}) as client:
         for key in ids:
             item=inventory[key]
             try:
