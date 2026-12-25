@@ -50,7 +50,7 @@ The converter reads the FITS table's declared units, converts F_lambda to Jy wit
 
 The current SPHEREx Explanatory Supplement (SSDC-DP-017 v2.1, Table 26) identifies GD153 as one of the three primary HST calibrators. STScI lists the current CALSPEC model file as `gd153_mod_012.fits`; its model SED is distinct from the observed `gd153_stiswfcnic_004.fits` spectrum. The model is the starting point for the SPHEREx 0.75–5.0 μm comparison, subject to checking the FITS header pedigree and coverage.
 
-- GD153 ICRS position from STScI: RA 194.259675°, Dec +22.031286°.
+- STScI gives the GD153 reference position at epoch J2000 as RA 194.259675°, Dec +22.031286°. Its listed proper motion is approximately μᵅcosδ = −38.410 mas/yr and μδ = −202.953 mas/yr. The live campaign propagates this position to epoch 2026.0 (RA 194.2593757424°, Dec +22.0298202283°) before querying the archive and fitting the source; do not use the unpropagated J2000 coordinates for a current-epoch fit.
 - CALSPEC file: [gd153_mod_012.fits in the current STScI CALSPEC directory](https://archive.stsci.edu/hlsps/reference-atlases/cdbs/current_calspec/gd153_mod_012.fits).
 - The live campaign workflow [GD153 CALSPEC reference-star validation](../../.github/workflows/science-reference-star-validation.yml) downloads the official model and IRSA spectral-response tar, queries real DR1 observations at the GD153 coordinates, and records per-detector fit residuals and bandpass-integrated comparisons.
 - The workflow verifies the campaign target name and coordinates before accepting the reference SED. A failed/no-data campaign remains failed/incomplete; it must not silently fall back to the earlier 2MASS target.
