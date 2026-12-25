@@ -6,12 +6,12 @@
 
 - Random per-process fallback for session signing when no configured secret is supplied; production must still provide a stable secret.
 - HTTP-only/SameSite session cookies and security response headers.
-- Argon2id password hashing and TOTP support for administrator accounts; MFA enrollment-code verification is throttled at eight failed attempts per identity/client in a 15-minute window and covered by a regression test. TOTP recovery codes are not implemented.
+- Argon2id password hashing and TOTP support for administrator accounts; MFA enrollment-code verification is throttled at eight failed attempts per identity/client in a 15-minute window and covered by a regression test. Ten hashed, single-use TOTP recovery codes are generated at enrollment; users can rotate them only with a current authenticator code.
 - Rate limiting on selected public preview endpoints, with Redis fail-closed support when explicitly enabled.
 - Fixed IRSA host/path validation for archive cutout URLs and redirects disabled in the archive client.
 - Upload type/size validation, private storage/quarantine controls, and malware scanning in the production Compose path.
 - FITS upload preflight now checks HDU count, declared image dimensions/pixel counts and estimated expanded data size before accessing image arrays; raster uploads are also bounded by declared dimensions and pixel count before verification. Regression tests cover oversized FITS and raster headers. These are defensive limits, not parser fuzzing or an independent security assessment.
-- Bandit, pip-audit (with one documented temporary Pillow advisory exception), and CodeQL Python/JavaScript workflows.
+- Bandit, pip-audit (without advisory suppressions; Pillow is pinned to the patched >=13.1.0 release), and CodeQL Python/JavaScript workflows.
 - Security threat model and regression tests for Redis rate-limit outage behavior.
 
 
