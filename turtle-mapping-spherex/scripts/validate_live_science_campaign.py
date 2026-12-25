@@ -318,12 +318,15 @@ def _analyze_cutout(payload: bytes, row: dict[str, Any], detector: str, calibrat
             )
             if fit:
                 flux, uncertainty, background, used_pixels = fit
-                sample["source_fit_status"] = "MEASURED"
                 sample["photometry"] = {
                     "flux_ujy": flux, "uncertainty_ujy": uncertainty,
                     "local_background_mjy_sr": background, "pixels_used": used_pixels,
                     "fit_snr": float(flux / uncertainty) if uncertainty > 0 else None,
                 }
+                if np.isfinite(flux) and np.isfinite(uncertainty) and flux > 0 and uncertainty > 0:
+                    sample["source_fit_status"] = "MEASURED"
+                else:
+                    sample["source_fit_status"] = "FIT_DEGENERATE"
             else:
                 sample["source_fit_status"] = "FIT_FAILED"
         else:
@@ -464,11 +467,29 @@ def main() -> int:
                 "fractional_residual": measured_jy / reference_flux - 1.0,
                 "fit_snr": phot.get("fit_snr"),
             })
+        residual_summary = {}
+        for detector in (f"D{i}" for i in range(1, 7)):
+            values = [item["fractional_residual"] for item in comparisons if item["detector"] == detector]
+            residual_summary[detector] = {
+                "comparison_count": len(values),
+                "median_fractional_residual": float(np.median(values)) if values else None,
+                "maximum_absolute_fractional_residual": float(np.max(np.abs(values))) if values else None,
+            }
+        measured_by_detector = {
+            detector: sum(1 for item in samples if item["detector"] == detector and item.get("source_fit_status") == "MEASURED")
+            for detector in (f"D{i}" for i in range(1, 7))
+        }
+        report["photometry_fit_coverage"] = {
+            "measured_fits": sum(measured_by_detector.values()),
+            "degenerate_or_failed_fits": sum(1 for item in samples if item.get("source_fit_status") != "MEASURED"),
+            "measured_by_detector": measured_by_detector,
+        }
         report["catalogue_photometry_comparison"] = {
-            "status": "MEASURED" if comparisons else "NOT_AVAILABLE",
+            "status": "MEASURED_PARTIAL_BAND_COVERAGE" if comparisons else "NOT_AVAILABLE",
             "measurement_count": len(comparisons),
+            "per_detector_summary": residual_summary,
             "comparisons": comparisons,
-            "interpretation": "Review residuals with bandpass response, source variability, crowding, background and catalogue uncertainties before setting scientific acceptance.",
+            "interpretation": "2MASS/AllWISE effective-wavelength interpolation is only a broad-band SED consistency diagnostic. D1 lies below the shortest reference band and D6 samples beyond WISE W2 here; do not extrapolate. Review bandpass response, variability, crowding, background and catalogue uncertainties before setting scientific acceptance.",
         }
         psf_comparisons = [
             item.get("psf_reference_comparison", {})
@@ -486,8 +507,11 @@ def main() -> int:
             },
         }
         report["overall_automated_status"] = (
-            "PASS" if report["detector_coverage"]["status"] == "PASS"
+            "PASS"
+            if report["detector_coverage"]["status"] == "PASS"
             and report["psf_reference_comparison"]["status"] == "COMPARED"
+            and all(count >= 1 for count in measured_by_detector.values())
+            and len(comparisons) >= 4
             else "INCOMPLETE"
         )
     except Exception as exc:
