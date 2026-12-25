@@ -8,17 +8,18 @@ A successful CI restore drill is not a production backup. Off-site protection is
 
 ## Required destination
 
-Use a dedicated private Cloudflare R2 bucket or AWS S3 bucket that is separate from the primary application bucket. Create a narrowly scoped object read/write credential for that bucket. Do not reuse application storage credentials.
+Use a dedicated private S3-compatible bucket from an operator-approved storage provider, separate from the primary application bucket. Do not connect this public repository to a provider account. Create a narrowly scoped object read/write credential for that bucket; never reuse application storage credentials.
 
 Set these environment variables on the application host using its secret manager (never commit values):
 
-- `BACKUP_S3_ENDPOINT_URL`: R2 S3 endpoint or S3 endpoint.
+- `BACKUP_S3_ENDPOINT_URL`: the provider's S3-compatible endpoint URL.
 - `BACKUP_S3_BUCKET`: dedicated backup bucket.
+- `BACKUP_S3_REGION`: provider-required region (for example, `us-east-1`; use the provider's documented value).
 - `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY`: destination-only credentials.
 - `BACKUP_AGE_RECIPIENT`: age public recipient. Keep the matching private identity offline and separately protected.
 - `DATABASE_URL`, `TURTLE_DATA_DIR`, and primary `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` when those resources are used by the application.
 
-For Cloudflare R2, the endpoint is `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` and the S3 region is `auto`.
+The uploader uses S3-compatible path-style addressing. Confirm endpoint, region, TLS, object-size limits, lifecycle/retention, and versioning behaviour with the selected provider before production use. No provider account or credentials are configured by this repository.
 
 ## Run
 
@@ -29,7 +30,7 @@ python -m pip install "boto3>=1.35,<2" "psycopg[binary]>=3.2,<4"
 python scripts/offsite_backup.py --output /var/backups/turtle
 ```
 
-The uploader refuses plaintext uploads. It invokes the existing backup tool with age encryption, uploads the resulting `.age` archive, and checks the remote object size and SHA-256 metadata. Configure the matching age private identity in a separate recovery location; losing it makes encrypted backups unrecoverable.
+The uploader refuses plaintext uploads. It invokes the existing backup tool with age encryption, uploads the resulting `.age` archive, and checks the remote object size and SHA-256 metadata, then downloads the uploaded object and compares the actual remote bytes against the local encrypted archive SHA-256. Configure the matching age private identity in a separate recovery location; losing it makes encrypted backups unrecoverable.
 
 ## Scheduling and network placement
 
