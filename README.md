@@ -2,45 +2,67 @@
 
 [![CI](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/ci.yml)
 [![Live SPHEREx validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml)
-[![Backup restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml)
 [![CodeQL](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/codeql.yml)
 [![Secret scan](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/secret-scan.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
+An independent astronomy research workbench for exploring public **NASA SPHEREx** observations. Search the NASA/IPAC Infrared Science Archive (IRSA), inspect infrared FITS cutouts, map celestial coordinates, and investigate sources with public astronomical catalogues.
 
-An independent astronomy workbench for exploring public SPHEREx observations over time. Search the NASA/IPAC Infrared Science Archive (IRSA), inspect FITS image cutouts, and explore astronomical source context using scientific catalogues.
+> This is an independent research and exploration project. Candidate detections and derived products require further scientific review; they are not confirmed discoveries. The project is not affiliated with or endorsed by NASA.
 
-> I built this as an independent project to explore publicly available SPHEREx data. The results are research candidates for further checking, not confirmed discoveries. The project is not affiliated with or endorsed by NASA.
+## Key capabilities
 
-## Quick Start (Windows)
+- Search observations by sky coordinates or object name, with date, detector, wavelength and field-of-view filters.
+- Inspect multi-extension FITS data with image stretch, brightness, contrast, zoom, pan and rotation.
+- Explore Gaia DR3, AllWISE and SIMBAD catalogue context.
+- Run image registration, difference imaging and stacking.
+- Extract aperture-based band fluxes, detect sources and generate candidate motion tracklets.
+- Compare candidate tracklets with published JPL small-body ephemerides.
+- Review observation metadata, processing jobs and derived research products in an interactive workbench.
 
-The application files are inside the `turtle-mapping-spherex/` directory.
+## Application preview
 
-From the repository root:
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <p align="center"><strong>Sky Investigation</strong></p>
+      <img src="turtle-mapping-spherex/docs/01-sky-investigation.webp" alt="Sky Investigation workspace" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <p align="center"><strong>Investigation Canvas</strong></p>
+      <img src="turtle-mapping-spherex/docs/02-investigation-canvas-final.webp" alt="Investigation Canvas" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <p align="center"><strong>Control Center</strong></p>
+      <img src="turtle-mapping-spherex/docs/03-control-center.webp" alt="Control Center" width="100%">
+    </td>
+    <td width="50%" valign="top">
+      <p align="center"><strong>Dataset Management</strong></p>
+      <img src="turtle-mapping-spherex/docs/04-dataset-management.webp" alt="Dataset Management" width="100%">
+    </td>
+  </tr>
+</table>
+
+## Quick start
+
+The application is in `turtle-mapping-spherex/`. Python 3.11 or newer is required.
+
+**Windows (local launcher):**
 
 ```powershell
 cd turtle-mapping-spherex
 .\scripts\start-local.cmd
 ```
 
-The launcher starts the API, checks its health endpoint and prints the application URL.
-
-To stop the server:
+The launcher starts the API and reports the local application URL. Stop it with:
 
 ```powershell
 .\scripts\stop-local.cmd
 ```
 
-To select a starting port:
-
-```powershell
-.\scripts\start-local.cmd -Port 8016
-```
-
-## Python Setup
-
-Requirements: Python 3.11 or newer.
-
-From `turtle-mapping-spherex/`:
+**Manual Python setup** (from `turtle-mapping-spherex/`):
 
 ```powershell
 cd apps/api
@@ -50,207 +72,65 @@ python -m pip install -e ".[dev]"
 python -m uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000 in your browser.
+Open http://127.0.0.1:8000. Network access is needed for external astronomy services.
 
-Network access is required for external astronomy services.
-
-## Key Features
-
-- Search astronomical observations using sky coordinates or object names.
-- Filter observations by date, detector, wavelength and field size.
-- Inspect FITS images with brightness, contrast, zoom, pan and rotation controls.
-- Explore Gaia DR3, AllWISE and SIMBAD catalogue context.
-- Run image difference and stacking operations.
-- Perform aperture spectrum extraction and source detection.
-- Generate candidate linear-motion tracklets.
-- Compare candidate tracklets with known JPL objects.
-- Explore an interactive telescope and starfield visualisation.
-
-## Application Preview
-
-The four screenshots below provide a compact overview of the main SPHEREx Sky Detective workflows.
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <p align="center"><strong>1. Sky Investigation</strong></p>
-      <img src="turtle-mapping-spherex/docs/01-sky-investigation.webp" alt="Sky Investigation" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <p align="center"><strong>2. Investigation Canvas</strong></p>
-      <img src="turtle-mapping-spherex/docs/02-investigation-canvas-final.webp" alt="Investigation Canvas" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <p align="center"><strong>3. Control Center</strong></p>
-      <img src="turtle-mapping-spherex/docs/03-control-center.webp" alt="Control Center" width="100%">
-    </td>
-    <td width="50%" valign="top">
-      <p align="center"><strong>4. Dataset Management</strong></p>
-      <img src="turtle-mapping-spherex/docs/04-dataset-management.webp" alt="Dataset Management" width="100%">
-    </td>
-  </tr>
-</table>
-
-> These screenshots show the application as it looks today. Any sample labels or observation details shown in the interface are for demonstration; check the live archive response and FITS headers before treating them as real measurements.
-
-## Latest Scientific Evidence
-
-The [2026-12-25 live DR1 campaign report](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) records 18 official IRSA DR1 cutouts (three each for D1–D6), six-detector FITS structural checks, 18 exact embedded-ePSF versus official calibration comparisons, 17 positive ePSF source fits, and 13 2MASS/AllWISE catalogue SED consistency diagnostics.
-
-- [Live campaign workflow #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524)
-- [Raw FITS and machine-readable report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524/artifacts/17847006359)
-
-These results are scoped to one target and DR1. Catalogue interpolation is not bandpass-integrated calibration; one D6 fit was degenerate; D1 had no reference wavelength overlap; one D6 point overlapped W2. Independent scientific review and empirical stellar PSF residual analysis remain pending. Do not interpret the campaign as scientific certification.
-
-## Architecture
-
-The application combines a browser interface, FastAPI backend, scientific processing services and external astronomy data sources.
-
-- [Architecture documentation](turtle-mapping-spherex/docs/ARCHITECTURE.md)
-- [System architecture diagram](turtle-mapping-spherex/docs/ARCHITECTURE_DIAGRAM.md)
-
-See the diagram for the major components, data-service boundaries, processing queue, storage and authentication flow.
-
-## Scientific Limitations
-
-This application is designed for research and exploration.
-
-Source detections are candidates, not confirmed astronomical discoveries. Tracklets do not independently determine new orbits. Catalogue associations are not confirmed identifications.
-
-Image processing requires compatible input data, valid WCS information and supported wavelength metadata.
-
-Read the [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md) for technical details and limitations.
-
-### Latest verification snapshot — 25 Dec 2026
-
-PR #18 was merged into `main` as merge commit `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3` (108 commits, 25 changed files).
-
-Post-merge checks on the merge commit:
-- [CI #51782153403](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403): passed, including backend tests/security scan, Compose validation, real ClamAV clean/EICAR, browser E2E and backup/restore jobs.
-- [Backup/restore #51782153313](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), [live SPHEREx sample validation #51782153406](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), [secret scan #51782153451](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), and [upstream smoke checks #51782153290](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290): passed.
-- [CodeQL #51782153373](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), [SBOM/Trivy #51782153310](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and [container publishing #51782153328](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328): running at the time this snapshot was written; verify their final conclusions before release.
-
-The pre-merge PR-head security run [ZAP #51781788867](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781788867) completed successfully. It is a passive baseline scan, not an authenticated penetration test. The six-detector science campaign remains **PASS_WITH_REVIEW_FLAGS**; D1–D4 residual diagnostics require independent scientific review. No external penetration test, independent scientific sign-off, or public production deployment is claimed.
-
-These results are automated evidence, not independent science approval or an external penetration test. Public demo deployment remains intentionally deferred.
-
-## Security verification and reviewer evidence
-
-Repository-side safeguards now include strict IRSA cutout URL validation, ZIP traversal/symlink and compression-ratio checks, ClamAV fail-closed tests, OIDC/MFA and trusted-proxy regression coverage, validated deep-link parameters, security response headers, and an app-level S3-compatible upload lifecycle test.
-
-- [Security remediation status](turtle-mapping-spherex/docs/SECURITY_REVIEW_REMAINING.md)
-- [Independent security review package](turtle-mapping-spherex/docs/INDEPENDENT_SECURITY_REVIEW_PACKAGE.md)
-- [QA and accessibility matrix](turtle-mapping-spherex/docs/APPLICATION_QA_MATRIX.md)
-- [CycloneDX SBOM and Trivy image inventory workflow](.github/workflows/supply-chain-evidence.yml)
-- [Weekly dependency update policy](.github/dependabot.yml)
-
-Automated scans and self-authored tests are not an independent penetration test. Production OIDC/proxy verification still requires the operator's real identity provider and deployed staging environment. Public demo deployment remains deferred.
-
-## Security and Authentication
-
-The application provides a Control Center at `/superadmin`.
-
-Features include:
-
-- Local administrator authentication.
-- MFA enrollment.
-- Optional OIDC-based organisation SSO.
-- Validated FITS uploads.
-- Optional ClamAV scanning.
-- Administrator invitation workflows.
-
-Review the [Security Architecture](turtle-mapping-spherex/docs/SECURITY_ARCHITECTURE.md) before public deployment.
-
-Never commit real passwords, API credentials, private keys, tokens or `.env` files. This public repository deliberately does not connect to a Cloudflare account or contain Cloudflare credentials. Secret scanning runs on pushes and pull requests; if a credential is ever exposed, revoke/rotate it immediately rather than merely deleting it from the latest commit.
-
-## Docker Deployment
-
-From `turtle-mapping-spherex/`:
+**Docker:**
 
 ```powershell
+cd turtle-mapping-spherex
 Copy-Item .env.example .env
 docker compose up --build
 ```
 
-For optional object storage:
+Production Compose overlays and required secrets are documented in the [Operations Runbook](turtle-mapping-spherex/docs/OPERATIONS_RUNBOOK.md). Do not use example credentials in a public deployment.
 
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.object-storage.yml --profile object-storage up --build
-```
+## Architecture
 
-For a production deployment with the bundled RustFS S3-compatible object storage, configure the production-only variables in your private `.env` file first: `PUBLIC_DOMAIN`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY`, `SESSION_SIGNING_KEY`, and the five `OIDC_*` settings required by `docker-compose.production.yml`. The old `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` names remain supported as migration aliases. Use unique real values; do not use the example placeholders.
+The browser client is served by a FastAPI application. Scientific services handle archive retrieval, FITS inspection and processing; catalogue adapters query public astronomy services. PostgreSQL/SQLite provide metadata persistence, Redis/RQ supports background jobs, and optional S3-compatible storage holds private uploads and products.
 
-Then run all three Compose files together so the RustFS bucket initialisation service is included:
+- [Architecture overview](turtle-mapping-spherex/docs/ARCHITECTURE.md)
+- [Architecture diagram](turtle-mapping-spherex/docs/ARCHITECTURE_DIAGRAM.md)
+- [Security architecture](turtle-mapping-spherex/docs/SECURITY_ARCHITECTURE.md)
 
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.object-storage.yml -f docker-compose.production.yml --profile object-storage up -d --build
-```
+## Scientific scope and limitations
 
-The production stack expects DNS for `PUBLIC_DOMAIN` to point to this host and inbound ports 80 and 443 to be reachable for Caddy HTTPS. Keep `.env` private and never commit it.
+The application is intended for exploration and reproducible analysis, not automated discovery claims. Source detections and tracklets are unverified candidates; catalogue associations are not confirmed identifications. Difference imaging, PSF handling and flux extraction have known limitations and require validation against representative official products. A successful live archive retrieval verifies data access and preview generation only—it does not establish calibration accuracy or scientific validity.
 
-This is a single-host deployment baseline, not an independently security-audited production service.
+Read the [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md), [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_PROTOCOL.md) and [Reproducible Analysis Guide](turtle-mapping-spherex/docs/REPRODUCIBLE_ANALYSIS.md) before interpreting results.
 
-## Testing
+## Security
 
-Run backend tests from `turtle-mapping-spherex/`:
+The application includes local administrator authentication, MFA, optional OIDC single sign-on, upload validation and optional malware scanning. Review the [Security Architecture](turtle-mapping-spherex/docs/SECURITY_ARCHITECTURE.md) and [Security Threat Model](turtle-mapping-spherex/docs/SECURITY_THREAT_MODEL.md) before deployment.
 
-```powershell
-cd apps/api
+CI, CodeQL, secret scanning and live-service checks provide automated repository-level evidence; they are not an independent penetration test or production security certification. Never commit credentials, private keys, tokens or `.env` files.
+
+## Tests
+
+From `turtle-mapping-spherex/apps/api/`:
+
+```bash
 python -m pytest tests -q
 ```
 
-Run browser tests from `turtle-mapping-spherex/` (use a fresh terminal or return to this directory first):
+Browser end-to-end tests are in `turtle-mapping-spherex/apps/api/e2e/`:
 
-```powershell
-cd apps/api/e2e
+```bash
 npm ci
 npm test
 ```
 
-Automated verification evidence (2026-12-25; the links below distinguish earlier passing evidence from the newest live-run result):
-
-- [CI run 51761384507](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384507): backend tests, browser end-to-end tests, Bandit, dependency audit, Compose configuration checks, and backup integrity/isolated restore jobs all passed.
-- [Container publish run 51761384483](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384483): API image built and published to GHCR.
-- [Backup and restore run 51761384435](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384435): isolated PostgreSQL, SQLite, uploads, RustFS objects, and age-encryption round-trip checks passed.
-- [CodeQL run 51761384420](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384420): Python and JavaScript/TypeScript analyses passed.
-- [Secret scan run 51761384504](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51761384504): Gitleaks history/change scan passed.
-- [Live IRSA sample run 51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249): official SPHEREx DR1 D2 FITS retrieval and 59 × 59 PNG preview passed; WCS center offset from requested sky position was 1.864 arcsec (≤30 arcsec threshold).
-- [Failed main-branch live attempt 51765895772](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51765895772): sample search succeeded, but the IRSA IBE FITS connection timed out (502); FITS inspection and preview were not completed.
-- [Main-branch live attempt 51768009007](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51768009007): sample search passed, but the on-prem IRSA IBE endpoint returned `ConnectTimeout` after four bounded attempts.
-- [Main-branch live SPHEREx validation 51769193021](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51769193021): passed after merge on commit `7ad326a86c1a524a674279ce5c44beed87d430ae`. The workflow forced the official anonymous AWS S3 mirror; `retrieval_source=aws_s3_mirror`; SHA-256 `5b5a57341ad7260fd0d16ea081ff541e8e2d816d21c01df553993ac9cbcccfe0`; 3,991,680 bytes; seven HDUs; 59 × 59 image; WCS offset 1.864 arcsec; PNG preview passed. This verifies one cloud archive retrieval and preview only, not multi-detector calibration or scientific validity.
-
-Browser tests use mocked external responses. The single live sample is retrieval/preview evidence, not calibration or scientific validation. Production deployment and independent security review require separate evidence.
-
-## Project Status and Next Milestones
-
-The latest completed main-branch verification is recorded against merge commit `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3`. The [CI run](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403), [backup and restore](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), [live SPHEREx sample check](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), [secret scan](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), [upstream smoke checks](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290), [CodeQL](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), [SBOM/Trivy inventory](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and [container publishing](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328) all completed successfully. These checks cover the repository and CI environment; they do not certify scientific calibration, a live production deployment, or an independent security audit.
-
-The next milestones are reproducible scientific validation across representative SPHEREx releases/detectors, a monitored public beta, and independent operational/security review. These are evidence-gated milestones, not claims of completed validation.
-
-For a live retrieval-and-preview check, start the API and run `python scripts/validate_live_sample.py --base-url http://127.0.0.1:8000` from `turtle-mapping-spherex/`. The command writes a timestamped JSON evidence report under `artifacts/`. A passing report verifies archive retrieval and preview rendering only; it does not certify calibration or scientific discoveries.
-
-See the [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_PROTOCOL.md), [Scientific Validation Report Template](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_REPORT_TEMPLATE.md), [Independent Security Review Package](turtle-mapping-spherex/docs/INDEPENDENT_SECURITY_REVIEW_PACKAGE.md), [Public Showcase Guide](turtle-mapping-spherex/docs/PUBLIC_SHOWCASE_GUIDE.md), [Operations Runbook](turtle-mapping-spherex/docs/OPERATIONS_RUNBOOK.md), [Validation, Showcase and Public-Release Plan](turtle-mapping-spherex/docs/VALIDATION_AND_RELEASE_PLAN.md), and [Release Readiness and Validation Record](turtle-mapping-spherex/docs/RELEASE_READINESS_AND_VALIDATION.md). The documented [NASA SPHEREx DR1 sample](turtle-mapping-spherex/docs/NASA_SPHEREX_SAMPLE.md) remains an official tutorial product; live execution is required to create deployment-specific evidence.
-
 ## Documentation
 
-- [Architecture](turtle-mapping-spherex/docs/ARCHITECTURE.md)
 - [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md)
 - [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_PROTOCOL.md)
 - [Operations Runbook](turtle-mapping-spherex/docs/OPERATIONS_RUNBOOK.md)
-- [Live SPHEREx Validation Workflow](.github/workflows/live-spherex-validation.yml)
-- [Backup and Restore Verification Workflow](.github/workflows/backup-restore.yml)
-- [Security Architecture](turtle-mapping-spherex/docs/SECURITY_ARCHITECTURE.md)
-- [Implementation Roadmap](turtle-mapping-spherex/docs/IMPLEMENTATION_ROADMAP.md)
-- [Open-source Dependencies](turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md)
-- [Scientific Validation Report Template](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_REPORT_TEMPLATE.md)
-- [Independent Security Review Package](turtle-mapping-spherex/docs/INDEPENDENT_SECURITY_REVIEW_PACKAGE.md)
+- [QA and Accessibility Matrix](turtle-mapping-spherex/docs/APPLICATION_QA_MATRIX.md)
 - [Public Showcase Guide](turtle-mapping-spherex/docs/PUBLIC_SHOWCASE_GUIDE.md)
+- [Open-source Dependencies and Data Sources](turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md)
 
-## Data Sources
+## Data sources
 
-- [NASA/IPAC Infrared Science Archive](https://irsa.ipac.caltech.edu/)
+- [NASA/IPAC Infrared Science Archive (IRSA)](https://irsa.ipac.caltech.edu/)
 - [Gaia DR3](https://www.cosmos.esa.int/web/gaia/dr3)
 - [AllWISE](https://irsa.ipac.caltech.edu/Missions/wise.html)
 - [SIMBAD](https://simbad.cds.unistra.fr/)
@@ -259,17 +139,4 @@ See the [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_
 
 ## License
 
-This project is licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file. Third-party dependencies and data services remain subject to their respective terms; see the [open-source and data-source register](turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md) and [NOTICE](NOTICE).
-
-
-## Scientific validation and reproducibility
-
-- [Scientific validation protocol](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_PROTOCOL.md) — separates live archive retrieval from scientific calibration evidence.
-- [Batch FITS structural validator](turtle-mapping-spherex/scripts/validate_science_products.py) — screens local products for integrity, image planes, units, celestial WCS, flags, variance, and wavelength-extension metadata. It does not certify scientific calibration.
-- [Reproducible analysis manifest](turtle-mapping-spherex/docs/REPRODUCIBLE_ANALYSIS.md) — records exact input/output checksums, parameters, observation IDs, software versions, and Git commit.
-
-## Security and recovery evidence
-
-- [Security threat model and self-assessment](turtle-mapping-spherex/docs/SECURITY_THREAT_MODEL.md) — repository-level threat register and release gates; not an independent penetration test.
-- [Operations runbook](turtle-mapping-spherex/docs/OPERATIONS_RUNBOOK.md) — includes optional age-encrypted backup archives and isolated restore guidance.
-- Backup encryption is opt-in with an operator-controlled age recipient. Keep the private identity separate from backup storage and test recovery before relying on it.
+The original project code is licensed under the [Apache License, Version 2.0](LICENSE). Third-party software and external datasets remain subject to their own licences and terms; see [NOTICE](NOTICE) and the [dependency and data-source register](turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md).
