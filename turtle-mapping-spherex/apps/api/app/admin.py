@@ -73,6 +73,8 @@ MAX_FITS_HDUS = 64
 MAX_FITS_IMAGE_SIDE = 8192
 MAX_FITS_IMAGE_PIXELS = 64_000_000
 MAX_FITS_UNCOMPRESSED_BYTES = 256 * 1024 * 1024
+MAX_RASTER_IMAGE_SIDE = 16_384
+MAX_RASTER_IMAGE_PIXELS = 64_000_000
 SESSION_COOKIE = "turtle_admin_session"
 SESSION_HOURS = 12
 PERMISSIONS = [
@@ -374,8 +376,16 @@ def _validate_upload(path: Path, filename: str) -> dict[str, Any]:
     if lower.endswith((".png", ".jpg", ".jpeg", ".tif", ".tiff")):
         try:
             with Image.open(path) as image:
+                width, height = image.size
+                if width <= 0 or height <= 0:
+                    raise ValueError("Image has invalid dimensions")
+                if max(width, height) > MAX_RASTER_IMAGE_SIDE:
+                    raise ValueError(f"Image side exceeds the {MAX_RASTER_IMAGE_SIDE}-pixel inspection limit")
+                if width * height > MAX_RASTER_IMAGE_PIXELS:
+                    raise ValueError(f"Image exceeds the {MAX_RASTER_IMAGE_PIXELS}-pixel inspection limit")
                 image.verify()
-                return {"format": image.format, "note": "Image file integrity checked; scientific calibration is not validated."}
+                return {"format": image.format, "width": width, "height": height,
+                        "note": "Image integrity and declared dimensions checked; scientific calibration is not validated."}
         except Exception as exc:
             raise HTTPException(422, "Image validation failed.") from exc
     if lower.endswith(".json"):
