@@ -119,8 +119,8 @@ services:
     profiles: ["object-storage"]
     command: ["/data"]
     environment:
-      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER:-local-minio-user}
-      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-local-only-change-this-password}
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-${MINIO_ROOT_USER:-local-minio-user}}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-${MINIO_ROOT_PASSWORD:-local-only-change-this-password}}
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       RUSTFS_CONSOLE_ENABLE: "true"
