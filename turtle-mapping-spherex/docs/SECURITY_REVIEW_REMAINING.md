@@ -10,6 +10,7 @@
 - Rate limiting on selected public preview endpoints, with Redis fail-closed support when explicitly enabled.
 - Fixed IRSA host/path validation for archive cutout URLs and redirects disabled in the archive client.
 - Upload type/size validation, private storage/quarantine controls, and malware scanning in the production Compose path.
+- FITS upload preflight now checks HDU count, declared image dimensions/pixel counts and estimated expanded data size before accessing image arrays; regression tests cover oversized declared dimensions. This is a defensive limit, not parser fuzzing or an independent security assessment.
 - Bandit, pip-audit (with one documented temporary Pillow advisory exception), and CodeQL Python/JavaScript workflows.
 - Security threat model and regression tests for Redis rate-limit outage behavior.
 
@@ -58,7 +59,7 @@
 |---|---|
 | Authentication/session | Verify production secret provisioning/rotation, logout invalidation, CSRF posture, cookie flags behind the actual proxy, TOTP recovery and abuse paths. |
 | Authorization | Negative tests for every admin route and role boundary; prove no IDOR or privilege escalation across all object/job/admin endpoints. |
-| Uploads | Malformed/polyglot FITS and image fuzzing, decompression/resource exhaustion, scanner timeout/fail-closed tests, archive extraction traversal tests. |
+| Uploads | Malformed/polyglot FITS and image fuzzing, decompression/resource-exhaustion testing beyond the new declared-size guard, scanner timeout behaviour, and independent parser review. Automated ZIP traversal checks and ClamAV clean/infected/unavailable fail-closed tests already exist. |
 | SSRF | Test redirects, DNS rebinding, IPv4/IPv6 literals, alternate encodings, proxy environment variables and all outbound URL-taking code paths. |
 | Rate limiting | Verify production Redis configuration sets fail-closed, trusted proxy/client IP handling, per-account quotas, and multi-worker consistency. |
 | Dependencies/containers | Resolve the temporary Pillow advisory exception when upstream fix exists; scan built images by digest, pin base images, produce SBOM and scan OS packages. |
