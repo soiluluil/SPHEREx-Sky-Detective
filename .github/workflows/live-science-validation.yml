@@ -1,0 +1,52 @@
+name: Live SPHEREx scientific validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_per_detector:
+        description: "Real DR1 cutouts per detector (1–6)"
+        required: false
+        default: "2"
+  push:
+    branches: ["final-science-security-validation"]
+
+permissions:
+  contents: read
+
+jobs:
+  live-science-campaign:
+    name: Real DR1 FITS, ePSF and catalogue comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: turtle-mapping-spherex
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: turtle-mapping-spherex/apps/api/pyproject.toml
+      - name: Install API and validation dependencies
+        run: python -m pip install -e apps/api
+      - name: Run live six-detector science campaign against official IRSA DR1
+        env:
+          PYTHONPATH: apps/api
+        run: |
+          MAX_PER_DETECTOR="${{ inputs.max_per_detector || '2' }}"
+          python scripts/validate_live_science_campaign.py \
+            --target "2MASS 21282814-0559310" \
+            --ra 322.117265 --dec -5.991964 \
+            --max-per-detector "$MAX_PER_DETECTOR" \
+            --output artifacts/live-science-campaign/report.json
+      - name: Upload raw cutouts and machine-readable science report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-science-campaign-${{ github.run_id }}
+          path: turtle-mapping-spherex/artifacts/live-science-campaign/
+          if-no-files-found: warn
+          retention-days: 90
