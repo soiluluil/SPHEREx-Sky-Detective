@@ -34,8 +34,8 @@ The repository includes `scripts/validate_bandpass_photometry.py`, which integra
 python scripts/validate_bandpass_photometry.py \
   --response-tar /path/to/SPHERExSpectralFiles_202607.tar \
   --spectrum-csv /path/to/reference_sed.csv \
-  --band 1 --subchannel 1 --resolution 68 --response-kind Cent \
-  --target-center-um 0.753
+  --band <detector-band> --subchannel <channel-index> --resolution 68 --response-kind Cent \
+  --target-center-um <local-CWAVE-center>
 ```
 
 The reference spectrum CSV must contain `wavelength_um,fnu_jy` samples and cover the entire non-zero response support. The tool refuses extrapolation and records checksums for both inputs. The official [IRSA spectral calibration delivery](https://irsa.ipac.caltech.edu/data/SPHEREx/docs/spherex_spectral_calibrations.html) provides normalized response curves at 17, 34, 51 and 68 sub-channels per detector. For an individual measurement, use the middle-pixel (`Cent`) curve and shift it to the local measured CWAVE center; use `Allpix` only when averaging measurements across channel positions. Select the detector band/sub-channel using the official channel map and record that mapping with the campaign.
