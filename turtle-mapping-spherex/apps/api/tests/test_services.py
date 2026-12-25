@@ -64,5 +64,30 @@ class FitsPreviewTests(unittest.TestCase):
         self.assertIn("has been applied", frame["science_warning"])
 
 
+    def test_preview_measures_wcs_center_offset_from_requested_sky_position(self):
+        buffer = io.BytesIO()
+        image = fits.ImageHDU(np.arange(59 * 59, dtype=np.float32).reshape(59, 59), name="IMAGE")
+        image.header["BUNIT"] = "MJy/sr"
+        image.header["CTYPE1"] = "RA---TAN"
+        image.header["CTYPE2"] = "DEC--TAN"
+        image.header["CRVAL1"] = 150.0
+        image.header["CRVAL2"] = 2.0
+        image.header["CRPIX1"] = 30.0
+        image.header["CRPIX2"] = 30.0
+        image.header["CDELT1"] = -1.0 / 3600
+        image.header["CDELT2"] = 1.0 / 3600
+        fits.HDUList([fits.PrimaryHDU(), image]).writeto(buffer)
+
+        frame = inspect_and_preview(
+            buffer.getvalue(),
+            {"requested_ra_deg": 150.0, "requested_dec_deg": 2.0},
+        )
+
+        self.assertTrue(frame["has_celestial_wcs"])
+        self.assertAlmostEqual(frame["wcs_center_ra_deg"], 150.0, places=5)
+        self.assertAlmostEqual(frame["wcs_center_dec_deg"], 2.0, places=5)
+        self.assertLess(frame["wcs_center_offset_arcsec"], 0.01)
+
+
 if __name__ == "__main__":
     unittest.main()
