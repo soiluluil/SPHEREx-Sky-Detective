@@ -83,6 +83,14 @@ def _select_response_across_bands(curves_by_band: dict[int, dict], target_center
     return best[1:]
 
 
+def _comparison_status(comparison_count: int, failed_count: int) -> str:
+    if comparison_count <= 0:
+        return "NO_COMPARISONS"
+    if failed_count > 0:
+        return "PARTIAL_WITH_FAILURES"
+    return "DIAGNOSTIC_ONLY"
+
+
 def build_report(campaign: dict, reference_csv: Path, response_tar: Path, *,
                  expected_target: str, expected_ra: float, expected_dec: float,
                  max_separation_arcsec: float = 2.0) -> dict:
@@ -178,7 +186,7 @@ def build_report(campaign: dict, reference_csv: Path, response_tar: Path, *,
 
     return {
         "schema_version": 1,
-        "status": "DIAGNOSTIC_ONLY" if comparisons else "NO_COMPARISONS",
+        "status": _comparison_status(len(comparisons), len(failures)),
         "target": {
             "name": name, "ra_deg": float(target["ra_deg"]),
             "dec_deg": float(target["dec_deg"]),
