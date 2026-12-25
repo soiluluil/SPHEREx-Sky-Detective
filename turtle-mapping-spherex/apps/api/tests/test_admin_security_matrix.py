@@ -411,3 +411,23 @@ def test_raster_upload_rejects_oversized_declared_dimensions_before_verify(tmp_p
 
     assert error.value.status_code == 422
     assert "inspection limit" in error.value.detail
+
+
+
+def test_fits_upload_rejects_excessive_axis_count(tmp_path):
+    header = fits.Header()
+    header["SIMPLE"] = True
+    header["BITPIX"] = -32
+    header["NAXIS"] = admin.MAX_FITS_AXES + 1
+    for axis in range(1, admin.MAX_FITS_AXES + 2):
+        header[f"NAXIS{axis}"] = 1
+    header["EXTEND"] = True
+    path = tmp_path / "too-many-axes.fits"
+    header_bytes = header.tostring(endcard=True, padding=True).encode("ascii")
+    path.write_bytes(header_bytes + b"\\0" * 2880)
+
+    with pytest.raises(HTTPException) as error:
+        admin._validate_upload(path, "too-many-axes.fits")
+
+    assert error.value.status_code == 422
+    assert "axis inspection limit" in error.value.detail
