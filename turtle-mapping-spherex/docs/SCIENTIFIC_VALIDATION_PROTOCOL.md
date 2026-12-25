@@ -37,9 +37,9 @@ A live DR1 tutorial product was retrieved and rendered in workflow run [51752102
 
 ## Live DR1 campaign evidence (2026-12-25)
 
-A reproducible live campaign now retrieves two official DR1 cutouts per detector for 2MASS 21282814-0559310. The [campaign report](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) and [raw FITS/report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51774803274/artifacts/17844771458) record the 12 products, FITS checks, source fits, catalogue comparisons and official ePSF calibration comparisons.
+A reproducible live campaign now retrieves three official DR1 cutouts per detector for 2MASS 21282814-0559310. The [campaign report](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) and [raw FITS/report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17843379769) record the 18 products, FITS checks, source fits, catalogue comparisons and official ePSF calibration comparisons.
 
-Scoped automated results: six of six detectors passed FITS structural checks; 12 of 12 embedded ePSF tables matched their separately published official DR1 calibration zone exactly; 11 of 12 source fits produced positive flux/uncertainty (one D6 fit was flagged degenerate); eight catalogue SED consistency comparisons were measured over D2–D5. D1 and D6 were outside the 2MASS/AllWISE reference wavelength interval and were not extrapolated.
+Scoped automated results: six of six detectors passed FITS structural checks; 12 of 12 embedded ePSF tables matched their separately published official DR1 calibration zone exactly; 17 of 18 source fits produced positive flux/uncertainty (one D6 fit was flagged degenerate); 13 catalogue SED consistency comparisons were measured over D2–D5. D1 and D6 were outside the 2MASS/AllWISE reference wavelength interval and were not extrapolated.
 
 This does not complete the full representative science matrix. The catalogue comparison is effective-wavelength log-log interpolation, not bandpass-integrated calibration; the WCS-WAVE path is documented as visualization accuracy; and empirical stellar PSF residual distributions, additional targets/fields, flag-bit interpretation, variance propagation controls and independent reviewer approval remain outstanding. Overall scientific validation remains `NOT_PERFORMED` until the qualified reviewer signs off.
 
