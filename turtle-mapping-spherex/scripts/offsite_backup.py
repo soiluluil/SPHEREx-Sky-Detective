@@ -11,6 +11,7 @@ import hashlib
 import os
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -75,7 +76,16 @@ def main() -> int:
         raise RuntimeError("Remote backup size does not match local encrypted archive.")
     if head.get("Metadata", {}).get("sha256") != digest or head.get("Metadata", {}).get("encrypted") != "age":
         raise RuntimeError("Remote backup metadata verification failed.")
-    print(f"Encrypted off-site backup verified: s3://{bucket}/{key}")
+
+    # Verify the stored bytes themselves; object metadata alone is not an integrity check.
+    with tempfile.TemporaryDirectory(prefix="spherex-offsite-verify-") as temp_dir:
+        downloaded = Path(temp_dir) / archive.name
+        client.download_file(bucket, key, str(downloaded))
+        remote_digest = sha256(downloaded)
+        if downloaded.stat().st_size != archive.stat().st_size or remote_digest != digest:
+            raise RuntimeError("Downloaded remote backup does not match the local encrypted archive.")
+
+    print(f"Encrypted off-site backup uploaded and read-back verified: s3://{bucket}/{key}")
     print(f"Size: {archive.stat().st_size} bytes; SHA-256: {digest}")
     return 0
 
