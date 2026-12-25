@@ -72,6 +72,7 @@ python scripts/convert_calspec_to_fnu.py \
 ```
 
 The converter uses the FITS table's declared units, converts F_lambda to Jy with Astropy's spectral-density equivalency, records source/output SHA-256 and FITS provenance, and refuses to extrapolate when the spectrum does not cover the requested interval. A successful conversion only prepares a reference SED; it does not prove that DR1 has suitable observations in all detectors or that measured fluxes pass calibration acceptance.
+The IRSA fiducial response loader clips only negative interpolation/ringing samples whose magnitude is at most 2% of that curve's positive peak, because physical throughput cannot be negative; larger negative excursions are rejected. This bounded treatment is covered by unit tests and must remain visible in the method record. Zero-throughput placeholder channels are not used as passbands.
 
 ## Bandpass-integrated photometry diagnostic
 
