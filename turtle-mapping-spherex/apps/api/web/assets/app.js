@@ -352,10 +352,18 @@ async function initialize() {
   const params = new URL(location.href).searchParams;
   const sampleMode = params.get('sample') === 'spherex-dr1-d2';
   if (sampleMode) { $('ra').value = '304.693508808'; $('dec').value = '42.4436872991'; $('radius').value = '0.02'; $('detector').value = 'D2'; }
+  const requestedRa = Number(params.get('ra'));
+  const requestedDec = Number(params.get('dec'));
+  const validDeepLinkCoordinates = !sampleMode
+    && params.has('ra') && params.has('dec')
+    && Number.isFinite(requestedRa) && requestedRa >= 0 && requestedRa < 360
+    && Number.isFinite(requestedDec) && requestedDec >= -90 && requestedDec <= 90;
   if (!sampleMode) {
+    if (validDeepLinkCoordinates) {
+      $('ra').value = String(requestedRa);
+      $('dec').value = String(requestedDec);
+    }
     const numericRanges = {
-      ra: [0, 360, false],
-      dec: [-90, 90, true],
       'wave-min': [0, 100, false],
       'wave-max': [0, 100, false],
     };
@@ -382,6 +390,6 @@ async function initialize() {
   }
   const mode = params.get('mode'); if (mode === 'side') state.mode = 'side';
   $('meta-coords').textContent = `${Number($('ra').value).toFixed(4)}°, ${Number($('dec').value) >= 0 ? '+' : ''}${Number($('dec').value).toFixed(4)}°`;
-  if (sampleMode || (params.has('ra') && params.has('dec'))) await runSearch({ restore: !sampleMode });
+  if (sampleMode || validDeepLinkCoordinates) await runSearch({ restore: !sampleMode });
 }
 initialize();
