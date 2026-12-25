@@ -75,11 +75,19 @@ def load_response_curves(tar_path: Path, *, band: int,
             wave = [float(row[wave_key]) for row in rows]
             response = [float(row[response_key]) for row in rows]
             wave, response = _strict_curve(wave, response, "SPHEREx response curve")
-            if np.any(response < 0):
-                raise ValueError(f"Response transmission must be non-negative: {member.name}")
-            # Some distributed channel files are placeholders with zero
-            # transmission. They are not usable passbands; skip them while
-            # retaining the remaining valid channels for nearest-center match.
+            peak = float(np.max(response))
+            if peak <= 0:
+                continue
+            # IRSA's sampled fiducial response CSVs contain small negative
+            # interpolation/ringing values around the baseline. Throughput is
+            # physical and cannot be negative: clip only values within 2% of
+            # the positive peak. Larger negative excursions are rejected.
+            negative_floor = -0.02 * peak
+            if float(np.min(response)) < negative_floor:
+                raise ValueError(
+                    f"Response has negative excursions below 2% of peak: {member.name}"
+                )
+            response = np.maximum(response, 0.0)
             if not np.any(response > 0):
                 continue
             if subchannel in curves:
