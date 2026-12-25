@@ -99,8 +99,8 @@ The four screenshots below provide a compact overview of the main SPHEREx Sky De
 
 The [2026-12-25 live DR1 campaign report](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) records 18 official IRSA DR1 cutouts (three each for D1–D6), six-detector FITS structural checks, 18 exact embedded-ePSF versus official calibration comparisons, 17 positive ePSF source fits, and 13 2MASS/AllWISE catalogue SED consistency diagnostics.
 
-- [Live campaign workflow #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524)
-- [Raw FITS and machine-readable report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524/artifacts/17847006359)
+- [Live campaign workflow #51781781119](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781781119)
+- [Raw FITS and machine-readable report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781781119/artifacts/17847407152)
 
 These results are scoped to one target and DR1. Catalogue interpolation is not bandpass-integrated calibration; one D6 fit was degenerate; D1 had no reference wavelength overlap; one D6 point overlapped W2. Independent scientific review and empirical stellar PSF residual analysis remain pending. Do not interpret the campaign as scientific certification.
 
@@ -140,7 +140,7 @@ Post-merge checks for that exact commit completed successfully:
 
 PR #30 added the root `.gitignore`, disabled Dependabot update automation without upgrading dependencies, corrected the full-history Gitleaks container permissions, and enabled passive ZAP scans on main pushes. These checks are repository automation, not an independent penetration test or production identity-provider assessment.
 
-Earlier today, PR #9 added an encrypted off-site backup uploader end-to-end CI test, SHA-256 verification and decrypt/read-back checks, provider-neutral backup documentation, and corrected automatic provenance documentation. PR #10 added browser regression coverage for empty results, IRSA/API failure recovery and invalid wavelength ranges, plus the QA acceptance matrix. PR #18 expanded scientific validation evidence and documentation. See the linked PRs for their exact diffs.
+Earlier today, PR #9 added an encrypted off-site backup uploader end-to-end CI test, SHA-256 verification and decrypt/read-back checks, provider-neutral backup documentation, and corrected automatic provenance documentation. PR #10 added browser regression coverage for empty results, IRSA/API failure recovery and invalid wavelength ranges, plus the QA acceptance matrix. PR #15 improved bounded IRSA FITS retrieval resilience with a longer timeout and exponential-backoff retry. PR #18 expanded scientific validation, OIDC/proxy and upload security tests, DAST/SBOM evidence, and reviewer documentation. See the linked PRs for their exact diffs.
 
 The live DR1 science campaign remains `PASS_WITH_REVIEW_FLAGS`, not independent scientific sign-off. The campaign covers one target and DR1; D1–D4 target-fit residual diagnostics need review. Independent scientific review, empirical isolated-star PSF residual analysis, and external penetration testing remain outstanding. Public production deployment is not claimed.
 
