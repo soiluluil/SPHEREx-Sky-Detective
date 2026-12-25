@@ -45,7 +45,7 @@ This proves only that the fixed public sample could be retrieved and rendered fr
 
 ## 4. Live deployment preflight
 
-The operator-triggered [Live deployment preflight workflow](../../.github/workflows/deployment-preflight.yml) accepts the actual public HTTPS origin, OIDC discovery URL and (optionally) the exact issuer. It checks:
+The operator-triggered [Live deployment preflight workflow](../../.github/workflows/deployment-preflight.yml) accepts the actual public HTTPS origin, OIDC discovery URL and (optionally) the exact issuer. The [Live uptime and OIDC monitor](../../.github/workflows/live-uptime-monitor.yml) repeats the same DNS/TLS/health/header/discovery checks every 15 minutes once the repository variables below are configured. It checks:
 
 - DNS resolution for the deployment hostname.
 - HTTPS certificate/hostname validation by the standard TLS client.
@@ -53,7 +53,7 @@ The operator-triggered [Live deployment preflight workflow](../../.github/workfl
 - HSTS, CSP, nosniff, COOP, COEP, CORP and no-store response headers are present.
 - OIDC discovery returns issuer, authorization, token and JWKS endpoints over HTTPS; an operator-supplied expected issuer must match exactly.
 
-Run it only after the owner has deployed a staging environment and configured its real IdP. The workflow does **not** authenticate a user, test the client secret, validate MFA AMR/ACR claims, verify post-login cookie flags, or prove authorization. Those require a staging account and a human-operated login/role test. No production URL or credential is assumed by this repository.
+Set repository variables `PUBLIC_BASE_URL` and `OIDC_DISCOVERY_URL`; set `OIDC_EXPECTED_ISSUER` where the provider exposes a stable issuer. The scheduled workflow is skipped until the first two variables are present. Run it only after the owner has deployed a staging environment and configured its real IdP. The workflow does **not** authenticate a user, test the client secret, validate MFA AMR/ACR claims, verify post-login cookie flags, or prove authorization. Those require a staging account and a human-operated login/role test. No production URL or credential is assumed by this repository.
 
 ## 5. Post-deployment smoke checks
 
