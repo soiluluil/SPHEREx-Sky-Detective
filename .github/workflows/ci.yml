@@ -285,7 +285,7 @@ jobs:
               try:
                   with socket.create_connection(("127.0.0.1", 3310), timeout=2) as client:
                       client.settimeout(2)
-                      client.sendall(b"zPING\\0")
+                      client.sendall(b"zPING\0")
                       if b"PONG" in client.recv(64):
                           print("ClamAV daemon is ready with its signature database loaded.")
                           break
