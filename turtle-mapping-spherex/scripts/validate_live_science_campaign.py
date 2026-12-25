@@ -30,6 +30,13 @@ from botocore.config import Config
 
 from app import advanced_science, catalogs
 from app.archive import cutout_url, search_irsa
+
+# The campaign is also imported directly by pytest via its file path. Ensure
+# sibling validation utilities remain importable in that execution mode.
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
 from validate_science_products import inspect_product
 
 RA_DEFAULT = 322.117265
