@@ -329,7 +329,7 @@ def test_clamav_stream_protocol_distinguishes_clean_and_infected_files(monkeypat
     sample.write_bytes(b"safe test fixture")
     if expected_status == "clean":
         assert admin._scan_file(sample)["status"] == "clean"
-        assert fake.sent[0] == b"zINSTREAM\\0"
+        assert fake.sent[0] == b"zINSTREAM\0"
         assert fake.sent[-1] == (0).to_bytes(4, "big")
     else:
         with pytest.raises(HTTPException) as error:
