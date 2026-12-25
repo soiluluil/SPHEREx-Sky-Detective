@@ -10,8 +10,8 @@ Obtain an independent, written assessment of the application and its intended st
 
 - Application web UI and API routes, including the Control Center at `/superadmin`.
 - Authentication, MFA enrollment/recovery, session lifecycle, logout and OIDC integration.
-- Role/permission boundaries for all admin, job, dataset, upload and object endpoints.
-- FITS/image upload parsing, validation, quarantine, scanning and publish lifecycle.
+- Role/permission boundaries for all admin, job, dataset, upload and object endpoints; authenticated IDOR and privilege escalation.
+- FITS/image upload parsing, validation, quarantine, scanning and publish lifecycle; review Atheris corpus and conduct extended parser fuzzing.
 - Outbound archive/catalogue URL handling, redirects, DNS and proxy behaviour.
 - Rate limits, Redis failure behaviour, queue controls and resource-exhaustion boundaries.
 - Database, object storage, backup encryption, restore permissions and secrets handling.
@@ -22,7 +22,7 @@ Explicitly list exclusions, including third-party NASA/IRSA/Gaia/AllWISE/SIMBAD 
 ## 3. Safe test environment
 
 - Use an isolated staging deployment with synthetic or approved public test data.
-- Create disposable test accounts for anonymous, regular administrator and superadmin roles.
+- Create disposable test accounts for anonymous, read-only administrator, dataset editor, publisher and superadmin roles.
 - Use staging-only credentials and a documented reset/restore procedure.
 - Never provide production secrets, real user uploads, private signing keys or backup decryption identities to the reviewer.
 - Agree test window, source IPs, rate limits, emergency stop contact and data-handling requirements.
@@ -45,56 +45,38 @@ Explicitly list exclusions, including third-party NASA/IRSA/Gaia/AllWISE/SIMBAD 
 
 ## 5. Required report format
 
-Every finding should include:
+Every finding should include unique ID, title, severity, affected component/endpoint/version, preconditions, reproducible steps, sanitized evidence, impact, recommended remediation, owner, remediation commit and retest status. The final report must include tested commit SHA, image digest, environment description, scope, exclusions, tools and versions, dates, findings, residual risks and reviewer identity/qualification.
 
-- Unique finding ID, title and severity.
-- Affected component, endpoint and tested version.
-- Preconditions, reproducible steps and sanitized evidence.
-- Security impact and realistic threat scenario.
-- Recommended remediation and compensating controls.
-- Owner, remediation commit and target date.
-- Retest status, retest date and evidence link.
+## 6. Repository-side evidence and limitations
 
-The final report must include tested commit SHA, image digest, environment description, scope, exclusions, tools and versions, dates, executive summary, findings, residual risks and reviewer identity/qualification.
-
-## 6. Remediation and closure
-
-Track each finding as OPEN, ACCEPTED_RISK, FIX_IN_PROGRESS, FIXED_PENDING_RETEST, or CLOSED_VERIFIED. A finding is not closed merely because a code change was committed; attach successful retest evidence. Re-run relevant automated tests and security scans after remediation.
-
-
-## Repository-side controls added after the initial package draft
-
-- Strict IRSA cutout URL authority/path validation (HTTPS, exact hostname, standard port, no URL credentials, no encoded traversal or unsafe path segments).
-- FITS upload preflight checks the HDU count, declared image axes/pixel counts and estimated expanded data bytes before loading image arrays; raster uploads are bounded by declared dimensions and pixel count before verification. Regression tests cover oversized FITS/raster headers and ensure large binary-table rows are not mistaken for image axes. This does not replace parser fuzzing.
-- MFA enrollment and recovery-code regeneration are throttled after eight failed attempts per identity/client in 15 minutes. Ten random recovery codes are stored only as SHA-256 hashes, each is single-use, and the UI displays plaintext once. Regeneration requires the current TOTP code; no MFA bypass exists.
-- ZIP upload inspection rejects symlinks, encrypted entries, unsafe paths, oversized entries and extreme compression ratios; archives are never extracted.
-- ClamAV clean/infected/unavailable behavior is covered, including fail-closed scanner outage when antivirus is required.
-- Production Compose now places Caddy on an isolated edge network and configures Uvicorn to trust only Caddy's static IP; a negative test proves an untrusted container cannot spoof forwarded HTTPS. The deployed host/network and real TLS path still require staging verification.
-- Deep-link values are range/format validated before being copied into form controls; a Playwright injection regression test covers HTML-like query input.
-- COEP `credentialless`, COOP/CORP, CSP and no-store headers are set and tested.
-- CycloneDX Python and container SBOMs plus Trivy image vulnerability inventory are generated by [supply-chain-evidence.yml](../../.github/workflows/supply-chain-evidence.yml); weekly Dependabot checks cover Python, Docker and GitHub Actions.
-- These are repository-controlled safeguards and automated evidence. They do not replace the external review items in the scope above.
+- A regression test proves a logged-in view-only administrator cannot edit or publish a known dataset ID. This is one permission-boundary control, not proof that every route is free of IDOR.
+- Atheris fuzzing now targets FITS, raster and ZIP upload validators. Relevant PRs run a short session; a weekly workflow runs longer and retains corpus/crash artifacts. The first green run and ongoing crash triage are required; this is not a substitute for independent parser review.
+- Playwright includes an axe-core WCAG 2.1 A/AA audit. This is automated accessibility testing only; it does not replace screen-reader or physical-device testing.
+- The deployment preflight checks public DNS, HTTPS/TLS validation, health/security headers and OIDC discovery. It does not authenticate a user or validate client credentials/MFA claims.
+- The backup workflow tests age encryption/decryption and isolated S3-compatible upload/read-back. It does not configure the owner's actual off-site account or prove production disaster recovery.
+- The Pillow ImageMath advisory has an upstream merged fix commit but no currently published patched release. The application source is guarded against ImageMath usage; see [VULNERABILITY_EXCEPTIONS.md](VULNERABILITY_EXCEPTIONS.md).
 
 ## 7. Current evidence status
 
-Verified on PR #49 head `ad955c262155d7a04d371c4296e8451495229c0e` on 25 December 2026:
-
 | Evidence | Status |
 |---|---|
-| Backend tests/security lint | 111 tests passed; Bandit passed; pip-audit passed with one scoped Pillow VEX exception in CI run [51817782369](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782369) |
-| Browser E2E | 14 Playwright tests passed in [CI run 51817782369](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782369) |
-| CodeQL / secret scan | Passed: [51817782368](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782368), [51817782160](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782160) |
-| OWASP ZAP passive baseline | 66 PASS, 0 FAIL, 2 WARN: [run 51817782245](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782245); warnings require human triage; not a penetration test |
-| SBOM / Trivy inventory | Workflow passed: [run 51817782311](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782311); generated artifacts still require reviewer inspection |
-| Backup/restore mechanics | Passed in isolated environment: [run 51817782172](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782172); not production disaster-recovery evidence |
-| Live SPHEREx sample | Fixed public IRSA sample passed: [run 51817782385](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51817782385); not broad science validation |
-| Live production authentication/authorization review | Pending operator staging deployment |
-| Parser fuzzing and authenticated business-logic/IDOR review | Pending authorized independent tester |
-| Human accessibility review | Pending screen-reader, contrast, keyboard and device testing |
+| Repository threat model and self-assessment | Present; author-produced |
+| Prior automated CI baseline | Passed on code head `ad955c262155d7a04d371c4296e8451495229c0e`; new latest-head checks still required |
+| New CALSPEC converter and Pillow guard tests | Added; awaiting first latest-head CI result |
+| New authenticated dataset permission regression | Added; awaiting first latest-head CI result |
+| New axe WCAG audit | Added; awaiting first latest-head browser CI result |
+| Atheris parser fuzz workflow | Added; first run/corpus review pending |
+| Live production DNS/TLS and OIDC preflight | Workflow available; requires owner-provided staging URL and discovery endpoint |
+| Full deployed authentication/authorization review | Pending |
 | Independent penetration test and retest report | NOT PERFORMED |
+| Independent scientific review | NOT PERFORMED |
+| Human accessibility review | NOT PERFORMED |
+| Production off-site backup and restore | NOT PERFORMED |
 
-Do not describe the project as independently audited, penetration-tested, or security-certified until a qualified external reviewer completes the agreed scope and supplies a report.
+Do not describe the project as independently audited, penetration-tested, scientifically certified or production-ready until the relevant independent and operator-owned evidence exists.
 
-### Dependency exception to review
+## 8. External review deliverables
 
-The current dependency audit contains one narrowly scoped Pillow exception: CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9. The application does not call Pillow's vulnerable `ImageMath` operations; this does not mean Pillow 13.0.0 is generally fixed. See [Vulnerability Exceptions and VEX Decisions](VULNERABILITY_EXCEPTIONS.md), and re-evaluate after the upstream 13.1.0 release scheduled for 2 January 2027. The reviewer should confirm the code-path assessment and verify that no new ImageMath use has been introduced.
+Before assessment, provide written authorization, exact commit and image digest, scope, test window, test account roles, emergency contact, and data-handling rules. Never share production secrets.
+
+The report must include authenticated testing, tools/versions, findings, severity, reproduction evidence, exclusions, remediation commits and retest results. Do not run destructive or high-volume tests against NASA/IRSA or other third-party services; use mocks/fixtures unless the service owner explicitly authorizes testing.
