@@ -70,8 +70,8 @@ def main() -> int:
                 "detector": observation.get("detector") if observation else None,
                 "source_url": observation.get("source_url") if observation else None,
             }
-            if not observation:
-                raise RuntimeError("The expected allow-listed tutorial observation was not returned.")
+            if not observation or observation.get("detector") != report["expected_detector"]:
+                raise RuntimeError("The expected allow-listed tutorial observation and detector were not returned.")
 
             cutout = client.post(
                 urljoin(base_url, "api/v1/cutouts"),
@@ -99,7 +99,7 @@ def main() -> int:
             hdu_names = [str(name).upper() for name in frame.get("fits_hdus", [])]
             wavelength_extensions = sorted(WAVELENGTH_EXTENSIONS.intersection(hdu_names))
             fits_check = {
-                "status": "PASS" if frame.get("fits_checksum_sha256") and frame.get("image_shape") else "FAIL",
+                "status": "PASS" if frame.get("fits_checksum_sha256") and frame.get("fits_size_bytes") and frame.get("image_shape") and frame.get("has_celestial_wcs") else "FAIL",
                 "sha256": frame.get("fits_checksum_sha256"),
                 "size_bytes": frame.get("fits_size_bytes"),
                 "hdu_names": hdu_names,
@@ -115,7 +115,7 @@ def main() -> int:
             }
             report["checks"]["fits_retrieval_and_metadata"] = fits_check
             if fits_check["status"] != "PASS":
-                raise RuntimeError("FITS metadata did not include a checksum and image dimensions.")
+                raise RuntimeError("FITS metadata is missing checksum, byte count, image dimensions, or celestial WCS.")
 
             preview_url = frame.get("preview_url")
             if not preview_url:
