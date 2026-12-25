@@ -59,3 +59,8 @@ As of 25 December 2026, PyPI's latest Pillow release is 13.0.0. Upstream merged 
 ## Current conclusion
 
 The repository has defense-in-depth controls, an automated upload-parser fuzzing harness, and regression tests. This self-assessment does not establish that the system is secure or independently audited. Deployment-specific controls, production OIDC verification, sustained external fuzzing, authenticated business-logic testing, and a qualified external security assessment remain open.
+
+
+## Main-branch automated status — 2026-12-26
+
+The application baseline commit `985b892b35e01b67a07567a57f67fb55011e982a` (PR #49 merge) had eight successful push-triggered workflow runs: CI, CodeQL, secret scan, backup/restore, live SPHEREx validation, live upstream smoke checks, supply-chain inventory/container scan and OWASP ZAP passive baseline. Subsequent documentation-refresh commits do not change application code. These checks do not close the independent security, production deployment or operational review gates above.
