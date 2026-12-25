@@ -44,7 +44,6 @@ jobs:
             exit 1
           fi
       - name: Run OWASP ZAP baseline passive scan
-        continue-on-error: true
         run: |
           mkdir -p artifacts/security
           docker run --rm --network host \
