@@ -1,3 +1,4 @@
+import pytest
 from datetime import datetime, timedelta, timezone
 import json
 
@@ -109,3 +110,29 @@ def test_inactive_admin_session_is_rejected(monkeypatch, tmp_path):
         db.execute("UPDATE admins SET active=0 WHERE email='qa@example.test'")
     response = client.get("/api/v1/admin/overview")
     assert response.status_code == 401
+
+@pytest.mark.parametrize(
+    "method,path,permissions,payload",
+    [
+        ("get", "/api/v1/admin/overview", [], None),
+        ("get", "/api/v1/admin/datasets", [], None),
+        ("post", "/api/v1/admin/datasets?filename=sample.json", [], {}),
+        ("patch", "/api/v1/admin/datasets/missing", ["dashboard:view", "datasets:view", "datasets:edit"], {"status": "published"}),
+        ("patch", "/api/v1/admin/datasets/missing", ["dashboard:view", "datasets:view", "datasets:edit"], {"status": "archived"}),
+        ("patch", "/api/v1/admin/datasets/missing", ["dashboard:view", "datasets:view"], {"metadata": {"title": "not-authorized"}}),
+        ("post", "/api/v1/admin/admins/invitations", ["dashboard:view", "users:invite"], {"email": "other@example.test", "permissions": []}),
+        ("get", "/api/v1/admin/admins", ["dashboard:view", "users:view"], None),
+        ("patch", "/api/v1/admin/admins/other@example.test", ["dashboard:view", "users:edit"], {}),
+        ("get", "/api/v1/admin/audit", ["dashboard:view", "audit:view"], None),
+    ],
+)
+def test_admin_route_permission_matrix_denies_missing_privilege(
+    monkeypatch, tmp_path, method, path, permissions, payload
+):
+    client, _ = seed_session(
+        monkeypatch, tmp_path, permissions=permissions, require_mfa=False
+    )
+    request = getattr(client, method)
+    response = request(path) if payload is None else request(path, json=payload)
+    assert response.status_code == 403, f"{method.upper()} {path}: {response.status_code} {response.text}"
+
