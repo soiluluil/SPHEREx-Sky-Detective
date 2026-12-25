@@ -27,7 +27,7 @@ The universe emits light across many wavelengths, and infrared observations reve
 <table width="100%">
   <tr><td width="100%" valign="middle">
     <table width="100%"><tr>
-      <td width="76" align="left" valign="middle"><img src="docs/assets/sohil-profile-circle.png" width="64" height="64" alt="Sohil — project creator"></td>
+      <td width="88" align="center" valign="middle"><img src="docs/assets/sohil-profile.png" width="76" height="76" alt="Sohil"></td>
       <td valign="middle"><strong>Created &amp; Maintained by</strong><br><strong>Sohil</strong><br><sub>Founder &amp; Independent Developer · Turtle Mapping / SPHEREx Sky Detective</sub><br><sub><a href="https://github.com/soiluluil">GitHub</a> · <a href="mailto:33102soil@gmail.com">Email</a> · <a href="https://github.com/soiluluil/SPHEREx-Sky-Detective">Repository</a></sub></td>
     </tr></table>
     <sub>An independent project built to make public SPHEREx observations easier to explore, analyse and investigate through an integrated scientific workbench.</sub>
