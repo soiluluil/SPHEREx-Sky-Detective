@@ -127,9 +127,14 @@ Read the [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md) f
 
 ### Latest verification snapshot — 25 Dec 2026
 
-- [Live six-detector DR1 campaign #51781074524](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524): 18 FITS products, 17 positive source fits, 1 degenerate fit, 13 catalogue SED diagnostics, 18/18 official ePSF table matches, 72/72 offset control fits. Campaign status is **PASS_WITH_REVIEW_FLAGS** because D1–D4 reduced chi-square diagnostics exceed the triage level; independent scientific sign-off remains pending. [Raw FITS + JSON report](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781074524/artifacts/17847006359).
-- [CI #51781080831](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080831), [CodeQL #51781080953](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080953), [secret scan #51781080856](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080856), [ZAP #51781080814](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814), and [SBOM/Trivy #51781080834](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080834) passed on the then-current PR head. ZAP: 66 PASS, 2 WARN, 0 FAIL; SBOM/image reports are available for human review.
-- [Science results](turtle-mapping-spherex/docs/SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) · [QA matrix](turtle-mapping-spherex/docs/APPLICATION_QA_MATRIX.md) · [Security review status](turtle-mapping-spherex/docs/SECURITY_REVIEW_REMAINING.md).
+PR #18 was merged into `main` as merge commit `f9d046ac90cf2ac4d6aa9e4265af57db024ab1e3` (108 commits, 25 changed files).
+
+Post-merge checks on the merge commit:
+- [CI #51782153403](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153403): passed, including backend tests/security scan, Compose validation, real ClamAV clean/EICAR, browser E2E and backup/restore jobs.
+- [Backup/restore #51782153313](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153313), [live SPHEREx sample validation #51782153406](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153406), [secret scan #51782153451](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153451), and [upstream smoke checks #51782153290](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153290): passed.
+- [CodeQL #51782153373](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153373), [SBOM/Trivy #51782153310](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153310), and [container publishing #51782153328](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51782153328): running at the time this snapshot was written; verify their final conclusions before release.
+
+The pre-merge PR-head security run [ZAP #51781788867](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781788867) completed successfully. It is a passive baseline scan, not an authenticated penetration test. The six-detector science campaign remains **PASS_WITH_REVIEW_FLAGS**; D1–D4 residual diagnostics require independent scientific review. No external penetration test, independent scientific sign-off, or public production deployment is claimed.
 
 These results are automated evidence, not independent science approval or an external penetration test. Public demo deployment remains intentionally deferred.
 
