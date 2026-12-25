@@ -54,8 +54,8 @@ jobs:
           PYTHONPATH: turtle-mapping-spherex/apps/api
         run: |
           python turtle-mapping-spherex/scripts/validate_live_science_campaign.py \
-            --target "GD153 HST CALSPEC primary calibrator" \
-            --ra 194.259675 --dec 22.031286 --radius 0.05 \
+            --target "GD153 HST CALSPEC primary calibrator (J2000 position propagated to 2026.0)" \
+            --ra 194.2593757424 --dec 22.0298202283 --radius 0.05 \
             --max-per-detector 3 \
             --output turtle-mapping-spherex/artifacts/gd153-validation/live-campaign.json
       - name: Compare measured SPHEREx fluxes with bandpass-integrated GD153 model
@@ -64,7 +64,7 @@ jobs:
             --campaign-report turtle-mapping-spherex/artifacts/gd153-validation/live-campaign.json \
             --reference-csv turtle-mapping-spherex/artifacts/gd153-validation/gd153-reference-fnu.csv \
             --response-tar turtle-mapping-spherex/artifacts/gd153-validation/SPHERExSpectralFiles_202607.tar \
-            --expected-target GD153 --expected-ra 194.259675 --expected-dec 22.031286 \
+            --expected-target GD153 --expected-ra 194.2593757424 --expected-dec 22.0298202283 \
             --output turtle-mapping-spherex/artifacts/gd153-validation/bandpass-residuals.json
       - name: Upload FITS, SED, response, and residual evidence
         if: always()
