@@ -23,6 +23,15 @@
 - Added an OWASP ZAP baseline passive DAST workflow against an ephemeral local API container. This is a non-destructive passive scan, not a penetration test. Baseline run [#51775585212](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775585212) completed with 63 PASS, five warning categories and zero FAIL; [JSON/HTML report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775585212/artifacts/17844841553). The report identified missing form-action fallback and inline-style CSP, missing COEP/COOP/CORP, cacheable dynamic responses, a query-driven input-attribute reflection (informational) and a harmless source comment. Subsequent commits add explicit form-action, move inline style allowance to style-src-attr, add no-store on HTML/JSON/SSO responses, add COOP/CORP and add a Playwright input-injection regression test. A fresh ZAP run is required to verify those remediations.
 - The production Docker image now starts in the ephemeral scan environment after the .env path fix; this exposed and corrected a real container-path bug.
 
+
+- Hardened IRSA cutout URL handling: only HTTPS on the exact IRSA hostname and default/443 port is accepted; URL credentials, encoded traversal, dot segments, empty path segments and backslashes are rejected. The cloud-mirror mapper remains separately allow-listed.
+- Hardened uploaded ZIP inspection: symlinks, encrypted entries, unsafe paths, oversized entries and extreme compression ratios are rejected. ZIP contents are still never extracted.
+- Added regression coverage for ZIP traversal/symlink rejection, ClamAV clean/infected responses, scanner-unavailable fail-closed behavior, and the IRSA cutout URL authority/path boundary.
+- Added deep-link input validation before URL query values are copied into numeric/date/select controls, with a browser regression test for HTML-like query payloads.
+- Added `Cross-Origin-Embedder-Policy: credentialless` and a corresponding response-header test.
+- Added CycloneDX Python/container SBOM generation, Trivy HIGH/CRITICAL image inventory, and weekly Dependabot checks for Python, Docker and GitHub Actions. These produce reviewer evidence; scan findings still need human triage.
+- Added concurrency cancellation to branch CI/security workflows so superseded runs do not keep occupying the queue.
+
 ## Still not independently verified
 
 - A live identity-provider tenant, actual OIDC discovery metadata/client credentials, production DNS/TLS, Caddy proxy headers and the deployed cookie/session configuration are not available in this repository-only environment. The tests exercise the code path with a controlled fake provider and the actual Uvicorn proxy-header middleware, not the owner's live IdP.
