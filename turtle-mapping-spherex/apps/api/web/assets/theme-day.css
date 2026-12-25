@@ -129,3 +129,12 @@ th{color:#718077;border-color:#dbe4dc}td{border-color:#e2e9e3}
 .invite-result{border-color:#c1d2c2;background:#f0f6f0}.invite-result code{color:#3f6b4b}
 .empty-row{color:#748279}.admin-footer{border-color:#dbe4dc;color:#748279}
 .setup-card code{color:#426b4b}.setup-card a{color:#426b4b}
+
+
+/* Keep the object resolver usable and contained in the daytime palette. */
+.object-lookup{color:#56695d}
+.object-lookup label{color:#819087}
+.object-lookup input{background:#fff;color:#26372d;border-color:#cbd8cd}
+.quick-button{background:#fff;border-color:#cbd8ce;color:#53675a}
+.quick-button:hover{border-color:#73977a;color:#31553b;background:#f5faf5}
+.object-lookup [role=status]{color:var(--muted)}
