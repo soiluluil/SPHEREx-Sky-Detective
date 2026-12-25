@@ -13,6 +13,22 @@
 - Bandit, pip-audit (with one documented temporary Pillow advisory exception), and CodeQL Python/JavaScript workflows.
 - Security threat model and regression tests for Redis rate-limit outage behavior.
 
+
+## New automated evidence and remediation (2026-12-25)
+
+- Fixed a container-startup defect in local .env discovery: the loader no longer indexes a fixed number of parent directories and now safely searches existing ancestors. Regression tests cover the shallow container path, project .env discovery and deployment-environment precedence.
+- Hardened OIDC MFA claim handling: configured AMR values must match exactly; ACR matching uses exact URI components rather than unsafe substring matching (so `notmfa` cannot satisfy `mfa`). The callback now requires verified email, subject and issuer claims, and existing superadmin issuer/subject binding is regression-tested.
+- Added proxy-path regression coverage using Uvicorn's ProxyHeadersMiddleware: an HTTPS `X-Forwarded-Proto` from the trusted proxy results in a Secure, HttpOnly, SameSite=Strict session cookie.
+- Expanded negative authorization tests across protected admin, dataset, invitation, user-management and audit routes.
+- Added an OWASP ZAP baseline passive DAST workflow against an ephemeral local API container. This is a non-destructive passive scan, not a penetration test. Its first successful scan recorded 63 PASS and five WARN alerts (suspicious comments, potential user-controlled HTML attributes, cacheability, CSP directive fallback and COEP header). The report artifact is being hardened for reliable upload and the warnings require manual triage.
+- The production Docker image now starts in the ephemeral scan environment after the .env path fix; this exposed and corrected a real container-path bug.
+
+## Still not independently verified
+
+- A live identity-provider tenant, actual OIDC discovery metadata/client credentials, production DNS/TLS, Caddy proxy headers and the deployed cookie/session configuration are not available in this repository-only environment. The tests exercise the code path with a controlled fake provider and the actual Uvicorn proxy-header middleware, not the owner's live IdP.
+- OWASP ZAP baseline is passive DAST only. It does not exercise authenticated business-logic attacks, IDOR, SSRF/DNS rebinding, upload parser fuzzing, privilege escalation or destructive workflows.
+- A qualified external tester must still perform the authorized penetration test and issue a signed report/retest. No independent security audit or penetration-test approval is claimed.
+
 ## Remaining work before calling this a complete security review
 
 | Area | Remaining evidence |
