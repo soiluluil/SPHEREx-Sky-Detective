@@ -106,6 +106,9 @@ def main() -> int:
                 "image_shape": frame.get("image_shape"),
                 "image_unit": frame.get("image_unit"),
                 "has_celestial_wcs": frame.get("has_celestial_wcs"),
+                "wcs_center_ra_deg": frame.get("wcs_center_ra_deg"),
+                "wcs_center_dec_deg": frame.get("wcs_center_dec_deg"),
+                "wcs_center_offset_arcsec": frame.get("wcs_center_offset_arcsec"),
                 "flags_available": frame.get("flags_available"),
                 "variance_available": frame.get("variance_available"),
                 "wavelength_extensions_present": wavelength_extensions,
@@ -116,6 +119,12 @@ def main() -> int:
             report["checks"]["fits_retrieval_and_metadata"] = fits_check
             if fits_check["status"] != "PASS":
                 raise RuntimeError("FITS metadata is missing checksum, byte count, image dimensions, or celestial WCS.")
+            offset = fits_check["wcs_center_offset_arcsec"]
+            if offset is None or offset > 30:
+                raise RuntimeError(
+                    "FITS WCS center is not within 30 arcsec of the requested sky position "
+                    f"(offset={offset})."
+                )
 
             preview_url = frame.get("preview_url")
             if not preview_url:
