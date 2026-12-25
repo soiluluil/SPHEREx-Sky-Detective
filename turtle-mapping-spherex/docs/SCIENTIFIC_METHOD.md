@@ -25,3 +25,7 @@ Gaia DR3, AllWISE, and SIMBAD are fetched from their public TAP services and pro
 The repository includes a response-weighted integration utility at `scripts/validate_bandpass_photometry.py`; it requires the official IRSA fiducial response tarball, a high-resolution reference spectrum, and the correct detector/sub-channel mapping. Its output is diagnostic only and has not replaced the existing catalogue interpolation in the live campaign. The live target-fit report also retains radial and quadrant residual diagnostics to help triage D1–D4, but those metrics do not identify a unique cause.
 
 Validate the implementation on representative official SPHEREx FITS files for each detector and release. Confirm extension names, CWAVE units, variance conventions, PSF width units, saturation/contamination flags, registered-star residuals, flux scale, and null/control fields. Keep all input IDs, timestamps, source URLs, checksums, and processing parameters with published results.
+
+## Detector-to-band assignment in CALSPEC comparisons
+
+For each measured FITS source, the response band is derived from its measured CWAVE by nearest matching the official 68-subchannel middle-pixel response curves across all six SPHEREx bands. Detector IDs are not assumed to equal wavelength-band numbers. A CWAVE outside the local channel-spacing tolerance is recorded as a failed comparison; any failed measured comparison makes the bandpass report `PARTIAL_WITH_FAILURES` and fails the automated campaign step.
