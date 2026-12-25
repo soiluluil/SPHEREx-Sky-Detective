@@ -33,6 +33,14 @@
 - Added CycloneDX Python/container SBOM generation, Trivy HIGH/CRITICAL image inventory, and weekly Dependabot checks for Python, Docker and GitHub Actions. These produce reviewer evidence; scan findings still need human triage.
 - Added concurrency cancellation to branch CI/security workflows so superseded runs do not keep occupying the queue.
 
+
+### Latest automated evidence on PR head `bed7992`
+
+- [CI #51781080831](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080831): Compose validation, backend tests/security scan, real ClamAV clean/EICAR integration, browser E2E and backup/restore all passed.
+- [CodeQL #51781080953](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080953) and [secret scan #51781080856](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080856): passed.
+- [OWASP ZAP passive DAST #51781080814](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814): 66 PASS, two WARN categories, zero FAIL. The remaining warnings are user-controllable HTML element attribute (potential XSS) on three observations and non-storable content on ten observations. The deep-link Playwright regression passed, but the attribute warning still needs manual context review; non-storable responses are expected for sensitive dynamic endpoints and should be confirmed against the policy. [Report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080814/artifacts/17846813351).
+- [Supply-chain inventory #51781080834](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080834): CycloneDX Python/container SBOMs and Trivy HIGH/CRITICAL image report were generated successfully. The workflow is inventory/report generation (exit-code 0), not a zero-vulnerability certification; reviewers must inspect the report artifact. [SBOM and scan artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51781080834/artifacts/17847420235).
+
 ## Still not independently verified
 
 - A live identity-provider tenant, actual OIDC discovery metadata/client credentials, production DNS/TLS, Caddy proxy headers and the deployed cookie/session configuration are not available in this repository-only environment. The tests exercise the code path with a controlled fake provider and the actual Uvicorn proxy-header middleware, not the owner's live IdP.
