@@ -50,9 +50,9 @@ A scoped real-data campaign has now been run against official IRSA SPHEREx DR1 p
 - [Raw FITS cutouts and JSON report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17843379769)
 - [Campaign results and limitations](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md)
 
-Eighteen products (three per detector) passed the structural checks across D1–D6. The embedded ePSF tables matched the separately published official DR1 detector calibration files in 18/18 comparisons (maximum absolute difference 0.0). Seventeen source fits produced positive flux and uncertainty; one D6 fit was flagged degenerate. Eight 2MASS/AllWISE SED consistency comparisons were recorded over the overlapping reference wavelength range.
+Eighteen products (three per detector) passed the structural checks across D1–D6. The embedded ePSF tables matched the separately published official DR1 detector calibration files in 18/18 comparisons (maximum absolute difference 0.0). Seventeen source fits produced positive flux and uncertainty; one D6 fit was flagged degenerate. 13 2MASS/AllWISE SED consistency comparisons were recorded over the overlapping reference wavelength range.
 
-This is a reproducible one-target DR1 validation baseline, not complete instrument calibration. The catalogue interpolation is not bandpass-integrated, D1/D6 do not overlap the available reference wavelengths in this campaign, empirical stellar PSF residual analysis remains open, and independent scientific reviewer approval has not been performed. Overall scientific validation remains `NOT_PERFORMED`.
+This is a reproducible one-target DR1 validation baseline, not complete instrument calibration. The catalogue interpolation is not bandpass-integrated, D1 has no reference overlap; one D6 point falls within W2 and two longer points are not extrapolated, empirical stellar PSF residual analysis remains open, and independent scientific reviewer approval has not been performed. Overall scientific validation remains `NOT_PERFORMED`.
 
 ## Scientific validation report
 
