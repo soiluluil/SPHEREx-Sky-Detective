@@ -81,3 +81,8 @@ Do not describe the project as independently audited, penetration-tested, scient
 Before assessment, provide written authorization, exact commit and image digest, scope, test window, test account roles, emergency contact, and data-handling rules. Never share production secrets.
 
 The report must include authenticated testing, tools/versions, findings, severity, reproduction evidence, exclusions, remediation commits and retest results. Do not run destructive or high-volume tests against NASA/IRSA or other third-party services; use mocks/fixtures unless the service owner explicitly authorizes testing.
+
+
+## Main-branch automated status — 2026-12-26
+
+The application baseline commit `985b892b35e01b67a07567a57f67fb55011e982a` (PR #49 merge) had eight successful push-triggered workflow runs: CI, CodeQL, secret scan, backup/restore, live SPHEREx validation, live upstream smoke checks, supply-chain inventory/container scan and OWASP ZAP passive baseline. Subsequent documentation-refresh commits do not change application code. This is repository automation evidence only; it is not an independent security assessment or scientific sign-off.
