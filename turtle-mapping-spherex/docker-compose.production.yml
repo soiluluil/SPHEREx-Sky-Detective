@@ -21,8 +21,8 @@ services:
       S3_REQUIRED: "true"
       S3_ENDPOINT_URL: http://minio:9000
       S3_BUCKET: ${S3_BUCKET:-turtle-private}
-      S3_ACCESS_KEY: ${MINIO_ROOT_USER:?Set a unique MinIO user}
-      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set a unique MinIO password}
+      S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-${MINIO_ROOT_USER:?Set a unique object-store access key}}
+      S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-${MINIO_ROOT_PASSWORD:?Set a unique object-store secret key}}
       SUPERADMIN_USERNAME: ${OIDC_SUPERADMIN_EMAIL:?Set the verified superadmin email}
       SUPERADMIN_PASSWORD: ""
   science-worker:
@@ -31,8 +31,8 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set a URL-safe Redis password}@redis:6379/0
       S3_ENDPOINT_URL: http://minio:9000
       S3_BUCKET: ${S3_BUCKET:-turtle-private}
-      S3_ACCESS_KEY: ${MINIO_ROOT_USER:?Set a unique MinIO user}
-      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set a unique MinIO password}
+      S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-${MINIO_ROOT_USER:?Set a unique object-store access key}}
+      S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-${MINIO_ROOT_PASSWORD:?Set a unique object-store secret key}}
   redis:
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "384mb", "--maxmemory-policy", "noeviction", "--requirepass", "${REDIS_PASSWORD:?Set a unique Redis password}"]
     environment:
@@ -41,8 +41,8 @@ services:
       test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
   minio:
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set a unique MinIO user}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set a unique MinIO password}
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-${MINIO_ROOT_USER:?Set a unique object-store access key}}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-${MINIO_ROOT_PASSWORD:?Set a unique object-store secret key}}
   caddy:
     image: caddy:2-alpine
     environment:
