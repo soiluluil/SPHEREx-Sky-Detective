@@ -6,7 +6,7 @@ on:
       max_per_detector:
         description: "Real DR1 cutouts per detector (1–6)"
         required: false
-        default: "2"
+        default: "3"
   push:
     branches: ["final-science-security-validation"]
 
@@ -36,7 +36,7 @@ jobs:
         env:
           PYTHONPATH: apps/api
         run: |
-          MAX_PER_DETECTOR="${{ inputs.max_per_detector || '2' }}"
+          MAX_PER_DETECTOR="${{ inputs.max_per_detector || '3' }}"
           python scripts/validate_live_science_campaign.py \
             --target "2MASS 21282814-0559310" \
             --ra 322.117265 --dec -5.991964 \
