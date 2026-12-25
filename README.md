@@ -125,6 +125,18 @@ Image processing requires compatible input data, valid WCS information and suppo
 
 Read the [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md) for technical details and limitations.
 
+## Security verification and reviewer evidence
+
+Repository-side safeguards now include strict IRSA cutout URL validation, ZIP traversal/symlink and compression-ratio checks, ClamAV fail-closed tests, OIDC/MFA and trusted-proxy regression coverage, validated deep-link parameters, security response headers, and an app-level S3-compatible upload lifecycle test.
+
+- [Security remediation status](turtle-mapping-spherex/docs/SECURITY_REVIEW_REMAINING.md)
+- [Independent security review package](turtle-mapping-spherex/docs/INDEPENDENT_SECURITY_REVIEW_PACKAGE.md)
+- [QA and accessibility matrix](turtle-mapping-spherex/docs/APPLICATION_QA_MATRIX.md)
+- [CycloneDX SBOM and Trivy image inventory workflow](.github/workflows/supply-chain-evidence.yml)
+- [Weekly dependency update policy](.github/dependabot.yml)
+
+Automated scans and self-authored tests are not an independent penetration test. Production OIDC/proxy verification still requires the operator's real identity provider and deployed staging environment. Public demo deployment remains deferred.
+
 ## Security and Authentication
 
 The application provides a Control Center at `/superadmin`.
