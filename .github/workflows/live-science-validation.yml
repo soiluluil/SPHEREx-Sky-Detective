@@ -3,6 +3,22 @@ name: Live SPHEREx scientific validation
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Target label for the campaign report"
+        required: false
+        default: "2MASS 21282814-0559310"
+      ra:
+        description: "ICRS right ascension in degrees"
+        required: false
+        default: "322.117265"
+      dec:
+        description: "ICRS declination in degrees"
+        required: false
+        default: "-5.991964"
+      radius:
+        description: "IRSA search radius in degrees (maximum 0.25)"
+        required: false
+        default: "0.05"
       max_per_detector:
         description: "Real DR1 cutouts per detector (1–6)"
         required: false
@@ -36,10 +52,13 @@ jobs:
         env:
           PYTHONPATH: apps/api
         run: |
+          TARGET="${{ inputs.target || '2MASS 21282814-0559310' }}"
+          RA="${{ inputs.ra || '322.117265' }}"
+          DEC="${{ inputs.dec || '-5.991964' }}"
+          RADIUS="${{ inputs.radius || '0.05' }}"
           MAX_PER_DETECTOR="${{ inputs.max_per_detector || '3' }}"
           python scripts/validate_live_science_campaign.py \
-            --target "2MASS 21282814-0559310" \
-            --ra 322.117265 --dec -5.991964 \
+            --target "$TARGET" --ra "$RA" --dec "$DEC" --radius "$RADIUS" \
             --max-per-detector "$MAX_PER_DETECTOR" \
             --output artifacts/live-science-campaign/report.json
       - name: Upload raw cutouts and machine-readable science report
