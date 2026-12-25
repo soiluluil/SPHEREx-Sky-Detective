@@ -1,8 +1,6 @@
 name: Local OWASP ZAP baseline security scan
 
 on:
-  push:
-    branches: ["final-science-security-validation"]
   pull_request:
     branches: [main]
   workflow_dispatch:
