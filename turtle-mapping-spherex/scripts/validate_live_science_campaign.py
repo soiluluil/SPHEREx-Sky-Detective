@@ -626,9 +626,17 @@ def main() -> int:
                 ),
                 "median_reduced_chi_square": float(np.median(chi_values)) if chi_values else None,
             }
+        psf_residual_review_flags = [
+            f"{detector}: median reduced chi-square {metrics['median_reduced_chi_square']:.2f} exceeds the diagnostic triage level of 5; inspect variance calibration, PSF mismatch, crowding and background."
+            for detector, metrics in residual_summary_by_detector.items()
+            if metrics["median_reduced_chi_square"] is not None
+            and metrics["median_reduced_chi_square"] > 5
+        ]
         report["empirical_psf_residual_summary"] = {
             "per_detector": residual_summary_by_detector,
-            "interpretation": "Residuals are measured around this campaign's target fits only. They are not an isolated-star population or an independent PSF calibration verdict.",
+            "diagnostic_triage_level_reduced_chi_square": 5,
+            "review_flags": psf_residual_review_flags,
+            "interpretation": "Residuals are measured around this campaign's target fits only. A reduced chi-square above the diagnostic triage level is a review flag, not a predeclared scientific acceptance threshold. These results are not an isolated-star population or an independent PSF calibration verdict.",
         }
         off_source_records = [
             control for sample in samples for control in sample.get("off_source_controls", [])
@@ -672,14 +680,19 @@ def main() -> int:
                 for detector in (f"D{i}" for i in range(1, 7))
             },
         }
-        report["overall_automated_status"] = (
-            "PASS"
-            if report["detector_coverage"]["status"] == "PASS"
+        core_checks_pass = (
+            report["detector_coverage"]["status"] == "PASS"
             and report["psf_reference_comparison"]["status"] == "COMPARED"
             and all(count >= 1 for count in measured_by_detector.values())
             and len(comparisons) >= 4
+        )
+        report["overall_automated_status"] = (
+            "PASS_WITH_REVIEW_FLAGS"
+            if core_checks_pass and psf_residual_review_flags
+            else "PASS" if core_checks_pass
             else "INCOMPLETE"
         )
+        report["scientific_review_flags"] = psf_residual_review_flags
     except Exception as exc:
         report["overall_automated_status"] = "FAIL"
         report["error"] = f"{type(exc).__name__}: {exc}"
@@ -688,7 +701,7 @@ def main() -> int:
         print(json.dumps(report, indent=2, ensure_ascii=False, default=_json_value))
         print(f"Science campaign report written to: {output}")
 
-    return 0 if report.get("overall_automated_status") == "PASS" else 1
+    return 0 if report.get("overall_automated_status") in {"PASS", "PASS_WITH_REVIEW_FLAGS"} else 1
 
 
 if __name__ == "__main__":
