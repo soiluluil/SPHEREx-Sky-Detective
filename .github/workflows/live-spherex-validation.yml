@@ -18,7 +18,7 @@ jobs:
   live-sample:
     name: Retrieve and render the official IRSA tutorial sample
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 36
     defaults:
       run:
         working-directory: turtle-mapping-spherex/apps/api
