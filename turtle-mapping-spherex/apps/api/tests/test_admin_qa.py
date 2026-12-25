@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import json
+import io
 
 import numpy as np
 from astropy.io import fits
