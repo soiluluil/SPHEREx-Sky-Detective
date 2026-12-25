@@ -1,8 +1,10 @@
+import asyncio
+import httpx
 import pytest
 from pathlib import Path
 from fastapi.testclient import TestClient
 
-from app import main
+from app import main, archive
 from app.archive import cutout_url
 
 
@@ -177,3 +179,41 @@ def test_production_compose_trusts_only_isolated_caddy_proxy_ip():
     assert 'subnet: 172.30.255.0/28' in content
     assert '"--forwarded-allow-ips", "*"' not in content
     assert "edge:" in content
+
+
+def test_irsa_search_retries_transient_connect_timeouts(monkeypatch):
+    archive._SEARCH_CACHE.clear()
+    calls = {"count": 0}
+
+    class FakeResponse:
+        status_code = 200
+        headers = {"content-type": "text/csv"}
+        content = (
+            b"access_url,obs_id,s_ra,s_dec,s_fov,t_min,t_max,em_min,em_max,dataproduct_type\\n"
+            b"https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/D1_sample.fits,obs-1,322,-5,0.05,60000,60000,1.2e-6,1.3e-6,image\\n"
+        )
+        def raise_for_status(self):
+            return None
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            return False
+        async def get(self, url, params):
+            calls["count"] += 1
+            if calls["count"] <= 4:
+                raise httpx.ConnectTimeout("temporary IRSA connect timeout")
+            return FakeResponse()
+
+    async def no_sleep(_):
+        return None
+
+    monkeypatch.setattr(archive.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(archive.asyncio, "sleep", no_sleep)
+    rows, warnings = asyncio.run(archive.search_irsa(322.117265, -5.991964, 0.05, None, None, 200))
+    assert calls["count"] == 6
+    assert not warnings
+    assert rows and rows[0]["detector"] == "D1"
