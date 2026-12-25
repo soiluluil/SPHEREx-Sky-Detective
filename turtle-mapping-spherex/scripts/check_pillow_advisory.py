@@ -32,7 +32,7 @@ def evaluate(advisory: dict, pypi: dict) -> dict:
         and item["first_patched_version"].get("identifier")
     })
     releases = pypi.get("releases") or {}
-    available = [version for version in patched if version in releases and releases[version]]
+    available = [version for version in patched if version in releases and any(\n        isinstance(file, dict) and not file.get("yanked", False) for file in releases[version]\n    )]
     if available:
         version = available[0]
         return {
