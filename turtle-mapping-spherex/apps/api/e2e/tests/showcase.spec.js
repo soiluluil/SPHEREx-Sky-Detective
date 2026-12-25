@@ -55,6 +55,23 @@ test('URL query values remain inert form data rather than executable HTML', asyn
   expect(await page.evaluate(() => window.__queryXss)).toBeUndefined();
 });
 
+test('all deep-link query fields treat markup payloads as inert input', async ({ page }) => {
+  const payload = '<img src=x onerror="window.__queryXss = true">';
+  const query = new URLSearchParams({
+    ra: payload, dec: payload, start: payload, end: payload,
+    radius: payload, detector: payload
+  });
+  await page.goto('/?' + query.toString());
+  await expect(page.locator('#ra')).toHaveValue('269.4521');
+  await expect(page.locator('#dec')).toHaveValue('4.6934');
+  await expect(page.locator('#start')).toHaveValue('');
+  await expect(page.locator('#end')).toHaveValue('');
+  await expect(page.locator('#radius')).toHaveValue('0.05');
+  await expect(page.locator('#detector')).toHaveValue('');
+  expect(await page.locator('img[src="x"]').count()).toBe(0);
+  expect(await page.evaluate(() => window.__queryXss)).toBeUndefined();
+});
+
 test('basic accessibility semantics for labels, names, images and landmarks', async ({ page }) => {
   await page.goto('/');
   const unlabeledControls = await page.locator('input:not([type="hidden"]), select, textarea').evaluateAll(elements =>
