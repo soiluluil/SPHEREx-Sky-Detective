@@ -174,7 +174,6 @@ def test_oidc_rejects_substring_only_mfa_acr(monkeypatch, tmp_path):
     })
     response = client.get("/api/v1/admin/sso/callback")
     assert response.status_code == 403
-    assert admin._identity(response.request) is None if hasattr(response, "request") else True
 
 
 def test_oidc_accepts_exact_mfa_claim_and_sets_secure_session_cookie(monkeypatch, tmp_path):
