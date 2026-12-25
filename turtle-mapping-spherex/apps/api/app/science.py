@@ -124,8 +124,21 @@ def inspect_and_preview(fits_bytes: bytes, observation: dict[str, Any], stretch:
             image.save(preview_path, format="PNG", optimize=True)
             _prune_cache(CACHE_DIR, 512 * 1024 * 1024, preview_path)
             header = image_hdu.header
+            wcs_center_ra_deg = None
+            wcs_center_dec_deg = None
+            wcs_center_offset_arcsec = None
             try:
-                has_celestial_wcs = bool(WCS(header).has_celestial)
+                celestial_wcs = WCS(header).celestial
+                has_celestial_wcs = bool(celestial_wcs.has_celestial)
+                if has_celestial_wcs:
+                    center_coord = celestial_wcs.pixel_to_world((data.shape[1] - 1) / 2, (data.shape[0] - 1) / 2)
+                    wcs_center_ra_deg = float(center_coord.ra.deg)
+                    wcs_center_dec_deg = float(center_coord.dec.deg)
+                    requested_ra = observation.get("requested_ra_deg")
+                    requested_dec = observation.get("requested_dec_deg")
+                    if requested_ra is not None and requested_dec is not None:
+                        requested_coord = SkyCoord(ra=float(requested_ra) * u.deg, dec=float(requested_dec) * u.deg, frame="icrs")
+                        wcs_center_offset_arcsec = float(requested_coord.separation(center_coord).arcsec)
             except Exception:
                 has_celestial_wcs = False
             names = [str(h.header.get("EXTNAME", "PRIMARY")) for h in hdus]
@@ -138,6 +151,9 @@ def inspect_and_preview(fits_bytes: bytes, observation: dict[str, Any], stretch:
                 "image_shape": list(data.shape),
                 "image_unit": _safe_header_value(header, "BUNIT"),
                 "has_celestial_wcs": has_celestial_wcs,
+                "wcs_center_ra_deg": wcs_center_ra_deg,
+                "wcs_center_dec_deg": wcs_center_dec_deg,
+                "wcs_center_offset_arcsec": wcs_center_offset_arcsec,
                 "flags_available": flags_hdu is not None,
                 "variance_available": variance_hdu is not None,
                 "quality_status": "SPHEREx FLAGS decoded; nominal pixels and SOURCE-only pixels retained" if flags_hdu is not None else "no recognizable flag extension",
