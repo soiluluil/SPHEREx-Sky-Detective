@@ -104,6 +104,7 @@ jobs:
                   print(f"SKIP {branch}: branch moved during verification")
                   continue
 
-              request(ref_path, method="DELETE")
+              delete_path = f"/git/refs/heads/{encoded}"
+              request(delete_path, method="DELETE")
               print(f"DELETED {branch}: PR #{expected['pr']} merged; merge commit is on main; head unchanged.")
           PY
