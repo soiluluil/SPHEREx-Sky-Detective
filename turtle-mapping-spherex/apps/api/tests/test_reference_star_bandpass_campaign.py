@@ -92,7 +92,7 @@ def test_reference_campaign_records_measured_samples_that_cannot_be_compared(tmp
     response_dir.mkdir(parents=True)
     response_file = response_dir / "FiducialSpec_Band1_SubCh01_68_Cent.csv"
     response_file.write_text(
-        "Wavelength um,NormTransmission\\n0.95,0\\n1.00,1\\n1.05,0\\n",
+        "Wavelength um,NormTransmission\n0.95,0\n1.00,1\n1.05,0\n",
         encoding="utf-8",
     )
     tar_path = tmp_path / "response.tar"
@@ -101,7 +101,7 @@ def test_reference_campaign_records_measured_samples_that_cannot_be_compared(tmp
 
     sed_path = tmp_path / "gd153.csv"
     sed_path.write_text(
-        "wavelength_um,fnu_jy\\n0.9,10\\n1.0,10\\n1.1,10\\n",
+        "wavelength_um,fnu_jy\n0.9,10\n1.0,10\n1.1,10\n",
         encoding="utf-8",
     )
     base = {
