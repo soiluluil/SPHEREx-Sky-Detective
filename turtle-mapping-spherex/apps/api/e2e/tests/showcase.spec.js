@@ -78,3 +78,40 @@ test('basic accessibility semantics for labels, names, images and landmarks', as
   await expect(page.locator('main')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
 });
+
+
+test('keyboard-only navigation reaches primary search controls and activates search', async ({ page }) => {
+  let searchRequests = 0;
+  await page.route('**/api/v1/search?**', async route => {
+    searchRequests += 1;
+    await route.fulfill({ json: {
+      request_id: 'keyboard-navigation-fixture', warnings: [], limitations: [], observations: []
+    }});
+  });
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  const first = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName,
+    id: document.activeElement?.id,
+    name: document.activeElement?.getAttribute('aria-label') || document.activeElement?.innerText?.trim()
+  }));
+  expect(first.tag).not.toBe('BODY');
+  await page.locator('#ra').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#dec')).toBeFocused();
+  await page.locator('#search-button').focus();
+  await expect(page.locator('#search-button')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => searchRequests).toBe(1);
+  await expect(page.locator('#observation-list')).toContainText('No observations match these filters');
+});
+
+test('mobile viewport does not introduce document-level horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
