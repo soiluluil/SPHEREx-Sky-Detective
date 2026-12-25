@@ -85,7 +85,6 @@ function showInventoryMetadata(item) {
 
 async function runSearch({ restore = false } = {}) {
   clearNotice();
-  // Snapshot deep-link state before rendering can rewrite its query parameters.
   const restoreParams = restore ? new URL(location.href).searchParams : null;
   const restoreIds = restoreParams?.get('obs')?.split(',').filter(Boolean) || [];
   const restoreFrame = Number(restoreParams?.get('frame'));
@@ -353,7 +352,34 @@ async function initialize() {
   const params = new URL(location.href).searchParams;
   const sampleMode = params.get('sample') === 'spherex-dr1-d2';
   if (sampleMode) { $('ra').value = '304.693508808'; $('dec').value = '42.4436872991'; $('radius').value = '0.02'; $('detector').value = 'D2'; }
-  for (const key of ['ra', 'dec', 'radius', 'start', 'end','wave-min','wave-max','detector']) if (params.has(key) && $(key) && !sampleMode) $(key).value = params.get(key);
+  if (!sampleMode) {
+    const numericRanges = {
+      ra: [0, 360, false],
+      dec: [-90, 90, true],
+      'wave-min': [0, 100, false],
+      'wave-max': [0, 100, false],
+    };
+    for (const [key, [minimum, maximum, inclusiveMinimum]] of Object.entries(numericRanges)) {
+      if (!params.has(key) || !$(key)) continue;
+      const candidate = Number(params.get(key));
+      if (Number.isFinite(candidate) && (inclusiveMinimum ? candidate >= minimum : candidate > minimum) && candidate < maximum) {
+        $(key).value = String(candidate);
+      }
+    }
+    if (params.has('radius') && ['0.02', '0.05', '0.1', '0.2'].includes(params.get('radius'))) {
+      $('radius').value = params.get('radius');
+    }
+    if (params.has('detector') && /^(D[1-6])?$/.test(params.get('detector'))) {
+      $('detector').value = params.get('detector');
+    }
+    for (const key of ['start', 'end']) {
+      const value = params.get(key) || '';
+      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+        const parsed = new Date(value + 'T00:00:00Z');
+        if (!Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value) $(key).value = value;
+      }
+    }
+  }
   const mode = params.get('mode'); if (mode === 'side') state.mode = 'side';
   $('meta-coords').textContent = `${Number($('ra').value).toFixed(4)}°, ${Number($('dec').value) >= 0 ? '+' : ''}${Number($('dec').value).toFixed(4)}°`;
   if (sampleMode || (params.has('ra') && params.has('dec'))) await runSearch({ restore: !sampleMode });
