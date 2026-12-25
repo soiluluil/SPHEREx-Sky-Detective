@@ -29,7 +29,7 @@ def validate_https_url(value: str, label: str) -> str:
         raise ValueError(f"{label} must identify the intended remote deployment/provider, not localhost.")
     if parts.fragment:
         raise ValueError(f"{label} must not contain a URL fragment.")
-    return value.rstrip("/")
+    return value
 
 
 def fetch_json(url: str, timeout: float) -> tuple[dict, object, int]:
@@ -61,9 +61,14 @@ def validate_oidc_document(document: dict, expected_issuer: str | None = None) -
 def run_preflight(base_url: str, discovery_url: str, expected_issuer: str | None = None,
                   timeout: float = 15.0) -> dict:
     base = validate_https_url(base_url, "Deployment URL")
+    base_parts = urlsplit(base)
+    if base_parts.path not in ("", "/") or base_parts.query:
+        raise ValueError("Deployment URL must be an origin only; do not include a path or query.")
+    base = f"{base_parts.scheme}://{base_parts.netloc}"
     discovery = validate_https_url(discovery_url, "OIDC discovery URL")
-    host = urlsplit(base).hostname
-    addresses = sorted({item[4][0] for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)})
+    host = base_parts.hostname
+    port = base_parts.port or 443
+    addresses = sorted({item[4][0] for item in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)})
     if not addresses:
         raise ValueError("Deployment hostname did not resolve.")
 
