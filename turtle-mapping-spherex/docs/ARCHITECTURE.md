@@ -6,12 +6,12 @@ FastAPI serves the static client and versioned API. `archive.py` isolates SIA2; 
 Browser → FastAPI → IRSA / CDS / ESA
               ├→ PostgreSQL (catalog, admin identities, uploads, sessions, audit, and jobs) / SQLite fallback
               ├→ Redis/RQ → science worker → shared private product volume
-              ├→ private S3-compatible object storage (MinIO in the production Compose overlay)
+              ├→ private S3-compatible object storage (RustFS in the Compose overlay)
               ├→ ClamAV (required by Compose deployment)
               └→ OIDC provider (optional SSO) or local TOTP-enforced admin login
 ```
 
-Local runs use SQLite for persistence and in-process background work when Redis is not configured. Base Compose uses PostgreSQL, Redis/RQ, ClamAV, and shared persistent volumes. The production overlays add Redis authentication, MinIO, OIDC/MFA requirements, and HTTPS through Caddy. The administration/job adapters use PostgreSQL when `DATABASE_URL` is set. The production Compose profile is still a single-host baseline and needs independent operational/security review before public deployment.
+Local runs use SQLite for persistence and in-process background work when Redis is not configured. Base Compose uses PostgreSQL, Redis/RQ, ClamAV, and shared persistent volumes. The production overlays add Redis authentication, RustFS, OIDC/MFA requirements, and HTTPS through Caddy. The administration/job adapters use PostgreSQL when `DATABASE_URL` is set. The production Compose profile is still a single-host baseline and needs independent operational/security review before public deployment.
 
 ## API contracts
 
