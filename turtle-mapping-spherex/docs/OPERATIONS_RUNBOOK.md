@@ -8,7 +8,7 @@ This runbook defines operator actions required before the workbench is exposed t
 - [ ] Configure unique secrets in a secret manager or protected deployment environment. Never commit the private `.env`.
 - [ ] Configure the OIDC provider, verified administrator identity, MFA claims, and HTTPS callback.
 - [ ] Configure PostgreSQL, authenticated Redis, private object storage, ClamAV, and persistent volumes.
-- [ ] Confirm only Caddy exposes public HTTP/HTTPS ports. Do not publish the API, PostgreSQL, Redis, MinIO, or ClamAV ports.
+- [ ] Confirm only Caddy exposes public HTTP/HTTPS ports. Do not publish the API, PostgreSQL, Redis, S3-compatible object storage, or ClamAV ports.
 - [ ] Confirm the session signing key is generated randomly and remains stable across restarts.
 - [ ] Review allowed outbound destinations and firewall rules for IRSA, Gaia, AllWISE, SIMBAD, and JPL services.
 - [ ] Review the deployment configuration and security architecture with an independent reviewer.
@@ -20,8 +20,8 @@ Use the three Compose files as documented in the root README. Before starting, v
 - `PUBLIC_DOMAIN`
 - `POSTGRES_PASSWORD`
 - `REDIS_PASSWORD`
-- `MINIO_ROOT_USER`
-- `MINIO_ROOT_PASSWORD`
+- `RUSTFS_ACCESS_KEY` (or legacy `MINIO_ROOT_USER`)
+- `RUSTFS_SECRET_KEY` (or legacy `MINIO_ROOT_PASSWORD`)
 - `SESSION_SIGNING_KEY`
 - `OIDC_DISCOVERY_URL`
 - `OIDC_CLIENT_ID`
@@ -78,7 +78,7 @@ Retain structured logs with a documented retention period. Avoid logging secrets
 
 ## 6. Backup and restore drill
 
-The repository includes `scripts/backup.py`, which backs up PostgreSQL, local SQLite stores, local uploads, and every object in a configured S3-compatible bucket. It writes a SHA-256 manifest for each payload file and a separate SHA-256 checksum for the archive. The [Backup and restore verification workflow](../../.github/workflows/backup-restore.yml) creates temporary PostgreSQL and MinIO services plus SQLite/upload fixtures, runs the backup, verifies archive and payload hashes, restores PostgreSQL into an isolated database, restores local files, and writes the object-store fixture back to MinIO for verification. This is an automated recovery-mechanics test, not a production backup, off-host retention, encryption, or disaster-recovery drill. The operator must configure encrypted off-host retention. A backup is not proven useful until it has been restored.
+The repository includes `scripts/backup.py`, which backs up PostgreSQL, local SQLite stores, local uploads, and every object in a configured S3-compatible bucket. It writes a SHA-256 manifest for each payload file and a separate SHA-256 checksum for the archive. The [Backup and restore verification workflow](../../.github/workflows/backup-restore.yml) creates temporary PostgreSQL and RustFS S3-compatible services plus SQLite/upload fixtures, runs the backup, verifies archive and payload hashes, restores PostgreSQL into an isolated database, restores local files, and writes the object-store fixture back to RustFS for verification. This is an automated recovery-mechanics test, not a production backup, off-host retention, encryption, or disaster-recovery drill. The operator must configure encrypted off-host retention. A backup is not proven useful until it has been restored.
 
 For each release:
 - Record backup timestamp, application commit, database version, and storage snapshot identifiers.
