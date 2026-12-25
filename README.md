@@ -173,13 +173,13 @@ npm ci
 npm test
 ```
 
-Latest documented local verification (2026-12-01):
+Latest automated verification (2026-12-25):
 
-- 29 backend tests passed.
-- 2 browser tests passed.
-- Bandit reported no findings in the API source.
+- [CI run 51750650308](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750650308): 36 backend tests passed, 4 browser end-to-end tests passed, Bandit passed, dependency audit passed, Compose configuration checks passed, and the PostgreSQL/SQLite/uploads/RustFS restore drill passed.
+- [Container publish run 51750650279](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750650279): API image built and published to GHCR.
+- [Live IRSA sample run 51750244156](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51750244156): official SPHEREx DR1 D2 FITS retrieval and 59 × 59 PNG preview passed.
 
-Browser tests use mocked external responses. Live astronomy services and production deployment require separate validation.
+Browser tests use mocked external responses. The single live sample is retrieval/preview evidence, not calibration or scientific validation. Production deployment and independent security review require separate evidence.
 
 ## Project Status and Next Milestones
 
