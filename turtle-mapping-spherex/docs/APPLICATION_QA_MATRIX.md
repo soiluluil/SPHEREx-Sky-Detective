@@ -25,6 +25,8 @@ This matrix tracks application-level verification separately from scientific val
 | Container startup and passive DAST | Production-style Docker image startup smoke plus OWASP ZAP baseline passive scan against an ephemeral local API | Initial baseline [#51775585212](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775585212) produced 63 PASS, five WARN categories and zero FAIL; [report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775585212/artifacts/17844841553). CSP, cache-control, COOP/CORP and query-injection regression remediations added; fresh scan pending. Not an external penetration test |
 | Search → inventory → selected cutout → preview | Playwright browser flow with controlled API fixtures | Covered |
 | Source detection → Gaia overlay → one-to-one cross-match | Playwright browser flow with controlled API fixtures | Covered |
+
+| Keyboard-only primary search flow and mobile horizontal overflow | Playwright browser tests | Added in the current hardening PR; pending CI execution and manual assistive-technology/device review |
 | NASA tutorial shortcut retrieval failure | Playwright browser test | Covered |
 | NASA tutorial shortcut partial retrieval | Playwright browser test | Covered |
 | Empty search results and disabled cutout action | Playwright browser test | Merged test suite; latest main CI run passed (see README run 51769193039) |
