@@ -119,3 +119,7 @@ Structural screening, synthetic tests and a live D2 preview do not validate mult
 Use only these states: `NOT_STARTED`, `IN_PROGRESS`, `PASS`, `FAIL`, `BLOCKED`, and `NOT_APPLICABLE`. A detector/release cell is `PASS` only when its required evidence and reviewer sign-off are attached. Overall scientific validation remains `IN_PROGRESS` until every claimed coverage cell is reviewed. Use `NOT_PERFORMED` for calibration claims that have not been tested; do not convert missing evidence into a pass.
 
 See [Scientific Validation Report Template](SCIENTIFIC_VALIDATION_REPORT_TEMPLATE.md) for a reusable campaign record.
+
+## Response-band selection and failure gate
+
+Determine the response band from measured CWAVE by comparing against official 68-subchannel middle-pixel curves across all six bands. Do not infer wavelength band from detector ID. If CWAVE does not match a fiducial channel within the local spacing tolerance, record a failed comparison. Any failed measured comparison makes the report `PARTIAL_WITH_FAILURES` and fails the automated campaign step rather than silently passing a partial result.
