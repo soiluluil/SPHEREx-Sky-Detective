@@ -30,7 +30,8 @@ This matrix tracks application-level verification separately from scientific val
 | Redis worker execution and recovery | Compose health/config checks and isolated backup checks | Not yet accepted end-to-end |
 | Gaia DR3, AllWISE, SIMBAD and name resolver live connectivity | Scheduled/manual read-only live smoke workflow writes per-provider availability report | Latest main upstream smoke workflow completed successfully (run 51769193041); inspect its artifact/report for per-provider detail; availability is not science validation |
 | Desktop/mobile visual evidence | Playwright showcase test captures desktop and mobile screenshots and records a browser walkthrough; CI uploads files as an artifact | PASS in CI run [51771936302](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51771936302): desktop/mobile screenshots and recorded walkthrough uploaded as the `ui-showcase-evidence-51771936302` artifact. The evidence uses mocked fixture data, not live archive data, and is not an accessibility sign-off |
-| Local Windows Docker Desktop deployment | Not accessible from GitHub Actions | Requires user machine or a provisioned test host |\n| Public demo deployment | Owner decision: keep the project on GitHub and do not deploy publicly at this stage | Deferred by request; not a blocker for repository-only scope |
+| Local Windows Docker Desktop deployment | Not accessible from GitHub Actions | Requires user machine or a provisioned test host |
+| Public demo deployment | Owner decision: keep the project on GitHub and do not deploy publicly at this stage | Deferred by request; not a blocker for repository-only scope |
 
 ## Existing baseline evidence
 
