@@ -1,6 +1,8 @@
 name: Live astronomy upstream smoke checks
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "23 5 * * 2,5"
