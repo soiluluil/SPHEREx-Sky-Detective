@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
+from app.archive import cutout_url
 
 
 client = TestClient(main.app)
@@ -142,3 +143,26 @@ def test_tracklet_job_rejects_duplicate_epochs_before_queuing(monkeypatch):
     })
     assert response.status_code == 422
     assert "three distinct observation times" in response.json()["detail"]
+
+def test_irsa_cutout_url_preserves_only_trusted_authority_and_safe_product_path():
+    result = cutout_url(
+        "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/level2/sample.fits?mission=spherex",
+        180.0, 20.0, 0.05,
+    )
+    assert result.startswith("https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/level2/sample.fits?")
+    assert "center=180.00000000%2C20.00000000" in result
+    assert "gzip=false" in result
+    assert "mission=spherex" in result
+
+
+@pytest.mark.parametrize("source", [
+    "https://user@irsa.ipac.caltech.edu/ibe/data/spherex/dr1/sample.fits",
+    "https://irsa.ipac.caltech.edu:8443/ibe/data/spherex/dr1/sample.fits",
+    "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1/%2e%2e/private.fits",
+    "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1//sample.fits",
+    "https://irsa.ipac.caltech.edu/ibe/data/spherex/dr1\\\\..\\\\private.fits",
+])
+def test_irsa_cutout_url_rejects_credentials_nonstandard_ports_and_encoded_traversal(source):
+    with pytest.raises(ValueError):
+        cutout_url(source, 180.0, 20.0, 0.05)
+
