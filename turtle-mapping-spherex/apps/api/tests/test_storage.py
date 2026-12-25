@@ -1,3 +1,4 @@
+import asyncio
 import sys
 import types
 from unittest.mock import Mock
@@ -5,6 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from app import storage
+from app.main import health
 
 
 def test_filesystem_storage_round_trip_without_s3(monkeypatch, tmp_path):
@@ -54,3 +56,18 @@ def test_s3_permission_errors_are_not_hidden_or_converted_to_bucket_creation(mon
         storage.put_file(source, "uploads/test/source.fits")
 
     client.create_bucket.assert_not_called()
+
+
+def test_health_check_uses_path_style_for_s3(monkeypatch):
+    client = Mock()
+    boto3 = types.SimpleNamespace(client=Mock(return_value=client))
+    monkeypatch.setitem(sys.modules, "boto3", boto3)
+    monkeypatch.setenv("S3_ENDPOINT_URL", "http://rustfs:9000")
+    monkeypatch.setenv("S3_BUCKET", "private-test")
+    monkeypatch.setenv("S3_ACCESS_KEY", "rustfs-user")
+    monkeypatch.setenv("S3_SECRET_KEY", "rustfs-secret")
+
+    result = asyncio.run(health())
+
+    assert result["checks"]["object_storage"] == "ok"
+    assert boto3.client.call_args.kwargs["config"].s3["addressing_style"] == "path"
