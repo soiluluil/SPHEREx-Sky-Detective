@@ -23,3 +23,14 @@ main{max-width:1460px;margin:0 auto;padding:0 clamp(22px,6vw,90px)}.hero{padding
 .quick-button:hover{border-color:#8eaa9b;color:#d1e2d7}
 .object-lookup [role=status]{min-width:0;overflow-wrap:anywhere;flex:1 1 100%;color:var(--muted);font-size:10px}
 @media(max-width:420px){.object-lookup input{flex-basis:100%}.object-lookup button{flex:1 1 auto}}
+
+
+/* Prevent the viewer control bars from forcing a wider mobile document. */
+@media(max-width:420px){
+  .viewer-controls{flex-wrap:wrap;row-gap:10px}
+  .viewer-controls>*{min-width:0;max-width:100%}
+  .viewer-controls .preview-tag{margin-left:0}
+  .viewer-footer{height:auto;min-height:59px;flex-wrap:wrap;gap:8px;padding:10px 12px}
+  .viewer-top{height:auto;min-height:51px;flex-wrap:wrap;gap:6px}
+  .view-mode{min-width:0;flex-wrap:wrap}
+}
