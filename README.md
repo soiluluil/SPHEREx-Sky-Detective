@@ -104,7 +104,7 @@ The [2026-12-25 live DR1 campaign report](turtle-mapping-spherex/docs/SCIENCE_CA
 - [Live campaign workflow #51775481340](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340)
 - [Raw FITS and machine-readable report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51775481340/artifacts/17843379769)
 
-These results are scoped to one target and DR1. Catalogue interpolation is not bandpass-integrated calibration; one D6 fit was degenerate; D1/D6 were outside the reference catalogue wavelength overlap. Independent scientific review and empirical stellar PSF residual analysis remain pending. Do not interpret the campaign as scientific certification.
+These results are scoped to one target and DR1. Catalogue interpolation is not bandpass-integrated calibration; one D6 fit was degenerate; D1 had no reference wavelength overlap; one D6 point overlapped W2. Independent scientific review and empirical stellar PSF residual analysis remain pending. Do not interpret the campaign as scientific certification.
 
 ## Architecture
 
