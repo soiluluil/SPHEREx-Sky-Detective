@@ -24,7 +24,7 @@
 |---|---|---|---|
 | Broken admin authorization / privilege escalation | Critical | Per-request admin permission checks; API tests | External role-boundary review and negative tests for every privileged route |
 | Session theft / fixation / weak signing secret | High | HTTP-only SameSite cookies; random secret fallback; security headers | Review rotation, logout invalidation, CSRF model, production secret handling |
-| Password/TOTP compromise | Critical | Argon2id for invited admins; TOTP enrollment; login throttling; MFA enrollment verification is now throttled per identity and client address (8 failures per 15-minute window), with regression coverage | Recovery-code lifecycle is not implemented; do not promise account recovery through MFA bypass. Add a separately designed, hashed, single-use recovery-code workflow before production use. |
+| Password/TOTP compromise | Critical | Argon2id for invited admins; TOTP enrollment; login throttling; MFA enrollment verification is now throttled per identity and client address (8 failures per 15-minute window), with regression coverage | Hashed, single-use recovery codes are generated at MFA enrollment and can be rotated only with a current TOTP code; login attempts remain rate-limited. |
 | Malicious or oversized FITS/image upload | High | Type/size validation, quarantine, private storage, ClamAV fail-closed in Compose | Fuzz parsers, test decompression/resource exhaustion, verify scanner timeout behavior |
 | SSRF via user-controlled archive URL | Critical | Fixed archive/catalogue hosts and bounded query templates | Independent outbound-request review; test redirects, DNS rebinding, IPv4/IPv6 edge cases |
 | Redis outage bypasses throttling | High | Production fail-closed option; unit test for unavailable Redis | Verify production config always enables fail-closed and monitor 503s |
@@ -40,9 +40,9 @@ Run from turtle-mapping-spherex/apps/api:
 
     python -m pytest tests -q
     bandit -q -r app
-    python -m pip_audit --ignore-vuln CVE-2026-137940
+    python -m pip_audit
 
-The Pillow advisory exception is temporary and documented in the operations runbook. Re-enable the full audit when a fixed release is available.
+Pillow is constrained to >=13.1.0, the patched version for GHSA-rr9w-vmjp-9cg9. The full dependency audit runs without advisory suppressions.
 
 ## Release gate
 - [ ] All automated checks pass on the exact release commit.
@@ -54,4 +54,4 @@ The Pillow advisory exception is temporary and documented in the operations runb
 - [ ] An independent reviewer records scope, commit, date, findings, severity, remediation, and retest.
 
 ## Current conclusion
-The repository has meaningful defense-in-depth controls and automated checks, but this self-assessment does not establish that the system is secure or independently audited. Deployment-specific controls, recovery-code handling, tamper-evident audit export, image scanning, and an external security assessment remain open.
+The repository has meaningful defense-in-depth controls and automated checks, but this self-assessment does not establish that the system is secure or independently audited. Deployment-specific controls, tamper-evident audit export, parser fuzzing, and an external security assessment remain open.
