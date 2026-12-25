@@ -43,7 +43,7 @@ D1 samples in this campaign are shorter than the 2MASS J reference point. One D6
 
 **Interpretation:** these are real-data SED consistency diagnostics, not a response-curve-integrated photometric calibration. Bandpass colour corrections, source variability, crowding, background, catalogue systematics and a larger isolated-star sample still need to be assessed by a qualified reviewer.
 
-One D6 source fit returned a zero flux and zero uncertainty; the validator classifies it as `FIT_DEGENERATE`, not as a successful measurement. The second D6 observation produced a positive fit. This explicit failure is retained in the JSON report.
+One D6 source fit returned a zero flux and zero uncertainty; the validator classifies it as `FIT_DEGENERATE`, not as a successful measurement. The other two D6 observations produced positive fits. This explicit failure is retained in the JSON report.
 
 ## PSF / official calibration comparison
 
