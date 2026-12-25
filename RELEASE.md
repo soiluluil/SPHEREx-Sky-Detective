@@ -62,7 +62,7 @@ The workflow builds and publishes an image only; it does not deploy the applicat
 ## Current release baseline
 
 - Published GitHub release: `v1.0.0` (2026-12-19).
-- Changelog coverage: initial `1.0.0` entry.
+- Changelog coverage: initial `1.0.0` entry plus an `[Unreleased]` section; no `v1.1.0` tag or published release has been created.
 - Public demo: not deployed; intentionally deferred.
 - Production deployment: intentionally out of scope for the current repository-only project.
 - Scientific validation: the live DR1 campaign is `PASS_WITH_REVIEW_FLAGS`; independent scientific validation remains outstanding.
