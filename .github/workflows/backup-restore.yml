@@ -37,6 +37,7 @@ jobs:
           --health-retries 20
     env:
       DATABASE_URL: postgresql://turtle:backup-test-password@127.0.0.1:5432/turtle
+      PGPASSWORD: backup-test-password
       TURTLE_DATA_DIR: ${{ runner.temp }}/turtle-data
     steps:
       - name: Check out repository
