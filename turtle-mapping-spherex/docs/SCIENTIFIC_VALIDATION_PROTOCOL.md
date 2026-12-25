@@ -1,82 +1,39 @@
 # Scientific validation protocol
 
-This protocol is the acceptance framework for validating the workbench against official SPHEREx products. A passing software test does not establish scientific correctness.
+This protocol defines acceptance checks for the workbench against official SPHEREx products. A passing software test does not establish scientific correctness.
 
-## 1. Live retrieval and rendering
+## Structural screening across detectors
 
-Start the API with outbound HTTPS access to IRSA, then run:
-
-```bash
-cd turtle-mapping-spherex
-python scripts/validate_live_sample.py --base-url http://127.0.0.1:8000
-```
-
-For a deployed environment, use its HTTPS base URL. The script saves a timestamped JSON report under `artifacts/`. Retain the report with the application commit and UTC execution time.
-
-The automated live check records:
-- The fixed tutorial observation and detector returned by the API.
-- HTTP status and request identifier.
-- FITS SHA-256, byte count, HDU names, image dimensions, BUNIT, WCS availability, and recognized FLAGS/VARIANCE extensions.
-- Whether recognized wavelength-map extension names are present.
-- PNG response status, content type, dimensions, and byte count.
-
-A successful run verifies retrieval and preview generation only. It is not a calibration or scientific validation result.
-
-## 2A. Local FITS structural batch screening
-
-For a set of locally downloaded official FITS products, run:
+Download representative official FITS products from each supported detector and intended release into a local directory, preserving archive provenance. Run:
 
 ```bash
 cd turtle-mapping-spherex
-python scripts/validate_science_products.py path/to/product-1.fits path/to/product-2.fits --output artifacts/science-product-validation.json
+python scripts/validate_science_matrix.py /path/to/official-products --require-detectors 6 --output artifacts/science-matrix.json
 ```
 
-The batch report records each input SHA-256 and byte count, HDU names, image shape/dtype, finite-pixel fraction, BUNIT convertibility to MJy/sr, celestial WCS center and pixel round-trip error, FLAGS value frequencies (without guessing bit meanings), variance positivity statistics, and wavelength-extension presence. It is a structural screening tool only. A PASS does not certify absolute astrometry, instrument calibration, flag semantics, PSF fidelity, photometry, or scientific conclusions. Keep source URLs, archive release, detector, observation IDs, and retrieval time with each input.
+The matrix reports FITS checksum/size, HDUs, image dimensions and finite pixels, BUNIT convertibility, celestial WCS round-trip, FLAGS distribution without guessing bit meanings, variance sanity, wavelength extension presence, and detector counts inferred from headers. It fails if the requested detector coverage is not met. It does not fetch or invent observation IDs; the input directory must contain real products whose provenance is retained.
 
-## 2. Representative product matrix
+## Required representative product matrix
 
-Validate multiple official products across each supported detector and intended archive release. For each product record:
+For every detector/release combination, record:
+- Archive collection/release, observation/product ID, detector, source URL and retrieval UTC.
+- FITS SHA-256, byte count, HDU names, dimensions, data types and units.
+- WCS reference-star residuals and independent astrometric comparison.
+- CWAVE/CBAND or WCS-WAVE units and wavelength coverage against official documentation.
+- FLAGS/DQ bit meanings against the official release documentation.
+- VARIANCE convention and propagation against reference examples.
+- Aperture/PSF photometry against suitable reference measurements, with uncertainty and units.
+- Image registration residual distributions, background behaviour, PSF matching and stack/difference controls.
+- Input/output checksums, software commit, parameters and runtime versions.
 
-| Area | Required evidence |
-|---|---|
-| Provenance | Archive collection/release, observation/product ID, detector, source URL, retrieval UTC |
-| Integrity | FITS byte count and SHA-256 |
-| FITS structure | HDU names, dimensions, data types, units |
-| WCS | Header summary, celestial transform success, reference-star residuals |
-| Spectral metadata | CWAVE/CBAND or WCS-WAVE units and wavelength coverage |
-| Quality | FLAGS/DQ bit interpretation checked against official instrument documentation |
-| Noise | VARIANCE convention and propagation check |
-| Photometry | Aperture/PSF flux comparison against suitable reference products |
-| Image operations | Registration residuals, background behaviour, PSF matching, stack/difference controls |
-| Reproducibility | App commit, parameters, environment, input/output checksums |
+## Synthetic algorithm controls
 
-Do not infer calibration, flag meanings, or variance semantics from extension names alone. Use the official instrument and archive documentation for acceptance tolerances.
+The automated suite includes null-difference, injected-source recovery and known linear-tracklet controls, plus rejection tests for incompatible detectors, missing wavelength maps, repeated/single-band spectra and insufficient epochs. These establish deterministic behaviour on synthetic fixtures only.
 
-## 3. Analysis validation
+## Live archive baseline
 
-- Compare cutout sky coordinates and WCS transforms with independently computed reference coordinates.
-- Test registration using stable sources and report residual distributions.
-- Test difference/stack operations with compatible inputs and deliberately incompatible controls.
-- Compare measured fluxes with suitable reference products or independently computed measurements; state units and uncertainty assumptions.
-- Test detection with injected positive sources, blank/negative controls, and masked/edge regions.
-- Test tracklet generation with synthetic moving-source injections and known-body controls.
-- Record false positives, missed detections, parameters, and limitations.
+A live DR1 tutorial product was retrieved and rendered in workflow run [51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249): detector D2, observation `2025W19_1B_0166_1`, FITS SHA-256 `c67bef722ca4761a3b32467605b564f514d31659c617f5c849420702e7e6c52c`, 4,000,320 bytes, seven HDUs, 59 × 59 image, WCS offset 1.864 arcsec from requested coordinate, and valid PNG preview.
 
-## 3A. Automated synthetic ground-truth controls
+## Scientific acceptance boundary
 
-The backend suite now includes deterministic synthetic controls in test_advanced_science.py:
-
-- Null difference: identical synthetic inputs must produce a residual image whose maximum absolute finite value is below 1e-5.
-- Injected point source: source detection must recover the known WCS sky position within 1 arcsec and meet the configured SNR threshold.
-- Linear tracklet: a three-epoch injected source must recover the expected tangent-plane motion rate to 0.001 arcsec/day precision and have a negligible linear-fit residual.
-- Existing controls also reject incompatible detectors, missing wavelength maps, repeated/single-band spectra, and insufficient tracklet epochs.
-
-These tests verify algorithm behaviour against controlled synthetic fixtures. They do not replace tests against official SPHEREx products, calibration standards, real PSF/flag conventions, or independent scientific review.
-
-## 4. Release evidence
-
-Publish a validation report with datasets, provenance, checksums, methods, parameters, environment, results, acceptance thresholds, and limitations. Keep candidate language: detections, associations, and tracklets remain candidates unless independently confirmed.
-
-## Current status
-
-The automated live-validation workflow successfully retrieved and rendered one official DR1 tutorial product on 2026-12-25 (workflow run [51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249)). The evidence records the FITS checksum, 4,000,320-byte payload, seven HDUs, 59 × 59 IMAGE plane, celestial WCS, FLAGS, VARIANCE, WCS-WAVE, and a valid PNG preview. The WCS center was 1.864 arcsec from the requested sky position, passing the 30-arcsec threshold. This is one live retrieval/preview baseline only. No calibrated scientific validation claim is made until the representative product matrix and analysis checks above are completed by a qualified reviewer.
+Structural screening, synthetic tests and one live D2 preview do not validate multi-detector instrument calibration, photometric accuracy, PSF fidelity, flag semantics or scientific discoveries. Those require a representative official product set, instrument documentation/reference products, quantitative acceptance thresholds, and independent review by a qualified scientific reviewer. Record that review separately; do not silently mark scientific validation complete.
