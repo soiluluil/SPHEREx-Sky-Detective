@@ -54,12 +54,15 @@ jobs:
             --env POSTGRES_PASSWORD=backup-test-password \
             --env POSTGRES_DB=turtle \
             postgres:17-alpine
-      - name: Start isolated MinIO object store
+      - name: Start isolated RustFS S3-compatible object store
         run: |
           docker run --detach --rm --name backup-minio --publish 9000:9000 \
-            --env MINIO_ROOT_USER=backup-minio-user \
-            --env MINIO_ROOT_PASSWORD=backup-minio-password-123 \
-            minio/minio:latest server /data
+            --env RUSTFS_ACCESS_KEY=backup-minio-user \
+            --env RUSTFS_SECRET_KEY=backup-minio-password-123 \
+            --env RUSTFS_ADDRESS=:9000 \
+            --env RUSTFS_CONSOLE_ADDRESS=:9001 \
+            --env RUSTFS_CONSOLE_ENABLE=true \
+            rustfs/rustfs:latest /data
       - name: Create representative database, local files, and object-store fixture
         run: |
           python - <<'PY'
