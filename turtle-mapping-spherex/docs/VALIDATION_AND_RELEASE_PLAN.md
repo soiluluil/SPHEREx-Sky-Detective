@@ -89,3 +89,10 @@ See [Public Showcase Guide](PUBLIC_SHOWCASE_GUIDE.md) for the recording outline,
 - [IRSA SPHEREx Data Explorer](https://irsa.ipac.caltech.edu/onlinehelp/spherex/spherex/overview.html)
 
 Consult the current archive guide for supported SIA2 collections, data products, access URLs, and release-specific conventions. Do not assume that every release or product is searchable through the same collection.
+
+
+## Main-branch status refresh — 2026-12-26
+
+The current `main` head is `985b892b35e01b67a07567a57f67fb55011e982a` after PR #49 merged. Eight push-triggered workflows on this commit completed successfully: CI, CodeQL, secret scan, backup/restore, live SPHEREx validation, live upstream smoke checks, supply-chain inventory/container scan, and OWASP ZAP passive baseline.
+
+This updates the older 2026-12-25 commit and workflow baseline above. The current automated status does not close the independent scientific review, external penetration test, human accessibility assessment, production deployment, public demo or operator-owned backup/restore gates. The v1.1.0 release must be recorded here only after its tag and GitHub Release are published and verified.
