@@ -367,8 +367,9 @@ def _epsf_residual_metrics(data, valid, variance, wcs, x, y, psf):
             quadrant_medians[label] = float(np.median(samples))
     result["quadrant_residual_medians_native_units"] = quadrant_medians
 
-    core = residual[good & (radius_image < 2.5)]
-    wings = residual[good & (radius_image >= 2.5)]
+    good_radius = radius_image[good]
+    core = residual[good_radius < 2.5]
+    wings = residual[good_radius >= 2.5]
     result["core_to_wing_residual_rms_ratio"] = (
         float(np.sqrt(np.mean(core ** 2)) / np.sqrt(np.mean(wings ** 2)))
         if core.size and wings.size and np.mean(wings ** 2) > 0 else None
