@@ -7,18 +7,25 @@ Run from apps/api:
 from __future__ import annotations
 
 import io
+import inspect
 import sys
 import tempfile
 import zipfile
 from pathlib import Path
 
 import atheris
+from astropy.io import fits
+from fastapi import HTTPException
+from PIL import Image
+import app.admin as admin
 
-with atheris.instrument_imports():
-    from astropy.io import fits
-    from fastapi import HTTPException
-    from PIL import Image
-    from app.admin import _validate_upload
+# Instrument only this application's Python module. Import-hook instrumenting
+# Astropy/Pydantic/FastAPI can crash their native/dependency import paths.
+for _value in vars(admin).values():
+    if inspect.isfunction(_value) and _value.__module__ == admin.__name__:
+        atheris.instrument_func(_value)
+
+_validate_upload = admin._validate_upload
 
 MAX_INPUT = 1024 * 1024
 SUFFIXES = (".fits", ".png", ".tiff", ".zip")
