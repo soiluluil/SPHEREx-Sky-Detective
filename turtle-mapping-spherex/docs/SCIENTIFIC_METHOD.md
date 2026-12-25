@@ -2,7 +2,7 @@
 
 ## Archive products
 
-SPHEREx spectral-image products are multi-extension FITS files. The app keeps archive ID, collection/release, observation time, detector, wavelength bounds, source URL, units, flags/variance availability, WCS status, and a checksum where returned. A display stretch is visualization only. An available FLAGS extension is masked where nonzero, but flag bits are not decoded into named instrument conditions.
+SPHEREx spectral-image products are multi-extension FITS files. The app keeps archive ID, collection/release, observation time, detector, wavelength bounds, source URL, units, flags/variance availability, WCS status, and a checksum where returned. A display stretch is visualization only. The SPHEREx Level-2 FLAGS plane is treated as a bit field using the documented SSDC-DP-017 v2.1 bit assignments. The application reports per-bit counts, retains nominal and SOURCE-only pixels under a conservative exploratory policy, and excludes all other/unknown flagged pixels from the shared quality mask. Local-background samples use only unflagged pixels. This is not a universal science mask; see [SPHEREx Data Quality](SPHEREX_DATA_QUALITY.md). The DR1 VARIANCE plane represents per-pixel variance in (MJy/sr)^2, not standard deviation; positivity checks do not certify its calibration or account for correlated resampling noise.
 
 ## Difference and stack
 
