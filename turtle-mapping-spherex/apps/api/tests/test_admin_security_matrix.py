@@ -151,7 +151,7 @@ class FakeOidcClient:
         return self.claims
 
 
-def seed_oidc_environment(monkeypatch, tmp_path, claims):
+def seed_oidc_environment(monkeypatch, tmp_path, claims, client_ip="172.30.255.3"):
     data_dir = tmp_path / "oidc-security"
     monkeypatch.setattr(admin, "DATA_DIR", data_dir)
     monkeypatch.setattr(admin, "UPLOAD_DIR", data_dir / "uploads")
@@ -167,8 +167,8 @@ def seed_oidc_environment(monkeypatch, tmp_path, claims):
     monkeypatch.setenv("OIDC_MFA_AMR", "mfa,otp,hwk,webauthn")
     monkeypatch.setattr(admin, "_oidc_client", lambda: FakeOidcClient(claims))
     admin._initialize()
-    proxy_app = ProxyHeadersMiddleware(main.app, trusted_hosts="*")
-    return TestClient(proxy_app, base_url="http://turtle.example", client=("127.0.0.1", 12345))
+    proxy_app = ProxyHeadersMiddleware(main.app, trusted_hosts="172.30.255.3")
+    return TestClient(proxy_app, base_url="http://turtle.example", client=(client_ip, 12345))
 
 
 def test_oidc_rejects_substring_only_mfa_acr(monkeypatch, tmp_path):
@@ -336,3 +336,19 @@ def test_clamav_stream_protocol_distinguishes_clean_and_infected_files(monkeypat
             admin._scan_file(sample)
         assert error.value.status_code == 422
 
+
+
+def test_untrusted_container_cannot_spoof_forwarded_https_for_secure_session_cookie(monkeypatch, tmp_path):
+    client = seed_oidc_environment(monkeypatch, tmp_path, {
+        "email": "root@example.test", "email_verified": True,
+        "sub": "root-subject", "iss": "https://issuer.example",
+        "amr": ["otp"], "acr": "urn:example:loa:mfa",
+    }, client_ip="10.0.0.9")
+    response = client.get(
+        "/api/v1/admin/sso/callback",
+        headers={"x-forwarded-proto": "https"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    cookie = response.headers["set-cookie"].lower()
+    assert "secure" not in cookie
