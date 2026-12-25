@@ -44,6 +44,16 @@ def test_public_dataset_preview_is_rate_limited_before_loading_dataset(monkeypat
     assert calls == [("public-dataset-preview", 20)]
 
 
+def test_preview_cache_regeneration_is_rate_limited(monkeypatch):
+    calls = []
+    monkeypatch.setattr(main, "rate_limit", lambda request, scope, limit: calls.append((scope, limit)))
+
+    response = client.get("/api/v1/previews/" + "a" * 64 + "-asinh-050-100.png")
+
+    assert response.status_code == 404
+    assert calls == [("image-preview", 30)]
+
+
 def test_search_rejects_invalid_wavelength_range_before_archive_request():
     response = client.get("/api/v1/search", params={
         "ra": 180, "dec": 0, "wavelength_min_um": 2, "wavelength_max_um": 1,
