@@ -102,7 +102,7 @@ def integrate_bandpass_fnu(spectrum_wavelength_um, spectrum_fnu_jy,
     if np.any(response < 0) or not np.any(response > 0):
         raise ValueError("Response transmission must be non-negative and not identically zero.")
 
-    native_center = float(np.trapz(response_wave * response, response_wave) / np.trapz(response, response_wave))
+    native_center = float(np.trapezoid(response_wave * response, response_wave) / np.trapezoid(response, response_wave))
     shifted_wave = response_wave.copy()
     if target_center_um is not None:
         center = float(target_center_um)
@@ -119,12 +119,12 @@ def integrate_bandpass_fnu(spectrum_wavelength_um, spectrum_fnu_jy,
         )
 
     sampled_fnu = np.interp(shifted_wave, sed_wave, sed_flux)
-    denominator = float(np.trapz(response, shifted_wave))
+    denominator = float(np.trapezoid(response, shifted_wave))
     if not np.isfinite(denominator) or denominator <= 0:
         raise ValueError("Response integral is not positive.")
-    integrated = float(np.trapz(response * sampled_fnu, shifted_wave) / denominator)
+    integrated = float(np.trapezoid(response * sampled_fnu, shifted_wave) / denominator)
     effective_wavelength = float(
-        np.trapz(shifted_wave * response, shifted_wave) / denominator
+        np.trapezoid(shifted_wave * response, shifted_wave) / denominator
     )
     return {
         "bandpass_averaged_fnu_jy": integrated,
