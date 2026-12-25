@@ -37,6 +37,7 @@ Thirteen SPHEREx ePSF flux measurements fell within the available reference wave
 | D3 | 3 | −1.02% | 6.52% |
 | D4 | 3 | −2.53% | 6.18% |
 | D5 | 3 | −0.06% | 1.14% |
+| D6 | 1 | −1.40% | 1.40% |
 
 D1 samples in this campaign are shorter than the 2MASS J reference point. One D6 point at 4.53 µm falls within the W2 reference interval; the two longer D6 points are not extrapolated. The 13 comparisons are therefore D2–D6, with no D1 comparison.
 
