@@ -1,6 +1,8 @@
 # Turtle Mapping · SPHEREx Sky Detective
 
 [![CI](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/ci.yml)
+[![Live SPHEREx validation](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/live-spherex-validation.yml)
+[![Backup restore verification](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml/badge.svg?branch=main)](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/workflows/backup-restore.yml)
 
 
 An independent astronomy workbench for exploring public SPHEREx observations over time. Search the NASA/IPAC Infrared Science Archive (IRSA), inspect FITS image cutouts, and explore astronomical source context using scientific catalogues.
@@ -181,7 +183,7 @@ Browser tests use mocked external responses. Live astronomy services and product
 
 ## Project Status and Next Milestones
 
-The repository includes automated backend/browser checks and a GHCR container publishing workflow. A passing CI run verifies the configured checks; it does not replace validation against representative live SPHEREx products or an independent production security review.
+The repository includes automated backend/browser checks, a dependency audit, an isolated backup/restore verification workflow, a live IRSA SPHEREx sample-validation workflow, and a GHCR container publishing workflow. A passing CI run verifies the configured checks; it does not replace validation against representative live SPHEREx products or an independent production security review.
 
 The next milestones are reproducible scientific validation across representative SPHEREx releases/detectors, a monitored public beta, and independent operational/security review. These are evidence-gated milestones, not claims of completed validation.
 
@@ -195,6 +197,8 @@ See the [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_
 - [Scientific Method](turtle-mapping-spherex/docs/SCIENTIFIC_METHOD.md)
 - [Scientific Validation Protocol](turtle-mapping-spherex/docs/SCIENTIFIC_VALIDATION_PROTOCOL.md)
 - [Operations Runbook](turtle-mapping-spherex/docs/OPERATIONS_RUNBOOK.md)
+- [Live SPHEREx Validation Workflow](.github/workflows/live-spherex-validation.yml)
+- [Backup and Restore Verification Workflow](.github/workflows/backup-restore.yml)
 - [Security Architecture](turtle-mapping-spherex/docs/SECURITY_ARCHITECTURE.md)
 - [Implementation Roadmap](turtle-mapping-spherex/docs/IMPLEMENTATION_ROADMAP.md)
 - [Open-source Dependencies](turtle-mapping-spherex/docs/OPEN_SOURCE_DEPENDENCIES.md)
