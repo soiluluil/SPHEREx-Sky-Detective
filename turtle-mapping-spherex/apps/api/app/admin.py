@@ -363,6 +363,25 @@ async def session(request: Request):
     return {"authenticated": bool(user), "user": user, "setup_required": not configured,"mfa_configured":bool(mfa_secret) if user and user["role"]=="superadmin" else bool(user and user.get("mfa_configured")),"auth_mode":os.getenv("ADMIN_AUTH_MODE","local").lower(),"sso_enabled":bool(oidc_ready),"mfa_required":os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"}}
 
 
+def _oidc_mfa_satisfied(claims: dict[str, Any]) -> bool:
+    """Accept exact configured AMR values or exact ACR URI components.
+
+    Substring checks are unsafe: an ACR like urn:example:notmfa must not
+    satisfy a configured mfa requirement.
+    """
+    accepted = {
+        value.strip().lower()
+        for value in os.getenv("OIDC_MFA_AMR", "mfa,otp,hwk,webauthn").split(",")
+        if value.strip()
+    }
+    raw_amr = claims.get("amr") or []
+    if isinstance(raw_amr, str):
+        raw_amr = [raw_amr]
+    amr = {str(value).strip().lower() for value in raw_amr if str(value).strip()}
+    acr = str(claims.get("acr") or "").strip().lower()
+    acr_components = {part for part in re.split(r"[:/#]", acr) if part}
+    return bool((amr & accepted) or (acr in accepted) or (acr_components & accepted))
+
 def _oidc_client():
     required=("OIDC_DISCOVERY_URL","OIDC_CLIENT_ID","OIDC_CLIENT_SECRET","OIDC_REDIRECT_URI")
     if not all(os.getenv(key) for key in required):
@@ -394,14 +413,10 @@ async def sso_callback(request:Request,response:Response):
         token=await client.authorize_access_token(request)
         claims=token.get("userinfo") or await client.userinfo(token=token)
         email=str(claims.get("email","")).strip().lower()
-        if not email or claims.get("email_verified") is not True or not claims.get("sub"):
-            raise HTTPException(401,"The identity provider must return a verified email and subject.")
-        if os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"}:
-            accepted={value.strip().lower() for value in os.getenv("OIDC_MFA_AMR","mfa,otp,hwk,webauthn").split(",") if value.strip()}
-            amr={str(value).lower() for value in (claims.get("amr") or [])}
-            acr=str(claims.get("acr") or "").lower()
-            if not (amr & accepted) and not any(value in acr for value in accepted):
-                raise HTTPException(403,"Your identity provider did not assert an accepted MFA method. Enable MFA in the provider or disable SSO sign-in.")
+        if not email or claims.get("email_verified") is not True or not claims.get("sub") or not claims.get("iss"):
+            raise HTTPException(401,"The identity provider must return a verified email, subject, and issuer.")
+        if os.getenv("AUTH_REQUIRE_MFA","true").lower() in {"1","true","yes"} and not _oidc_mfa_satisfied(claims):
+            raise HTTPException(403,"Your identity provider did not assert an accepted MFA method. Enable MFA in the provider or disable SSO sign-in.")
         super_email=os.getenv("OIDC_SUPERADMIN_EMAIL",os.getenv("SUPERADMIN_USERNAME","")).strip().lower()
         if email==super_email:
             old_sub=_setting("superadmin_oidc_sub")
