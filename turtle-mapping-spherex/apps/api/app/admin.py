@@ -132,6 +132,10 @@ def _initialize() -> None:
             token_hash TEXT PRIMARY KEY, identity TEXT NOT NULL, role TEXT NOT NULL, expires_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS auth_attempts(identity TEXT PRIMARY KEY, failures INTEGER NOT NULL, window_started TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS mfa_recovery_codes(
+            identity TEXT NOT NULL, code_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+            PRIMARY KEY(identity,code_hash)
+        );
         CREATE TABLE IF NOT EXISTS datasets(
             id TEXT PRIMARY KEY, filename TEXT NOT NULL, stored_path TEXT NOT NULL,
             content_type TEXT NOT NULL, size INTEGER NOT NULL, sha256 TEXT NOT NULL UNIQUE,
@@ -186,7 +190,7 @@ def _generate_mfa_recovery_codes(identity: str, count: int = 10) -> list[str]:
 
 
 def _consume_mfa_recovery_code(identity: str, supplied: str) -> bool:
-    normalized = re.sub(r"[\\s-]", "", str(supplied or "")).upper()
+    normalized = re.sub(r"[\s-]", "", str(supplied or "")).upper()
     if not re.fullmatch(r"[0-9A-F]{24}", normalized):
         return False
     digest = hashlib.sha256(normalized.encode("ascii")).hexdigest()
