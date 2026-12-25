@@ -34,6 +34,15 @@ The automated suite includes null-difference, injected-source recovery and known
 
 A live DR1 tutorial product was retrieved and rendered in workflow run [51752102249](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51752102249): detector D2, observation `2025W19_1B_0166_1`, FITS SHA-256 `c67bef722ca4761a3b32467605b564f514d31659c617f5c849420702e7e6c52c`, 4,000,320 bytes, seven HDUs, 59 × 59 image, WCS offset 1.864 arcsec from requested coordinate, and valid PNG preview.
 
+
+## Live DR1 campaign evidence (2026-12-25)
+
+A reproducible live campaign now retrieves two official DR1 cutouts per detector for 2MASS 21282814-0559310. The [campaign report](SCIENCE_CAMPAIGN_RESULTS_2026-12-25.md) and [raw FITS/report artifact](https://github.com/soiluluil/SPHEREx-Sky-Detective/actions/runs/51774803274/artifacts/17844771458) record the 12 products, FITS checks, source fits, catalogue comparisons and official ePSF calibration comparisons.
+
+Scoped automated results: six of six detectors passed FITS structural checks; 12 of 12 embedded ePSF tables matched their separately published official DR1 calibration zone exactly; 11 of 12 source fits produced positive flux/uncertainty (one D6 fit was flagged degenerate); eight catalogue SED consistency comparisons were measured over D2–D5. D1 and D6 were outside the 2MASS/AllWISE reference wavelength interval and were not extrapolated.
+
+This does not complete the full representative science matrix. The catalogue comparison is effective-wavelength log-log interpolation, not bandpass-integrated calibration; the WCS-WAVE path is documented as visualization accuracy; and empirical stellar PSF residual distributions, additional targets/fields, flag-bit interpretation, variance propagation controls and independent reviewer approval remain outstanding. Overall scientific validation remains `NOT_PERFORMED` until the qualified reviewer signs off.
+
 ## Scientific acceptance boundary
 
 Structural screening, synthetic tests and one live D2 preview do not validate multi-detector instrument calibration, photometric accuracy, PSF fidelity, flag semantics or scientific discoveries. Those require a representative official product set, instrument documentation/reference products, quantitative acceptance thresholds, and independent review by a qualified scientific reviewer. Record that review separately; do not silently mark scientific validation complete.
