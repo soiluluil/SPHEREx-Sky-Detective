@@ -22,7 +22,7 @@ jobs:
         run: python turtle-mapping-spherex/scripts/check_pillow_advisory.py
       - name: Open one remediation issue when a confirmed patched release is available
         if: steps.pillow.outputs.status == 'PATCHED_RELEASE_AVAILABLE'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           PATCHED_VERSION: ${{ steps.pillow.outputs.patched_version }}
           CURRENT_PYPI_VERSION: ${{ steps.pillow.outputs.pypi_version }}
