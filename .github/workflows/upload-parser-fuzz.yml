@@ -39,7 +39,7 @@ jobs:
           python -m pip install -e .
           python -m pip install "atheris>=2.3,<3"
       - name: Restore prior fuzz corpus
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: turtle-mapping-spherex/apps/api/fuzz/corpus
           key: upload-fuzz-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
