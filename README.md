@@ -3,7 +3,6 @@
 <p align="center">
   <img src="docs/assets/nasa-insignia.svg" alt="NASA insignia" width="76">
   <br><strong>NASA SPACE APPS CHALLENGE · 2026</strong><br>
-  <sub>Project: <strong>Turtle Mapping</strong></sub>
 </p>
 
 <p align="center"><em>An independent browser-based workbench for exploring public SPHEREx infrared observations.</em></p>
